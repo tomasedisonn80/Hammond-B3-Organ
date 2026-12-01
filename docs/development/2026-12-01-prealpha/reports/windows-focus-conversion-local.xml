@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="7"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="855e89abfb82"
+	time="205"
+	timestamp="2026-12-01T10:36:51"
+	>
+	<testcase name="test_standalone_browser_input_app" classname="test_standalone_browser_input_app" time="22.5134" status="run">
+		<properties>
+			<property name="cmake_labels" value="input;library;native;standalone"/>
+		</properties>
+		<system-out>Browser input executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_actual_text_starts_only_in_name_and_stops_on_leave_and_close (__main__.NativeBrowserInputAcceptance.test_actual_text_starts_only_in_name_and_stops_on_leave_and_close) ... ok
+test_browser_pointer_press_stays_suppressed_through_close_until_real_up (__main__.NativeBrowserInputAcceptance.test_browser_pointer_press_stays_suppressed_through_close_until_real_up) ... ok
+test_capture_refusal_and_late_pointer_up_do_not_release_keyboard_owner (__main__.NativeBrowserInputAcceptance.test_capture_refusal_and_late_pointer_up_do_not_release_keyboard_owner) ... ok
+test_duplicate_browser_pointer_downs_cannot_attempt_capture_before_real_up (__main__.NativeBrowserInputAcceptance.test_duplicate_browser_pointer_downs_cannot_attempt_capture_before_real_up) ... ok
+test_focus_loss_stops_native_text_and_gain_resumes_only_the_name_field (__main__.NativeBrowserInputAcceptance.test_focus_loss_stops_native_text_and_gain_resumes_only_the...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_native_calibration" classname="test_standalone_native_calibration" time="20.4417" status="run">
+		<properties>
+			<property name="cmake_labels" value="midi;native;standalone"/>
+		</properties>
+		<system-out>Native calibration fixture SHA-256: a35e770213d56b9286b9a356af01b51092245699c92ac7e0663f9196d9ae2b14
+test_changed_calibration_reopens_only_after_ack_and_awaits_next_cc11 (__main__.NativeCalibrationLifecycle.test_changed_calibration_reopens_only_after_ack_and_awaits_next_cc11) ... ok
+test_changed_exact_port_reconnects_with_unchanged_calibration (__main__.NativeCalibrationLifecycle.test_changed_exact_port_reconnects_with_unchanged_calibration) ... ok
+test_changed_route_retires_old_owners_and_rejects_old_wire_channel (__main__.NativeCalibrationLifecycle.test_changed_route_retires_old_owners_and_rejects_old_wire_channel) ... ok
+test_failed_reopen_discards_callback_prefix_and_requires_explicit_retry (__main__.NativeCalibrationLifecycle.test_failed_reopen_discards_callback_prefix_and_requires_explicit_retry) ... ok
+test_fixture_inventory_calibrates_real_enumeration_without_audio (__main__.NativeCalibrationLifecycle.test_fixture_inventory_calibrates_real_enumeration_without_audio) ... ok
+test_fixture_rejects_missing...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_native_midi_replay" classname="test_standalone_native_midi_replay" time="41.1591" status="run">
+		<properties>
+			<property name="cmake_labels" value="midi;native;standalone"/>
+		</properties>
+		<system-out>Native MIDI replay executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_audio_restart_retires_midi_preserves_controls_and_requires_reconnect (__main__.NativeMidiReplayAcceptance.test_audio_restart_retires_midi_preserves_controls_and_requires_reconnect) ... ok
+test_calibrated_cc11_and_cc121_reset_preserve_all_division_owners (__main__.NativeMidiReplayAcceptance.test_calibrated_cc11_and_cc121_reset_preserve_all_division_owners) ... ok
+test_cc11_and_bank_b_edits_share_pending_ui_controls (__main__.NativeMidiReplayAcceptance.test_cc11_and_bank_b_edits_share_pending_ui_controls) ... ok
+test_cc120_releases_only_its_external_division_and_preserves_ui (__main__.NativeMidiReplayAcceptance.test_cc120_releases_only_its_external_division_and_preserves_ui) ... ok
+test_cc123_releases_only_its_external_division_and_preserves_ui (__main__.NativeMidiReplayAcceptance.test_cc123_releases_only_its_external_division_and_preserves_ui) ... ok
+test_division_channel_range_routing_and_ignored_packe...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workflows" classname="test_standalone_workflows" time="64.5714" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Workflow executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_all_twenty_four_presets_at_minimum_size_preserve_owners (__main__.NativeWorkflowAcceptance.test_all_twenty_four_presets_at_minimum_size_preserve_owners) ... ok
+test_cancel_retains_held_notes_and_panic_releases_every_ui_part (__main__.NativeWorkflowAcceptance.test_cancel_retains_held_notes_and_panic_releases_every_ui_part) ... ok
+test_ctrl_save_load_roundtrip_exact_bytes_excludes_transient_notes (__main__.NativeWorkflowAcceptance.test_ctrl_save_load_roundtrip_exact_bytes_excludes_transient_notes) ... ok
+test_edit_bank_and_sounding_bank_remain_independent (__main__.NativeWorkflowAcceptance.test_edit_bank_and_sounding_bank_remain_independent) ... ok
+test_empty_replay_has_no_automatic_smoke_note_or_file_write (__main__.NativeWorkflowAcceptance.test_empty_replay_has_no_automatic_smoke_note_or_file_write) ... ok
+test_fixed_cancel_save_live_load_cold_load_and_audio_restart (__main__.NativeWorkflowAcceptance.test_fixed_...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workspace_replay" classname="test_standalone_workspace_replay" time="51.8621" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone;workspace"/>
+		</properties>
+		<system-out>Native workspace executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_capture_failure_closes_parameter_gesture_before_view_and_resize (__main__.NativeWorkspaceReplayAcceptance.test_capture_failure_closes_parameter_gesture_before_view_and_resize) ... ok
+test_focus_memory_restores_drawbar_save_and_load_after_returns (__main__.NativeWorkspaceReplayAcceptance.test_focus_memory_restores_drawbar_save_and_load_after_returns) ... ok
+test_hidden_play_regions_cannot_edit_redirect_or_audition (__main__.NativeWorkspaceReplayAcceptance.test_hidden_play_regions_cannot_edit_redirect_or_audition) ... ok
+test_pointer_capture_failure_preserves_keyboard_owner_during_navigation (__main__.NativeWorkspaceReplayAcceptance.test_pointer_capture_failure_preserves_keyboard_owner_during_navigation) ... ok
+test_pointer_header_matrix_preserves_keyboard_space_and_exact_save (__main__.NativeWorkspaceReplayAcceptance.test_pointer_header_matrix_preserves_keyboard_space_and_exact_save) ... ok
+test_synthetic...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_replay_boundaries" classname="test_standalone_replay_boundaries" time="5.20238" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Replay boundary executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_equal_time_actions_preserve_source_order (__main__.ReplayBoundaryAcceptance.test_equal_time_actions_preserve_source_order) ... ok
+test_held_completion_captures_before_joined_shutdown (__main__.ReplayBoundaryAcceptance.test_held_completion_captures_before_joined_shutdown) ... ok
+test_input_aliases_never_overwrite_input_or_other_destinations (__main__.ReplayBoundaryAcceptance.test_input_aliases_never_overwrite_input_or_other_destinations) ... ok
+test_maximum_byte_file_preserves_unicode_path_and_loads (__main__.ReplayBoundaryAcceptance.test_maximum_byte_file_preserves_unicode_path_and_loads) ... ok
+test_maximum_resize_plan_drains_without_extending_grace (__main__.ReplayBoundaryAcceptance.test_maximum_resize_plan_drains_without_extending_grace) ... ok
+test_quit_interrupts_and_does_not_handle_later_save_or_note (__main__.ReplayBoundaryAcceptance.test_quit_interrupts_and_does_not_handle_later_save_or_note) ... ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_input_replay" classname="test_standalone_input_replay" time="0.0462682" status="run">
+		<properties/>
+		<system-out>standalone replay acceptance (SDL dummy): 772 valid parses, 241 atomic parser rejections, 4 regular-file loads, 13 atomic file rejections, 74 forged-plan rejections, 172 checked queue actions, 21 acknowledged markers, 11 expected runtime failures, 4 lifetime cycles
+</system-out>
+	</testcase>
+</testsuite>

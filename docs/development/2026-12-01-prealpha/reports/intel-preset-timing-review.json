@@ -1,0 +1,780 @@
+{
+  "accepted_note_unchanged": {
+    "bytes": 4356,
+    "path": "Hammond-B3-Organ/docs/development/2026-12-01-prealpha/notes/A095.md",
+    "sha256": "bbadc273a89ecdf345350a9e3e467d56e6115db8844d7bb3af7d1767e0ac79e0"
+  },
+  "candidate": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+  "candidate_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+  "conclusion_limits": [
+    "No new measured computational hotspot or contention mechanism is established.",
+    "The same-source Intel durations for the seven listed completed raster workloads are about 2.8\u20134.2 times the Linux durations. This is descriptive cross-platform evidence, not controlled attribution.",
+    "Empty Intel JUnit/LastTest output supplies no completed dimension, presentation, phase or counter; 30.0604 seconds is a censored failure duration, not a full-run runtime estimate.",
+    "No CPU/user/system time, process scheduling, page-fault/context-switch, memory-pressure or sampling data were retained.",
+    "Do not increase 30 seconds, substitute sanitizer 300 seconds, reduce matrices/frames/glyphs/assertions, clip rendering to tested crops, change thresholds, split the accepted workload, or retry unchanged source merely for green.",
+    "Uncommitted Windows ScriptedInput cast and P1-path fixes do not modify this fixture/painter and supply no Intel timing repair.",
+    "A087 publication routing and full-product exits remain outside this review."
+  ],
+  "decision": "REJECT_RUN_SERIAL_AS_UNSUPPORTED_CORRECTION; KEEP_INTEL_TIMEOUT_OPEN; PROPOSE_ONE_SEPARATELY_REVIEWED_PROFILE",
+  "executed_merge": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+  "historical_observation": {
+    "boundary": "Separate historical source/runner observations, retained without rerun. Old19.0904-second success neither passes current failure nor establishes a cause or stable timing.",
+    "current_fixture_and_drawing_match_retained_historical_hashes": true,
+    "earlier_523_pass_seconds": 19.0904,
+    "earlier_523_source": "523c1979334b0fbb624ce120128a0b8ada078383",
+    "f382_guard_seconds": 30,
+    "f382_job_id": 133922212477,
+    "f382_run_id": 44049129278,
+    "f382_source": "f3829f50192bcf8fef8bafe72ac43c09d1f4c72c",
+    "f382_timeout_seconds": 30.0697,
+    "receipt": {
+      "bytes": 50978,
+      "path": "Hammond-B3-Organ/docs/development/2026-11-16-console-completion/reports/A59-concurrent-timeout-admission.json",
+      "sha256": "cef9a8f76afd2ea962de47caf2c12922b735c6ecca6a88fc3bb246a60c9db6e1"
+    }
+  },
+  "kind": "a095-preset-timing-readonly-diagnosis-v1",
+  "merge_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+  "next_proposal": {
+    "binary": "Use the retained original fixture binary if independently available; this diagnostic ZIP has none. Otherwise rebuild the exact source/configuration once, record toolchain/dependency/object/executable hashes, and label the result a new binary, not the original.",
+    "execution_count": 1,
+    "next_decision": "Only observed profiles justify a narrowly reviewed optimization. Any correction must retain every original workload/oracle/pixel/state and satisfy affected gates under the original 30 seconds, with failed original executions preserved.",
+    "observability": "Collect process wall/user/system times, resource and scheduler observations and an external sampling profile inside the unchanged 30-second window. Retain profiler overhead/configuration and partial samples even on timeout. If this proves insufficient, a diagnostic-only copy with flushed phase markers and elapsed wall/CPU counters would need a separate follow-up admission; no automatic second execution is proposed. Such a copy must preserve every existing branch, loop, assertion, expected value and guard.",
+    "purpose": "Locate CPU/wall cost and explain variability before a cause-specific optimization.",
+    "status": "PROPOSED_NOT_EXECUTED; separate independent protocol admission required",
+    "stop_rule": "Stop after the one planned diagnostic, whether pass, timeout or setup failure. Do not loop for a pass or present instrumented elapsed time as uninstrumented acceptance.",
+    "target": "Named macOS Intel environment matching current source/compiler/Release/SDL/assets; exact candidate tree, not the two unrelated Windows fixes. Preserve all original evidence.",
+    "workload": "Full unchanged fixture and exact 192/160/752/96 conditions, all 4 sizes and 2 presentations, 256 paints and 272 readbacks. Retain the existing 30-second CTest guard and serial execution."
+  },
+  "observations": {
+    "intel": {
+      "archive": {
+        "bytes": 233339,
+        "path": "evidence/a090-hosted-candidate/artifact-15519881826.zip",
+        "sha256": "beaa492f6ab91b5ecbbfc889cb9b39700d6ac98d59bfff9f6b84d3fd8261f150"
+      },
+      "artifact_id": "15519881826",
+      "cache_flags": [
+        "CMAKE_BUILD_TYPE:STRING=Release",
+        "CMAKE_CXX_COMPILER:STRING=/usr/bin/clang++",
+        "CMAKE_CXX_FLAGS:STRING=",
+        "CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG",
+        "HAMMOND_ENABLE_MIDI:BOOL=ON",
+        "HAMMOND_ENABLE_SANITIZERS:BOOL=OFF"
+      ],
+      "fixture_compile_command": [
+        "cd /Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone && /usr/bin/clang++ -DSDL_MAIN_HANDLED -I/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/apps/standalone -I/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/include -I/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include -I/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include/SDL2 -I/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include-config-release/SDL2 -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -MD -MT apps/standalone/CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o -MF CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o.d -o CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o -c /Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_preset_raster.cpp"
+      ],
+      "job_id": "142840912918",
+      "members": {
+        "build-standalone/CMakeCache.txt": {
+          "bytes": 38284,
+          "sha256": "12e0f787e6c02d46c620f25a4cf6b4aa06c9144f35a75241f4c4caa59e3e5336"
+        },
+        "build-standalone/Testing/Temporary/LastTest.log": {
+          "bytes": 310661,
+          "sha256": "e58313f148bc25fa7a5b1cb99f666cf493f37b064e09dc66c686fd65ad1781a2"
+        },
+        "standalone-ci-logs/CMakeCXXCompiler.cmake": {
+          "bytes": 7024,
+          "sha256": "3862c1a24bbe9cad1c065338e63f06868fca424e439ff9cd76d94719e8c8bd76"
+        },
+        "standalone-ci-logs/build.log": {
+          "bytes": 623113,
+          "sha256": "b3f07d7b1608a089414992d726b80b685016a8f4d3b3cbe94b9a1f128ac6e1df"
+        },
+        "standalone-ci-logs/ctest-discovered.json": {
+          "bytes": 83099,
+          "sha256": "2d5847f98d4980b5dcd11c4641b0addf5b7a8f168f97cb4a650ef6057de60329"
+        },
+        "standalone-ci-logs/ctest.log": {
+          "bytes": 299385,
+          "sha256": "de3e0e1d3baebf9ef933f46b34890e295a37d61408a39a9b327316bdd8f4f5d3"
+        },
+        "standalone-ci-logs/ctest.xml": {
+          "bytes": 67356,
+          "sha256": "059be3ccf9c687520db182a5532bf4c21d9e4b5fdcbce0bcf9e9685e8ac5358c"
+        },
+        "standalone-ci-logs/provenance.json": {
+          "bytes": 26284,
+          "sha256": "0514a1f2e4255d4d6c3a200360d344767057e8887735371845020c2fe171a589"
+        }
+      },
+      "preset_discovery": {
+        "backtrace": 142,
+        "command": [
+          "/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone/test_standalone_preset_raster"
+        ],
+        "config": "Release",
+        "name": "test_standalone_preset_raster",
+        "properties": [
+          {
+            "name": "LABELS",
+            "value": [
+              "native",
+              "standalone"
+            ]
+          },
+          {
+            "name": "TIMEOUT",
+            "value": 30.0
+          },
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone"
+          }
+        ]
+      },
+      "preset_executable_retained_in_archive": false,
+      "preset_failure": {
+        "message": "Timeout"
+      },
+      "preset_junit": {
+        "classname": "test_standalone_preset_raster",
+        "name": "test_standalone_preset_raster",
+        "status": "fail",
+        "time": "30.0604"
+      },
+      "preset_lasttest_block": "243/264 Testing: test_standalone_preset_raster\n243/264 Test: test_standalone_preset_raster\nCommand: \"/Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone/test_standalone_preset_raster\"\nDirectory: /Users/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone\n\"test_standalone_preset_raster\" start time: Dec 01 17:45 UTC\nOutput:\n----------------------------------------------------------\n<end of output>\nTest time =  30.06 sec\n----------------------------------------------------------\nTest Failed.\n\"test_standalone_preset_raster\" end time: Dec 01 17:45 UTC\n\"test_standalone_preset_raster\" time elapsed: 00:00:30\n----------------------------------------------------------\n\n",
+      "preset_output": "",
+      "provenance": {
+        "configuration": "Release",
+        "image_os": "macos15",
+        "image_version": "20260824.0482.1",
+        "machine": "x86_64",
+        "platform": "macOS-15.7.9-x86_64-i386-64bit",
+        "python": "3.12.10",
+        "requested_midi": {
+          "backend": "CoreMIDI",
+          "enabled": true
+        },
+        "run_attempt": "1",
+        "run_id": "46702866686",
+        "runner_arch": "X64",
+        "runner_os": "macOS",
+        "source_commit": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+        "source_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+        "toolchain": {
+          "C": {
+            "compiler": "/usr/bin/clang",
+            "compiler_architecture_id": "x86_64",
+            "compiler_id": "AppleClang",
+            "compiler_version": "17.0.0.17000013"
+          },
+          "CXX": {
+            "compiler": "/usr/bin/clang++",
+            "compiler_architecture_id": "x86_64",
+            "compiler_id": "AppleClang",
+            "compiler_version": "17.0.0.17000013"
+          }
+        }
+      },
+      "sdl_identity": {
+        "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+        "license": {
+          "bytes": 884,
+          "path": "LICENSE.txt",
+          "sha256": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127",
+          "spdx": "Zlib"
+        },
+        "name": "SDL2",
+        "repository": "https://github.com/libsdl-org/SDL.git",
+        "schema_version": 1,
+        "tag": "release-2.32.10",
+        "version": "2.32.10"
+      },
+      "suite_attributes": {
+        "disabled": "0",
+        "failures": "1",
+        "hostname": "iad01-ar509-6ddf7d6c-f708-47b3-aebe-240af9738bf7-B2AB470CB178.local",
+        "name": "Darwin-clang++",
+        "skipped": "0",
+        "tests": "91",
+        "time": "842",
+        "timestamp": "2026-12-01T17:37:52"
+      },
+      "suite_wall_seconds": 842.18,
+      "timings": {
+        "test_standalone_header_material": 60.646,
+        "test_standalone_keyboard_rim_raster": 21.924,
+        "test_standalone_manual_key_material_raster": 9.8385,
+        "test_standalone_performance_plate": 36.1537,
+        "test_standalone_preset_raster": 30.0604,
+        "test_standalone_product_visual": 46.0833,
+        "test_standalone_scaled_view": 37.2304,
+        "test_standalone_workspace_raster": 17.7217
+      }
+    },
+    "linux_off": {
+      "archive": {
+        "bytes": 416788,
+        "path": "evidence/a090-hosted-candidate/artifact-15518037343.zip",
+        "sha256": "18baea99583a28089f35ac8efc10a08cfa081ee357cb27671a36f01a9f6a1bfc"
+      },
+      "artifact_id": "15518037343",
+      "cache_flags": [
+        "CMAKE_BUILD_TYPE:STRING=Release",
+        "CMAKE_CXX_COMPILER:STRING=/usr/bin/g++",
+        "CMAKE_CXX_FLAGS:STRING=",
+        "CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG",
+        "HAMMOND_ENABLE_MIDI:BOOL=OFF",
+        "HAMMOND_ENABLE_SANITIZERS:BOOL=OFF"
+      ],
+      "fixture_compile_command": [
+        "cd /home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone && /usr/bin/g++ -DSDL_MAIN_HANDLED -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/apps/standalone -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/include -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include/SDL2 -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include-config-release/SDL2 -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -MD -MT apps/standalone/CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o -MF CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o.d -o CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o -c /home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_preset_raster.cpp"
+      ],
+      "job_id": "142840912915",
+      "members": {
+        "build-standalone/CMakeCache.txt": {
+          "bytes": 55480,
+          "sha256": "ae0915ba5663dc99e0a74487aead522d74103655d04138c85a785c4e29fc12d7"
+        },
+        "build-standalone/Testing/Temporary/LastTest.log": {
+          "bytes": 301394,
+          "sha256": "3738e5ac0b70e5f61bd32b861b8917f71320ff183c4632b9a8431cc75de7b098"
+        },
+        "standalone-ci-logs/CMakeCXXCompiler.cmake": {
+          "bytes": 6079,
+          "sha256": "aa900fe5bbc8246522edac3e6613853de71408413b7948ac28032ed9c28fa9b1"
+        },
+        "standalone-ci-logs/build.log": {
+          "bytes": 591849,
+          "sha256": "dc5bbd48ecb798367b232866b3bc5ce130a6383940982ed002c1eb6a1744bcd2"
+        },
+        "standalone-ci-logs/ctest-discovered.json": {
+          "bytes": 82505,
+          "sha256": "3372f9fb1ef9da41eda63ba949a81be21ca5db9f5528bf41fd1f8733964df273"
+        },
+        "standalone-ci-logs/ctest.log": {
+          "bytes": 290008,
+          "sha256": "6d2abd3e6914e6cc4eef70896af32a964f73a54512ea136dbabfe0785713fafd"
+        },
+        "standalone-ci-logs/ctest.xml": {
+          "bytes": 67527,
+          "sha256": "1d8d613dfe82f225b15f868e0f9edcf5399b027c61e81d9834db13c178f2aa1b"
+        },
+        "standalone-ci-logs/provenance.json": {
+          "bytes": 23963,
+          "sha256": "52732b26c94f8de81252e018be0441fb35d5b9122c811d0de8677d2000b7dc0c"
+        }
+      },
+      "preset_discovery": {
+        "backtrace": 142,
+        "command": [
+          "/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone/test_standalone_preset_raster"
+        ],
+        "config": "Release",
+        "name": "test_standalone_preset_raster",
+        "properties": [
+          {
+            "name": "LABELS",
+            "value": [
+              "native",
+              "standalone"
+            ]
+          },
+          {
+            "name": "TIMEOUT",
+            "value": 30.0
+          },
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone"
+          }
+        ]
+      },
+      "preset_executable_retained_in_archive": false,
+      "preset_failure": null,
+      "preset_junit": {
+        "classname": "test_standalone_preset_raster",
+        "name": "test_standalone_preset_raster",
+        "status": "run",
+        "time": "11.0097"
+      },
+      "preset_lasttest_block": "243/264 Testing: test_standalone_preset_raster\n243/264 Test: test_standalone_preset_raster\nCommand: \"/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone/test_standalone_preset_raster\"\nDirectory: /home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone\n\"test_standalone_preset_raster\" start time: Dec 01 17:31 UTC\nOutput:\n----------------------------------------------------------\nNative preset raster: 192 preserved label/focus cases, 160 full-size accidental glyph cases, 752 other-manual/accidental isolation cases, 96 applied/pending/Cancel/rejection checks; failures=0; SDL software surface, no window/audio\n<end of output>\nTest time =  11.01 sec\n----------------------------------------------------------\nTest Passed.\n\"test_standalone_preset_raster\" end time: Dec 01 17:31 UTC\n\"test_standalone_preset_raster\" time elapsed: 00:00:11\n----------------------------------------------------------\n\n",
+      "preset_output": "Native preset raster: 192 preserved label/focus cases, 160 full-size accidental glyph cases, 752 other-manual/accidental isolation cases, 96 applied/pending/Cancel/rejection checks; failures=0; SDL software surface, no window/audio\n",
+      "provenance": {
+        "configuration": "Release",
+        "image_os": "ubuntu24",
+        "image_version": "20261122.23.1",
+        "machine": "x86_64",
+        "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+        "python": "3.12.16",
+        "requested_midi": {
+          "backend": "unavailable",
+          "enabled": false
+        },
+        "run_attempt": "1",
+        "run_id": "46702866686",
+        "runner_arch": "X64",
+        "runner_os": "Linux",
+        "source_commit": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+        "source_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+        "toolchain": {
+          "C": {
+            "compiler": "/usr/bin/gcc",
+            "compiler_id": "GNU",
+            "compiler_version": "13.3.0"
+          },
+          "CXX": {
+            "compiler": "/usr/bin/g++",
+            "compiler_id": "GNU",
+            "compiler_version": "13.3.0"
+          }
+        }
+      },
+      "sdl_identity": {
+        "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+        "license": {
+          "bytes": 884,
+          "path": "LICENSE.txt",
+          "sha256": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127",
+          "spdx": "Zlib"
+        },
+        "name": "SDL2",
+        "repository": "https://github.com/libsdl-org/SDL.git",
+        "schema_version": 1,
+        "tag": "release-2.32.10",
+        "version": "2.32.10"
+      },
+      "suite_attributes": {
+        "disabled": "0",
+        "failures": "0",
+        "hostname": "ip-10-0-140-121",
+        "name": "Linux-g++",
+        "skipped": "0",
+        "tests": "91",
+        "time": "492",
+        "timestamp": "2026-12-01T17:28:49"
+      },
+      "suite_wall_seconds": 492.28,
+      "timings": {
+        "test_standalone_header_material": 19.196,
+        "test_standalone_keyboard_rim_raster": 7.38536,
+        "test_standalone_manual_key_material_raster": 3.16367,
+        "test_standalone_performance_plate": 12.0107,
+        "test_standalone_preset_raster": 11.0097,
+        "test_standalone_product_visual": 16.0694,
+        "test_standalone_scaled_view": 12.5467,
+        "test_standalone_workspace_raster": 6.26341
+      }
+    },
+    "linux_on": {
+      "archive": {
+        "bytes": 427771,
+        "path": "evidence/a090-hosted-candidate/artifact-15517662654.zip",
+        "sha256": "a25a3be7ad88a833c5d0783b04931bf2db511889d73f37500dbc0279f8401beb"
+      },
+      "artifact_id": "15517662654",
+      "cache_flags": [
+        "CMAKE_BUILD_TYPE:STRING=Release",
+        "CMAKE_CXX_COMPILER:STRING=/usr/bin/g++",
+        "CMAKE_CXX_FLAGS:STRING=",
+        "CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG",
+        "HAMMOND_ENABLE_MIDI:BOOL=ON",
+        "HAMMOND_ENABLE_SANITIZERS:BOOL=OFF"
+      ],
+      "fixture_compile_command": [
+        "cd /home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone && /usr/bin/g++ -DSDL_MAIN_HANDLED -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/apps/standalone -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/include -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include/SDL2 -I/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/_sdl2/include-config-release/SDL2 -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -MD -MT apps/standalone/CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o -MF CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o.d -o CMakeFiles/test_standalone_preset_raster.dir/native_tests/test_standalone_preset_raster.cpp.o -c /home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_preset_raster.cpp"
+      ],
+      "job_id": "142840912785",
+      "members": {
+        "build-standalone/CMakeCache.txt": {
+          "bytes": 55477,
+          "sha256": "a20c55ec27aaabaa8fcb2b907dd4ce5e7a167a6c050365ed9a286f38b8f28dba"
+        },
+        "build-standalone/Testing/Temporary/LastTest.log": {
+          "bytes": 301334,
+          "sha256": "f3621142dc9abde611a5b006b11ef5d8958dd8c64813508b9fd7803bd36b23ba"
+        },
+        "standalone-ci-logs/CMakeCXXCompiler.cmake": {
+          "bytes": 6079,
+          "sha256": "aa900fe5bbc8246522edac3e6613853de71408413b7948ac28032ed9c28fa9b1"
+        },
+        "standalone-ci-logs/build.log": {
+          "bytes": 600264,
+          "sha256": "4291a51eebbea616256cc41470fc5805a163519787557d7e653cd475391c9035"
+        },
+        "standalone-ci-logs/ctest-discovered.json": {
+          "bytes": 82617,
+          "sha256": "ec796b08ee7360769ec40409df76f6821b11f817c83dbb9e37e3c2a98708422d"
+        },
+        "standalone-ci-logs/ctest.log": {
+          "bytes": 290060,
+          "sha256": "2c66d472a62386eac051acbd73bd937594cd74f84291f6027fbd88c45e1a1e46"
+        },
+        "standalone-ci-logs/ctest.xml": {
+          "bytes": 67521,
+          "sha256": "7da23ce2fb97eb8366b6eb02f133a67d89169096d4b92bdf453a6faf0a1b31d1"
+        },
+        "standalone-ci-logs/provenance.json": {
+          "bytes": 27312,
+          "sha256": "8ba7dfed0dedaa72871937e0634c5b02bb614083a462e62c079a5d3eebe654b3"
+        }
+      },
+      "preset_discovery": {
+        "backtrace": 142,
+        "command": [
+          "/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone/test_standalone_preset_raster"
+        ],
+        "config": "Release",
+        "name": "test_standalone_preset_raster",
+        "properties": [
+          {
+            "name": "LABELS",
+            "value": [
+              "native",
+              "standalone"
+            ]
+          },
+          {
+            "name": "TIMEOUT",
+            "value": 30.0
+          },
+          {
+            "name": "WORKING_DIRECTORY",
+            "value": "/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone"
+          }
+        ]
+      },
+      "preset_executable_retained_in_archive": false,
+      "preset_failure": null,
+      "preset_junit": {
+        "classname": "test_standalone_preset_raster",
+        "name": "test_standalone_preset_raster",
+        "status": "run",
+        "time": "8.3608"
+      },
+      "preset_lasttest_block": "243/264 Testing: test_standalone_preset_raster\n243/264 Test: test_standalone_preset_raster\nCommand: \"/home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone/test_standalone_preset_raster\"\nDirectory: /home/runner/work/Hammond-B3-Organ/Hammond-B3-Organ/build-standalone/apps/standalone\n\"test_standalone_preset_raster\" start time: Dec 01 17:30 UTC\nOutput:\n----------------------------------------------------------\nNative preset raster: 192 preserved label/focus cases, 160 full-size accidental glyph cases, 752 other-manual/accidental isolation cases, 96 applied/pending/Cancel/rejection checks; failures=0; SDL software surface, no window/audio\n<end of output>\nTest time =   8.36 sec\n----------------------------------------------------------\nTest Passed.\n\"test_standalone_preset_raster\" end time: Dec 01 17:30 UTC\n\"test_standalone_preset_raster\" time elapsed: 00:00:08\n----------------------------------------------------------\n\n",
+      "preset_output": "Native preset raster: 192 preserved label/focus cases, 160 full-size accidental glyph cases, 752 other-manual/accidental isolation cases, 96 applied/pending/Cancel/rejection checks; failures=0; SDL software surface, no window/audio\n",
+      "provenance": {
+        "configuration": "Release",
+        "image_os": "ubuntu24",
+        "image_version": "20261122.23.1",
+        "machine": "x86_64",
+        "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+        "python": "3.12.16",
+        "requested_midi": {
+          "backend": "ALSA",
+          "enabled": true
+        },
+        "run_attempt": "1",
+        "run_id": "46702866686",
+        "runner_arch": "X64",
+        "runner_os": "Linux",
+        "source_commit": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+        "source_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+        "toolchain": {
+          "C": {
+            "compiler": "/usr/bin/gcc",
+            "compiler_id": "GNU",
+            "compiler_version": "13.3.0"
+          },
+          "CXX": {
+            "compiler": "/usr/bin/g++",
+            "compiler_id": "GNU",
+            "compiler_version": "13.3.0"
+          }
+        }
+      },
+      "sdl_identity": {
+        "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+        "license": {
+          "bytes": 884,
+          "path": "LICENSE.txt",
+          "sha256": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127",
+          "spdx": "Zlib"
+        },
+        "name": "SDL2",
+        "repository": "https://github.com/libsdl-org/SDL.git",
+        "schema_version": 1,
+        "tag": "release-2.32.10",
+        "version": "2.32.10"
+      },
+      "suite_attributes": {
+        "disabled": "0",
+        "failures": "0",
+        "hostname": "runnervm0j63q",
+        "name": "Linux-g++",
+        "skipped": "0",
+        "tests": "91",
+        "time": "457",
+        "timestamp": "2026-12-01T17:28:25"
+      },
+      "suite_wall_seconds": 457.37,
+      "timings": {
+        "test_standalone_header_material": 14.6466,
+        "test_standalone_keyboard_rim_raster": 5.82335,
+        "test_standalone_manual_key_material_raster": 2.42906,
+        "test_standalone_performance_plate": 9.01337,
+        "test_standalone_preset_raster": 8.3608,
+        "test_standalone_product_visual": 12.4556,
+        "test_standalone_scaled_view": 9.24327,
+        "test_standalone_workspace_raster": 4.64194
+      }
+    }
+  },
+  "original_intel_job_id": "142840912918",
+  "raw_intel_log": {
+    "bytes": 1159459,
+    "path": "evidence/a090-hosted-candidate/intel-job-142840912918.log",
+    "sha256": "01111fc44ec27b247097566a0225aa185b9b77157dcb7488618e360a3f6eab6f"
+  },
+  "reviewer": "/root/a095_final_compatibility_diff",
+  "run_id": "46702866686",
+  "same_worker_followup_no_new_credit": true,
+  "scheduling": {
+    "actual_command_excerpt": [
+      "2026-12-01T17:37:52.5037280Z \u001b[36;1mctest --test-dir build-standalone -C Release -V --parallel 1 \\\u001b[0m",
+      "2026-12-01T17:37:52.5039500Z \u001b[36;1m  --no-tests=error --timeout 180 -R \"$HAMMOND_NATIVE_CTEST_FILTER\" \\\u001b[0m",
+      "2026-12-01T17:37:52.5041720Z \u001b[36;1m  --output-junit \"$GITHUB_WORKSPACE/standalone-ci-logs/ctest.xml\" \\\u001b[0m",
+      "2026-12-01T17:37:52.5043610Z \u001b[36;1m  2>&1 | tee standalone-ci-logs/ctest.log\u001b[0m"
+    ],
+    "adjacent_events": [
+      {
+        "id": "242",
+        "line": 4893,
+        "name": "test_standalone_scaled_view",
+        "timestamp": "2026-12-01T17:44:29.2039920"
+      },
+      {
+        "id": "242",
+        "line": 4956,
+        "name": "test_standalone_scaled_view",
+        "printed_seconds": 37.23,
+        "status": "Passed",
+        "timestamp": "2026-12-01T17:45:06.4459650"
+      },
+      {
+        "id": "243",
+        "line": 4958,
+        "name": "test_standalone_preset_raster",
+        "timestamp": "2026-12-01T17:45:06.4462020"
+      },
+      {
+        "id": "243",
+        "line": 4963,
+        "name": "test_standalone_preset_raster",
+        "printed_seconds": 30.06,
+        "status": "***Timeout",
+        "timestamp": "2026-12-01T17:45:36.4969290"
+      },
+      {
+        "id": "244",
+        "line": 4965,
+        "name": "test_standalone_audio_device",
+        "timestamp": "2026-12-01T17:45:36.4976500"
+      },
+      {
+        "id": "244",
+        "line": 4989,
+        "name": "test_standalone_audio_device",
+        "printed_seconds": 3.25,
+        "status": "Passed",
+        "timestamp": "2026-12-01T17:45:39.7522490"
+      }
+    ],
+    "assessment": "The full 91 selected tests are sequential in the retained log. RUN_SERIAL cannot further isolate CTest siblings under --parallel 1. No evidence of sibling CTest or build overlap exists. Unmeasured host/hypervisor/background load is neither proved nor ruled out by this log; RUN_SERIAL would not control it.",
+    "matched_end_events": 91,
+    "matched_start_events": 91,
+    "sibling_overlaps": [],
+    "unended_tests": {},
+    "workflow_and_actual_log_parallelism": 1,
+    "workflow_source_sha256": "f2a06fb79190ec1b88a96941789e463515795bb3324f3a5e1223e2ec06eb8933"
+  },
+  "scope": "Read-only source, retained job/log/archive/discovery/compiler/configuration review. No build, product test, application, profile, retry, source/test/workflow/guard edit, or publication executed. Only preset-timing-a095.json/.txt authored.",
+  "source_binding_limit": "Recorded immutable checkout, Release compile commands and dependency/provenance bind this review. Post-acceptance source/SDK re-verification and relocated-package stages were skipped after the timeout, not executed and failed. The preset executable is not in the retained diagnostic ZIP; cross-run binary equality is not claimed.",
+  "source_identities": [
+    {
+      "bytes": 19942,
+      "matches_base": true,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/native_tests/test_standalone_preset_raster.cpp",
+      "sha256": "5733e529ecb06609d2e19fa9a367450a66ca8a2a41d99b5b7d42bfbbebe210eb"
+    },
+    {
+      "bytes": 22378,
+      "matches_base": true,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/Drawing.cpp",
+      "sha256": "666e998cc61a9d501238783c8f2917d9be30db0bac76739f91bc23eb54f34b0a"
+    },
+    {
+      "bytes": 2617,
+      "matches_base": true,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/Drawing.h",
+      "sha256": "36663f449abfbf01c755b8ab718b2a75252709b68ed38df9452d446ea82289f3"
+    },
+    {
+      "bytes": 179915,
+      "matches_base": false,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/InstrumentView.cpp",
+      "sha256": "c8844887278cbe6f61907301de47e112d99f6c43e10831eaa89d6f6bb8cd2074"
+    },
+    {
+      "bytes": 2421,
+      "matches_base": false,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/InstrumentView.h",
+      "sha256": "78edf6c3722bbdabf2380dd1fc32c72e8ca0b542fbb0eec1dee75c3db641a11a"
+    },
+    {
+      "bytes": 85204,
+      "matches_base": false,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/UiModel.cpp",
+      "sha256": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2"
+    },
+    {
+      "bytes": 20219,
+      "matches_base": false,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/UiModel.h",
+      "sha256": "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638"
+    },
+    {
+      "bytes": 50030,
+      "matches_base": false,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": "apps/standalone/CMakeLists.txt",
+      "sha256": "284060f6172dcbad38750c211bebcfe04778649c33bc29a5a95fe525ed07d1ca"
+    },
+    {
+      "bytes": 88283,
+      "matches_base": false,
+      "matches_candidate": true,
+      "matches_executed_merge": true,
+      "path": ".github/workflows/standalone.yml",
+      "sha256": "f2a06fb79190ec1b88a96941789e463515795bb3324f3a5e1223e2ec06eb8933"
+    }
+  ],
+  "source_workload": {
+    "accidental_glyph_cases": 160,
+    "assessment": "The fixture is a substantial finite software-render/readback/comparison workload; broad repeated whole-frame work is a plausible measurement target. Source counts do not establish which phase dominates wall time, CPU saturation, a compiler defect, memory bandwidth, pathological SDL behavior, a hang, or scheduling contention.",
+    "combinations": 8,
+    "derivation": "Per combination: focus_labels = 1 + 24 full instrument paints; pending_cancel_rejection = 7 full paints; readable_accidentals adds 2 template readbacks. Thus 32 \u00d7 8 paints and 34 \u00d7 8 readbacks. Each dimension occurs twice, giving 64 full paints and 68 readbacks at each size. These are requirements for a completed workload, not observed Intel completion counts or a peak-RSS measurement.",
+    "dimensions": [
+      [
+        960,
+        700
+      ],
+      [
+        1280,
+        900
+      ],
+      [
+        1672,
+        941
+      ],
+      [
+        1400,
+        820
+      ]
+    ],
+    "execution_model": "SDL_Init(0), RGBA32 software surfaces and SDL_CreateSoftwareRenderer; direct paint_instrument, no application main, window/audio/MIDI processing, intentional sleeps, or browser modal.",
+    "full_instrument_paints": 256,
+    "full_paint_frame_pixel_sum": 290902528,
+    "full_rgba_readbacks": 272,
+    "identified_work_sites": [
+      "fixture lines 126\u2013139: full RGBA vector allocation/zero initialization, SDL_RenderPresent and SDL_RenderReadPixels for every readback",
+      "fixture lines 154\u2013246: independent glyph templates and exact glyph comparison loops",
+      "fixture lines 248\u2013281: repeated full instrument paints for 24 preset focus identities per combination",
+      "fixture lines 301\u2013358: 7 complete state transition paints and exact comparisons",
+      "Drawing.cpp lines 267\u2013347: rounded/gradient/quad row rasterization and repeated SDL color/span operations",
+      "Drawing.cpp lines 424\u2013462: per-glyph texture copies; InstrumentView.cpp lines 2681\u20132795/2825\u20132956 paint all visible instrument surfaces/controls"
+    ],
+    "isolation_cases": 752,
+    "label_focus_cases": 192,
+    "presentations": [
+      "Dimensional",
+      "Flat"
+    ],
+    "readback_buffer_bytes_allocated_and_read_over_complete_run": 1236335744,
+    "readback_frame_pixel_sum": 309083936,
+    "state_cases": 96
+  },
+  "timing_comparison": [
+    {
+      "intel_censored": true,
+      "intel_over_linux_off": 2.730355958836299,
+      "intel_over_linux_on": 3.5953975696105642,
+      "intel_seconds": 30.0604,
+      "linux_off_seconds": 11.0097,
+      "linux_on_seconds": 8.3608,
+      "test": "test_standalone_preset_raster"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 2.9673459953613306,
+      "intel_over_linux_on": 4.027838632864777,
+      "intel_seconds": 37.2304,
+      "linux_off_seconds": 12.5467,
+      "linux_on_seconds": 9.24327,
+      "test": "test_standalone_scaled_view"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 2.829401236706522,
+      "intel_over_linux_on": 3.817735688095925,
+      "intel_seconds": 17.7217,
+      "linux_off_seconds": 6.26341,
+      "linux_on_seconds": 4.64194,
+      "test": "test_standalone_workspace_raster"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 2.8677673092959286,
+      "intel_over_linux_on": 3.699805709881499,
+      "intel_seconds": 46.0833,
+      "linux_off_seconds": 16.0694,
+      "linux_on_seconds": 12.4556,
+      "test": "test_standalone_product_visual"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 3.1593040216711814,
+      "intel_over_linux_on": 4.14061966599757,
+      "intel_seconds": 60.646,
+      "linux_off_seconds": 19.196,
+      "linux_on_seconds": 14.6466,
+      "test": "test_standalone_header_material"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 3.010124305827304,
+      "intel_over_linux_on": 4.0111190376074655,
+      "intel_seconds": 36.1537,
+      "linux_off_seconds": 12.0107,
+      "linux_on_seconds": 9.01337,
+      "test": "test_standalone_performance_plate"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 3.109837625289616,
+      "intel_over_linux_on": 4.050332227281335,
+      "intel_seconds": 9.8385,
+      "linux_off_seconds": 3.16367,
+      "linux_on_seconds": 2.42906,
+      "test": "test_standalone_manual_key_material_raster"
+    },
+    {
+      "intel_censored": false,
+      "intel_over_linux_off": 2.9685756686200806,
+      "intel_over_linux_on": 3.7648432603226665,
+      "intel_seconds": 21.924,
+      "linux_off_seconds": 7.38536,
+      "linux_on_seconds": 5.82335,
+      "test": "test_standalone_keyboard_rim_raster"
+    }
+  ]
+}

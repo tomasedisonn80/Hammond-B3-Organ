@@ -1,5 +1,47 @@
 # Next steps
 
+## Current developer pre-alpha continuation — 1 December 2026
+
+Recover all of [AGENTS](../AGENTS.md) and [PLAN](PLAN.md), then the current
+[scope](development/2026-12-01-prealpha/SCOPE.md),
+[checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md),
+[ledger](development/2026-12-01-prealpha/assignments.json) and
+[root decisions](development/2026-12-01-prealpha/ROOT_INTEGRATION.md).
+The old pending native-browser descriptions below are dated history; this
+increment implements that standalone workflow and preserves its separate gates.
+
+1. Recover the first draft candidate `ecd89b5e`, its exact tested merge `058fb2f`,
+   the [original CI matrix](development/2026-12-01-prealpha/reports/first-candidate-ci.json)
+   and the separately reviewed [Windows corrections](development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md).
+   All100 actual handoffs are accepted. Recover A087's actual original canonical
+   route to close strict records; do not guess it or count another worker in its place.
+   Preserve original269/272 and all separate source-bound failures and repairs.
+   The [Intel timing review](development/2026-12-01-prealpha/reports/intel-preset-timing-review.txt)
+   calls for bounded target profiling under the unchanged complete workload and
+   30-second guard. CI already runs serially; RUN_SERIAL is not a supported repair.
+2. Root publishes the changed candidate only after every prior job is terminal,
+   using a fresh expected branch head and no force. Independently verify its
+   commit/tree/parents/contents and every source-specific hosted job, retaining
+   cancellations and unexecuted `macos-15` scope. Do not infer an actual architecture
+   from those runner-less slots or retry unchanged source
+   for green or widen guards. Keep final main integration blocked until the strict
+   record and remaining acceptance gates are satisfied; a draft PR is preservation.
+3. With the developer increment closed, perform real VST3 host loading, automation,
+   saved-state restoration and CC11 bus/channel journeys on named platforms;
+   standalone audio/MIDI device, real display/DPI and input journeys. Software
+   replay and validator passes do not replace those observations.
+4. Independently admit the deferred header name/arrows composition and native
+   accessibility provider, then qualify actual interaction and assistive technology.
+   Preserve the browser's explicit Recall, original held releases and fresh Save
+   proof. Obtain physical captures and revision-specific graphs before connected
+   scanner/AO-28/Leslie or measured-match work. All M0–M9 exits remain required.
+
+Current setup: [Standalone](STANDALONE_APP.md), [installed use](STANDALONE_INSTALL.md),
+[VST3](VST3_BUILD.md), [CC11](VST3_CONTROLLER.md#midi-expression-mapping).
+The checkpoint separates normal builds from this session's dummy-SDL, MIDI-OFF
+and leak-disabled local diagnostic environment. Signing/rights and physical
+callback-retirement/deadline evidence remain concrete release prerequisites.
+
 <!-- console-next-current:start -->
 <a id="current-console-continuation--17-november-2026"></a>
 <a id="current-heading-title-and-header-continuation--17-november-2026"></a>

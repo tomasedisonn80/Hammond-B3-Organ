@@ -2,11 +2,84 @@
 
 A C++20 Hammond B-3/AO-28 and Leslie research instrument, guided by the repository's **500-page atlas**. The playable instrument is a **nominal dry organ** with a native standalone application, an offline renderer and an optional VST3 adapter. Its musical core has 91 continuously running sources, two 61-key manuals, 25 pedals, eighteen documentary fixed registrations, four retained drawbar banks, percussion and shared expression.
 
+<!-- prealpha-development-summary:start -->
+<a id="current-developer-prealpha"></a>
+## Current development: nominal dry-organ developer pre-alpha
+
+The current development source adds a native named-registration workflow to the
+standalone application and expression-pedal mapping to the VST3 controller.
+The [developer pre-alpha scope](docs/development/2026-12-01-prealpha/SCOPE.md)
+defines this increment; its [checkpoint](docs/development/2026-12-01-prealpha/CHECKPOINT.md)
+tracks integration, source-specific qualification and remaining work. The local
+candidate is qualified within its documented scope. Final main integration and
+session closure remain blocked by a missing worker-routing metadata field; a
+[candidate preservation record](docs/development/2026-12-01-prealpha/reports/candidate-preservation-decision.json)
+distinguishes draft review/CI from final publication.
+
+[Draft PR #1](https://github.com/tomasedisonn80/Hammond-B3-Organ/pull/1) preserves
+the candidate and its exact-source checks. Two independently reviewed
+[Windows portability corrections](docs/development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md)
+address an SDL event conversion and a test's native-path expectation. Their local
+qualification is separate from the retained first CI failures; assess later hosted
+results at the actual successor revision. Cancelled `macos-15` jobs have no acquired
+runner or executed steps; actual architecture remains unobserved. Intel standalone
+also retains its preset-raster timeout at 30.06 seconds under the 30-second guard;
+the Windows corrections do not repair that timing issue.
+
+| Interface | Current behavior |
+| --- | --- |
+| **Standalone GUI** | Open the Registration/Performance browser with **Ctrl+R / Command+R** from the instrument or Help. Select a row to preview it, then explicitly choose **Recall**. **Save new** creates a named file without overwriting an existing entry. Use `--library DIR` to choose its folder. |
+| **VST3 plugin** | The host supplies generic controls for the existing **47 parameters**; there is no custom plugin editor or embedded standalone browser. The initialized controller maps **CC11** on all three event buses and all sixteen channels to the existing shared expression parameter. |
+
+Registration Recall preserves the latest desired current expression; Performance
+Recall restores the saved expression as well as the other controls. Named files
+use the existing `B3CONTROLS4` state and readers for versions 1–3. Legacy
+**Save/Load** remains a separate complete-state workflow. The standalone guide
+explains acknowledgement, held input, create-only naming and recovery behavior.
+
+[Developer pre-alpha quickstart](docs/development/2026-12-01-prealpha/README.md) ·
+[Standalone build and use](docs/STANDALONE_APP.md) ·
+[Named-library controls](docs/STANDALONE_APP.md#named-registration-and-performance-library) ·
+[Standalone installation](docs/STANDALONE_INSTALL.md) ·
+[VST3 build](docs/VST3_BUILD.md) ·
+[VST3 installation](docs/VST3_LOCAL_INSTALL.md) ·
+[VST3 CC11 mapping](docs/VST3_CONTROLLER.md#midi-expression-mapping)
+
+The live Engine remains **nominal and dry**. Measured B-3/AO-28/Leslie fidelity,
+connected scanner/rotary/electronics, real DAW/device/display journeys, callback
+deadlines and OS callback retirement, native accessibility, whole-interface
+1:1 equality and signed distribution retain their separate, unwaived
+[M0–M9 exits](docs/PLAN.md#milestones-and-exit-evidence).
+The historical galleries and CI receipts below retain their original source
+identities; they do not qualify the new browser or mapping. Original failures,
+including the Intel preset-raster timeout under its unchanged 30-second guard,
+remain retained. Current local acceptance and the final publication/CI observation
+belong to this increment's source-specific record.
+
+### Actual standalone registration browser
+
+![Actual standalone named-registration browser at 1672×941](docs/development/2026-12-01-prealpha/gallery-final/browser-reference.png)
+
+These are actual application captures of executable `7436d961`, using SDL dummy
+audio/video and software rendering. The later explicit-conversion rebuild retains
+identical application bytes; the gallery preserves its original source manifest.
+The [nine-view manifest](docs/development/2026-12-01-prealpha/gallery-final/manifest.json)
+and [independent visual/provenance admission](docs/development/2026-12-01-prealpha/notes/A075.md)
+cover canonical, minimum and Flat views, long names and both closed-instrument
+comparisons. Both complete closed frames have zero changed pixels and identical
+PNG bytes relative to the retained pre-browser application. This establishes
+those software views, with real displays/DPI and whole-interface 1:1 still open.
+
+[Minimum Flat browser](docs/development/2026-12-01-prealpha/gallery-final/browser-minimum-flat-wide.png) ·
+[Current closed instrument](docs/development/2026-12-01-prealpha/gallery-final/closed-after-reference.png) ·
+[Installed-guide admission](docs/development/2026-12-01-prealpha/notes/A076.md)
+<!-- prealpha-development-summary:end -->
+
 <!-- console-completion-summary:start -->
 <a id="current-integrated-source"></a>
 <a id="current-development-combined-reference-interface-and-library-foundation"></a>
 <a id="current-development-p1-console-plate-and-library-foundation"></a>
-## Current development: combined H1/P1 console and library foundation
+## Previous development: combined H1/P1 console and library foundation
 
 **The published console combines the warmer, finely grained H1 header with the
 darker P1 percussion/expression plate.** The separately admitted changes retain
@@ -34,11 +107,13 @@ acknowledgements; `UiModel::recall_controls` publishes one validated complete
 control action while retaining the legacy saved-file baseline. [Five integrated
 library suites](docs/development/2026-11-16-console-completion/reports/library-integrated-result.json)
 and a [distinct SDK-free 12/12 selection](docs/reviews/CONSOLE_HEADLESS_ADMISSION.md)
-pass at their recorded inputs. **The native browser, its main wiring and a native
-`--library` option remain absent.** Generic Load restores complete saved controls,
-including expression. The [next integration plan](docs/design/LIBRARY_NATIVE_INTEGRATION_NEXT.md)
-requires model-owned Save availability, fresh post-Start proof, original held-input
-releases and final storage authorization before browser integration.
+pass at their recorded inputs. **At that foundation source, the native browser,
+its main wiring and a native `--library` option were absent.** Generic Load
+restores complete saved controls, including expression. The
+[integration plan](docs/design/LIBRARY_NATIVE_INTEGRATION_NEXT.md) defined
+model-owned Save availability, fresh post-Start proof, original held-input
+releases and final storage authorization as prerequisites; the current increment
+above implements that native workflow and retains its own acceptance record.
 
 ### Published console and verified source
 
@@ -293,7 +368,7 @@ The earlier [product continuation](docs/development/2026-11-15-product-continuat
 
 The **47 sound parameters**, **`B3CONTROLS4`** writer and readers for versions **1–3** retain their meanings. MIDI calibration is native adapter configuration; it adds no sound parameter or VST3 mapping. Scanner, AO-28 and Leslie audio are not connected to the dry Engine. The [registration compatibility review](docs/reviews/REGISTRATION_COMPATIBILITY_ADMISSION.md), [retained conversion review](docs/reviews/CONVERSION_MATERIAL_COMPATIBILITY.md), [earlier product review](docs/PRODUCT_COMPATIBILITY.md) and [full plan](docs/PLAN.md) preserve these boundaries.
 
-[Get started](#getting-started) · [Play and configure MIDI](docs/MIDI_EXPRESSION_GUIDE.md) · [Interface guide](docs/INTERFACE_RUNBOOK.md) · [Contact reference guide](docs/CONTACT_SWITCHING_GUIDE.md) · [Current status](docs/STATUS.md) · [Next steps](docs/NEXT_STEPS.md) · [M0–M9 plan](docs/PLAN.md) · [Current recovery checkpoint](docs/development/2026-11-16-console-completion/CHECKPOINT.md)
+[Get started](#getting-started) · [Play and configure MIDI](docs/MIDI_EXPRESSION_GUIDE.md) · [Interface guide](docs/INTERFACE_RUNBOOK.md) · [Contact reference guide](docs/CONTACT_SWITCHING_GUIDE.md) · [Current status](docs/STATUS.md) · [Next steps](docs/NEXT_STEPS.md) · [M0–M9 plan](docs/PLAN.md) · [Current recovery checkpoint](docs/development/2026-12-01-prealpha/CHECKPOINT.md)
 
 The earlier [product batch record](docs/PRODUCT_CONTINUATION_CLOSURE.md) preserves
 its accepted development, strict accounting and remaining requirements. Literal
@@ -687,7 +762,7 @@ agreement cannot close these full-frame requirements.
 | Keys, rims, caps and wells | The real 61-key manuals are denser than the illustration; divisions, front depth, bevels, shafts, recesses and contact shadows differ. Recover the manual/rim/cap owners and preserve shared hit geometry, inventory, numeric direction, focus and held-note cues. |
 | Functional composition | Save/Load/device tools, nominal expression/mixtures, reversed presets, keyboard targeting, the 25-note pedalboard and live footer differ from illustrated preset, vibrato and microphone controls. Cabinet letterboxing/spacing varies with aspect ratio. Retain truthful controls and unconnected-model labels. |
 | Incorrect concept legends | The concept places `NORM` over `DECAY` and `FAST` over `HARM`; those are incorrect live-control meanings. Preserve independent On/Off, Normal/Soft volume, Slow/Fast decay and Second/Third harmonic controls, plus the Upper B eligibility message. [Atlas crosswalk](docs/reviews/CONSOLE_ATLAS_CROSSWALK.md#corrections-and-preserved-boundaries) |
-| Native browser and usability | The library foundation is not a browser. Its input/Save/proof integration remains in the [next plan](docs/design/LIBRARY_NATIVE_INTEGRATION_NEXT.md). Real display/DPI, pointer/keyboard, held-note resize, focus and native semantic-accessibility journeys still need observed evidence; Flat remains required. |
+| Native browser and usability | The [current standalone browser](#current-developer-prealpha) implements named selection/preview, explicit Recall, create-only Save new, fresh proof and held-input routing. Its native software journeys and minimum/Flat views have separate evidence. The deferred header name/arrows, real display/DPI and hardware input, assistive-technology journeys and native semantic provider still require qualification; Flat remains required. |
 | Very small renderer scales | Source review identifies possible H1/P1 device-pixel overlap outside the reviewed transform domain. Preserve this limitation and qualify any future domain change separately. |
 
 The concept's incorrect footage, reversed travel labels and incomplete musical
@@ -838,13 +913,13 @@ The objective remains one inspectable engine for an identified B-3/AO-28 and Les
 | **M0 — Reference and contracts** | Preserved atlas, source identities, nominal profiles, evidence classes and acquisition planning. | Identify specimen/revisions, applicable primary sources, permissions and measured inputs. |
 | **M1 — Testable core** | Prepared framework-independent core, bounded event handling, offline render and diagnostics. | Preserve timing, transactional failure, lifetime and coherent-source acceptance as models expand. |
 | **M2 — Shared generator** | 91 free-running nominal sources, corroborated documentary routing, and optional prepared synthetic sparse leakage with explicit offline gain. | Acquire geared tuning, pickup waves/levels/phases, loading and leakage evidence. |
-| **M3 — Console** | Manuals, pedals, fixed registrations, four retained banks, Cancel, percussion, expression and state4; copied-state LibraryModel/recall helper; separately qualified offline fractional-contact reference, explicit certified conversion and isolated causal integer-grid trajectory. | Independently admit native browser/receipt/input integration; admit causal audio reconstruction and full-window reference grading, then qualify full-organ capacity and Engine/host integration; measure contacts, loaded gains, preset behavior, percussion and expression circuits. |
+| **M3 — Console** | Manuals, pedals, fixed registrations, four retained banks, Cancel, percussion, expression and state4; copied-state LibraryModel/recall helper; separately qualified offline fractional-contact reference, explicit certified conversion and isolated causal integer-grid trajectory. | Finish source-specific pre-alpha qualification and independently admit deferred header browser controls; admit causal audio reconstruction and full-window reference grading, then qualify full-organ capacity and Engine/host integration; measure contacts, loaded gains, preset behavior, percussion and expression circuits. |
 | **M4 — Scanner** | Graph/compiler, independent references and prepared numerical modules. | Resolve the retained [G5 same-hertz failure](docs/SCANNER_HANDOFF.md) under its frozen contract before Engine integration. |
 | **M5 — Organ electronics** | Documentary inventory and signal-boundary work. | Complete revision-specific AO-28 connectivity, operating points, transformers and loaded/nonlinear dry-output validation. |
 | **M6 — Leslie electronics** | Independent ideal passive crossover and numerical/lifecycle evidence. | Declare same-Hz criteria, evaluate a separately identified numerical candidate, acquire real loads/losses, then qualify the coupled amplifier/transformer/crossover/driver model. |
 | **M7 — Rotary acoustics** | Independent R2 motion/R3 propagation and implemented R4 waveform renderer/CLI. | Complete the waveform owner's remaining independent acceptance; R5 audible policy, R6 runtime integration and physical cabinet evidence remain separate. |
 | **M8 — Calibration** | Capture/corpus/split tools, declared comparison policies, studies and report replay. | Execute the [physical acquisition sequence](docs/CALIBRATION_NEXT_ACQUISITION.md), then fit and evaluate held-out evidence with uncertainty. |
-| **M9 — Product and release** | Canonical wide Play; Upper/Lower material, T1 footage, T2 headings, T3 title, H1 header, P1 performance plate and reference apron; live controls/workspaces, library foundation, MIDI calibration, optional VST3, portable registration CLI, proposed starter pack, saved-control rendering and explicit installs. | Continue the requested 1:1 visual match and qualify native browser integration, callback retirement, real displays/devices/hosts, accessibility, callback deadlines, licensing and distribution. |
+| **M9 — Product and release** | Canonical wide Play; Upper/Lower material, T1 footage, T2 headings, T3 title, H1 header, P1 performance plate and reference apron; live controls/workspaces, native named browser, MIDI calibration, optional VST3 with CC11 mapping, portable registration CLI, proposed starter pack, saved-control rendering and explicit installs. | Complete source-specific developer pre-alpha publication/CI, then the deferred header browser controls, requested 1:1 visual match, callback retirement, real displays/devices/hosts, accessibility, callback deadlines, licensing and distribution. |
 
 The combined interface and library foundation are described in the
 [current source record](#current-integrated-source). Their original numerical,
@@ -860,15 +935,17 @@ qualification.
 
 The next concrete work is:
 
-1. **Integrate the native library in dependency order and continue the requested 1:1 interface.** Recover the [current source and actual matrix](#current-integrated-source), then follow the [native integration plan](docs/design/LIBRARY_NATIVE_INTEGRATION_NEXT.md): reviewed Save availability and fresh post-Start proof precede input/gesture/focus hooks, main-loop routing and browser wiring. Preserve original held releases, pending CC11, both recall scopes and final storage authorization. Recover manual/rim/cap owners before another bounded visual change. [Visual residuals](#remaining-reference-and-usability-work), real display/DPI/input and native accessibility remain binding.
+1. **Close the developer pre-alpha record, then qualify actual hosts/devices and the deferred interface work.** Recover the [current increment](#current-developer-prealpha) and its [checkpoint](docs/development/2026-12-01-prealpha/CHECKPOINT.md). The native browser now implements the admitted Save proof, post-Start freshness, input/focus, lifecycle and storage routing. Preserve original held releases, pending CC11, both recall scopes and final storage authorization. Independently admit header name/arrows and recover manual/rim/cap owners before another bounded visual change. [Visual residuals](#remaining-reference-and-usability-work), real display/DPI/input and native accessibility remain binding.
 2. **Continue M3 from the admitted integer-grid trajectory.** The [causal-grid guide](docs/CAUSAL_CONTACT_GRID_GUIDE.md) describes the implemented four-key, 4096-frame research epoch and its exact event/state acceptance. Freeze and independently admit the next causal audio/filter contract: use of the explicit conversion certificate, absolute source phase, partial-cell integration, latency, full-window grading and reset/tail/flush ownership. Full-organ capacity and Engine/native/VST3 scheduling, lifecycle, allocation and deadlines need separate integration acceptance. A later atlas `1e-4` grade needs an independently admitted full-window reference; the [offline study's](docs/CONTACT_SWITCHING_RESULTS.md) 64 continuous probes cannot supply it. Synchronized gesture/contact/source/dry captures remain a separate physical gate.
 3. **Continue M6 through an explicit numerical and physical protocol.** Freeze frequency band, load family, magnitude/phase/complex-error criteria and independent check grid before comparing a new realization. Preserve the current same-Hz results and fixed documentary registry. [Crossover next gates](docs/CROSSOVER_DEVELOPER_GUIDE.md#5-continue-m6-through-explicit-gates)
 4. **Preserve the independent model tracks.** Resolve scanner G5; continue R4 integration/publication/final acceptance with its owner; acquire complete AO-28/Leslie electrical and cabinet inputs. Validate the dry organ before fitting downstream cabinet or room effects.
 5. **Complete native and release gates with observed evidence.** The [recovery review](docs/reviews/PRODUCT_NATIVE_RECOVERY_REVIEW.md) identifies a source-proven WinMM/CoreMIDI close-error observability gap. Its below-RtMidi fault-injection and checked-close task requires platform callback-retirement evidence; the review observed no hardware failure or use-after-free. Actual DAW/device journeys, native semantic accessibility, deadlines, rights and signed distribution retain separate requirements.
 
-The [current console checkpoint](docs/development/2026-11-16-console-completion/CHECKPOINT.md)
-and [console ledger](docs/development/2026-11-16-console-completion/assignments.json) record this delivery and its
-sixty accepted workers. The separate [heading-owner checkpoint](docs/development/2026-11-16-heading-title-continuation/CHECKPOINT.md)
+The [current pre-alpha checkpoint](docs/development/2026-12-01-prealpha/CHECKPOINT.md)
+and [actual ledger](docs/development/2026-12-01-prealpha/assignments.json) record this
+100-worker development request. The [retained console checkpoint](docs/development/2026-11-16-console-completion/CHECKPOINT.md)
+and [console ledger](docs/development/2026-11-16-console-completion/assignments.json)
+record the earlier November delivery and its sixty accepted workers. The separate [heading-owner checkpoint](docs/development/2026-11-16-heading-title-continuation/CHECKPOINT.md)
 and [heading ledger](docs/development/2026-11-16-heading-title-continuation/assignments.json) retain that owner's work and closure. The [product handoff](docs/PRODUCT_HANDOFF.md)
 and separate [waveform checkpoint](docs/development/2026-11-14-waveform-continuation/CHECKPOINT.md)
 retain their broader operating and ownership boundaries. Atlas research waves,
@@ -876,12 +953,13 @@ M0–M9 milestones and development staffing waves are distinct.
 
 ## Source-specific qualification
 
-| Current console evidence | Observed scope and boundary |
+| Source-specific evidence | Observed scope and boundary |
 | --- | --- |
+| [Current pre-alpha qualification](docs/development/2026-12-01-prealpha/reports/local-qualification.json) and [readiness](docs/development/2026-12-01-prealpha/READINESS.md) | Native browser and VST3 CC11 increment: original 269/272 full run plus separate admitted P1/main repairs, coherent builds, actual gallery and relocated installation. Publication and hosted observation retain their own source-bound receipts. |
 | [Combined source admission](docs/reviews/CONSOLE_SOURCE_RECONCILIATION_ADMISSION.md) | Exact H1/P1 painter composition and published semantic-paint main, with library/helper identities preserved. Source inspection is separate from execution and retains the tiny-scale overlap limitation. |
 | [Combined qualification record](docs/development/2026-11-16-console-completion/reports/combined-qualification.json) and [heading-owner integration checkpoint](docs/development/2026-11-16-heading-title-continuation/CHECKPOINT.md) | The earlier console run passed 46 build steps, 78 affected tests and 15 captures at its recorded inputs. The current exact-source publication and matrix are [above](#current-integrated-source); they remain separate from that earlier affected selection. |
 | [Original integrated full run](docs/development/2026-11-16-console-completion/reports/integrated-first-ctest-result.json) | **246/247**, with the report-link integrity failure retained. Later affected passes cannot replace this original aggregate or qualify changed source by themselves. |
-| [Five library suites](docs/development/2026-11-16-console-completion/reports/library-integrated-result.json), [SDK-free review](docs/reviews/CONSOLE_HEADLESS_ADMISSION.md) and [model guide](docs/LIBRARY_MODEL_GUIDE.md) | Bounded model, real Session, storage, helper and combined roundtrip evidence; the guide distinguishes synthetic control proof from real boundaries. No native browser/main integration is established. |
+| [Five library suites](docs/development/2026-11-16-console-completion/reports/library-integrated-result.json), [SDK-free review](docs/reviews/CONSOLE_HEADLESS_ADMISSION.md) and [model guide](docs/LIBRARY_MODEL_GUIDE.md) | Bounded model, real Session, storage, helper and combined roundtrip evidence; the guide distinguishes synthetic control proof from real boundaries. That older foundation receipt establishes no native browser/main integration; the current increment has separate evidence above. |
 
 ### Retained heading/title/header qualification — 17 November 2026
 

@@ -1,0 +1,908 @@
+{
+  "requested_workers": 100,
+  "base_commit": "fa48edad313f8f888b5a256147527496589ae179",
+  "concurrency": 3,
+  "workers": [
+    {
+      "id": "A001",
+      "task": "Pre-alpha readiness and dependency audit",
+      "agent": "/root/a001_readiness",
+      "status": "completed",
+      "note": "notes/A001.md",
+      "note_sha256": "be9b97eae080658e5e3113ccf073a1c93d96474cac7ca810dd64262b780757cd",
+      "acceptance": "Read and accepted as an audit; no execution claim"
+    },
+    {
+      "id": "A002",
+      "task": "VST3 correctness and usability audit",
+      "agent": "/root/a002_plugin_audit",
+      "status": "completed",
+      "note": "notes/A002.md",
+      "note_sha256": "fbecf153d9bee7ce87286dbc18591304f72c5ad9b289ee5ecce26a7e1e735688",
+      "acceptance": "Read and accepted as an audit; no execution claim"
+    },
+    {
+      "id": "A003",
+      "task": "Native registration library audit",
+      "agent": "/root/a003_library_audit",
+      "status": "completed",
+      "note": "notes/A003.md",
+      "note_sha256": "49c85f4e64d4e22541fb9c562bc0e9e67a6807f8ee3aec462dbbeb9c96cd6a35",
+      "acceptance": "Read and accepted as an audit; no execution claim"
+    },
+    {
+      "id": "A004",
+      "agent": "/root/a004_library_contract",
+      "task": "Freeze library availability API contract",
+      "status": "completed",
+      "note": "notes/A004.md",
+      "note_sha256": "153990c6b20081f549777bcbb4c11e60a8a089119018b5e4cf928e978604d9be",
+      "acceptance": "Reviewed source/contract handoff; execution gates tracked separately"
+    },
+    {
+      "id": "A005",
+      "agent": "/root/a005_vst_midi_mapping",
+      "task": "Implement VST3 CC11 mapping",
+      "status": "completed",
+      "note": "notes/A005.md",
+      "note_sha256": "d790afeb636914144164162e251db7a11feef9b54054741fb8941f55c26d7e46",
+      "acceptance": "Reviewed source/contract handoff; execution gates tracked separately"
+    },
+    {
+      "id": "A006",
+      "agent": "/root/a006_ui_modal",
+      "task": "Implement original-input-preserving browser gate",
+      "status": "completed",
+      "note": "notes/A006.md",
+      "note_sha256": "5ed5288c8651ba4d430e59a8ed74590dbf58c11164e1215b928cb27350fdfbd6",
+      "acceptance": "Reviewed source/contract handoff; execution gates tracked separately"
+    },
+    {
+      "id": "A007",
+      "agent": "/root/a007_vst_mapping_tests",
+      "task": "Independent CC11/controller/module interface tests",
+      "status": "completed",
+      "note": "notes/A007.md",
+      "note_sha256": "cabf26f8f903fb4c7c0033c1409f8087758d4472359d819c57a2998cca205973",
+      "acceptance": "Source handoff received; independent execution pending coherent rebuild"
+    },
+    {
+      "id": "A008",
+      "agent": "/root/a008_library_availability",
+      "task": "Implement pure model-owned Save/basis projections",
+      "status": "completed",
+      "note": "notes/A008.md",
+      "note_sha256": "cab6d5d881c165105931e020c82f657788b28b2a7b529d2d87594ef2eeafea19",
+      "acceptance": "Reviewed source/contract handoff; execution gates tracked separately"
+    },
+    {
+      "id": "A009",
+      "agent": "/root/a009_browser_model",
+      "task": "Implement SDK-free browser presentation and input",
+      "status": "completed",
+      "note": "notes/A009.md",
+      "note_sha256": "c09574673fb9b329b958d977bbff31dc5d9b9c53d05be66c969bc9e1a1583569",
+      "acceptance": "Read complete header/source; initial support compilation passed; behavioral tests pending"
+    },
+    {
+      "id": "A010",
+      "agent": "/root/a010_ui_modal_tests",
+      "task": "Independent held-input/modal behavior tests",
+      "status": "completed",
+      "note": "notes/A010.md",
+      "note_sha256": "4590d00fecd8d09a22edaee5ac6e6973984fb0317d175092bf45e578719f5425",
+      "acceptance": "Reviewed public behavioral tests; root build and 11-group Session-backed target passed"
+    },
+    {
+      "id": "A011",
+      "agent": "/root/a011_native_library",
+      "task": "Integrate native named library lifecycle, storage and input",
+      "status": "completed",
+      "note": "notes/A011.md",
+      "note_sha256": "2ae1ee5d88036aeb6652a477547fe6620e91d6f181d5bf04dc078964ffc766c3",
+      "acceptance": "Source and handoff reviewed; final sources rebuilt; independent application/regression acceptance in progress"
+    },
+    {
+      "id": "A012",
+      "agent": "/root/a012_browser_painter",
+      "task": "Implement native browser painter and precise name hit geometry",
+      "status": "completed",
+      "note": "notes/A012.md",
+      "note_sha256": "5eb0e393c9f0ccae919a29320a4e280cce5d059d2f2de69063945ba0fe86456a",
+      "acceptance": "Complete painter source reviewed; initial app Save journey and capture passed; visual edge gates pending"
+    },
+    {
+      "id": "A013",
+      "agent": "/root/a013_save_projection_tests",
+      "task": "Independent Save availability and basis projection tests",
+      "status": "completed",
+      "note": "notes/A013.md",
+      "note_sha256": "da87b9e3ab5c2345c6788b058e3c719dc5b1e4d562ca47659f3245b387de4b8d",
+      "acceptance": "Source and handoff reviewed; final sources rebuilt; independent application/regression acceptance in progress"
+    },
+    {
+      "id": "A014",
+      "agent": "/root/a014_text_replay_tests",
+      "task": "Independent transactional text replay and actual SDL event tests",
+      "status": "completed",
+      "note": "notes/A014.md",
+      "note_sha256": "f4ec8a88bb0309dd004219917b32de6dd2dacb7c239989086e5c25643b2c8061",
+      "acceptance": "Targeted source handoff received; new native replay assertions awaiting root execution"
+    },
+    {
+      "id": "A015",
+      "agent": "/root/a015_browser_navigation_tests",
+      "task": "Independent browser focus, navigation and geometry tests",
+      "status": "completed",
+      "note": "notes/A015.md",
+      "note_sha256": "40ba0bb9319f20d2ac269b74cbb6b98f7c4cf4530a7697ca1785924b0ac00d59",
+      "acceptance": "Root corrected unsupported Refresh oracle after A020 independent contract review; rebuilt 10-group navigation suite passes"
+    },
+    {
+      "id": "A016",
+      "agent": "/root/a016_browser_editor_tests",
+      "task": "Independent browser text editing and atomic rejection tests",
+      "status": "completed",
+      "note": "notes/A016.md",
+      "note_sha256": "4b9d42fb1d587458d1fc2ba7af8c817c521c179b06758494bcf820b6f6343a20",
+      "acceptance": "Root rebuilt and 10-group text editor suite passes"
+    },
+    {
+      "id": "A017",
+      "agent": "/root/a017_lifecycle_audit",
+      "task": "Independent lifecycle, receipt and post-Start proof audit",
+      "status": "completed",
+      "note": "notes/A017.md",
+      "note_sha256": "a37f82dc1bdb8cbbe28bfcd884f1e8d78d87ab899bd808b20ce97fc1badfbd62",
+      "acceptance": "Independent source lifecycle review accepted; two reported status defects repaired and actual failed-open recovery capture confirms exact proof status; not hardware acceptance"
+    },
+    {
+      "id": "A018",
+      "agent": "/root/a018_browser_repeat_tests",
+      "task": "Independent browser physical-hold and repeat ownership tests",
+      "status": "completed",
+      "note": "notes/A018.md",
+      "note_sha256": "976558cfb3c8d97b5958eb5b23a80149f7c8d7026381b34872e5b3df1851041f",
+      "acceptance": "Full source read; root rebuilt and 12-group physical ownership suite passes"
+    },
+    {
+      "id": "A019",
+      "agent": "/root/a019_native_library_journeys",
+      "task": "Actual application named-library save and recall acceptance",
+      "status": "completed",
+      "note": "notes/A019.md",
+      "note_sha256": "5def6bc379cbc39f6feaa4fcc277314f1e77f0ccc9eb2ceba0316af3ce5787ff",
+      "acceptance": "Root full source review, native CMake registration and corrected startup-relative oracle;10 methods/14 actual app journeys pass20.07s; original13 failure log retained"
+    },
+    {
+      "id": "A020",
+      "agent": "/root/a020_main_input_audit",
+      "task": "Independent native input/capture/text lifetime audit",
+      "status": "completed",
+      "note": "notes/A020.md",
+      "note_sha256": "4332738a25e9a6073b4e3ba72b8f3fee01d2aae8ec510e66fd53322033b40288",
+      "acceptance": "Source audit admitted; native SDL startup text defect repaired by root; execution validation pending"
+    },
+    {
+      "id": "A021",
+      "agent": "/root/a021_browser_painter_audit",
+      "task": "Independent browser painter confinement and text audit",
+      "status": "completed",
+      "note": "notes/A021.md",
+      "note_sha256": "0b220c7e3029b21f4152425245829500712716fa5d406a9ac2f8175791cf15f0",
+      "acceptance": "Independent painter audit admitted; missing resolved root confirmed; source-only dimensions and maximum-name metrics preserved for raster checks"
+    },
+    {
+      "id": "A022",
+      "agent": "/root/a022_native_browser_input_tests",
+      "task": "Actual native browser text and held-input acceptance tests",
+      "status": "completed",
+      "note": "notes/A022.md",
+      "note_sha256": "b5491c4f954e42067553fe09d9b56c78e8004000959de76cc412a152d248d351",
+      "acceptance": "Full source reviewed and CMake registered;7 actual SDL-dummy journeys pass18.66s with exact native text/sequence/owner assertions; successful OS capture remains outside this backend"
+    },
+    {
+      "id": "A023",
+      "agent": "/root/a023_native_browser_midi_tests",
+      "task": "Actual paired native browser MIDI and CC11 acceptance tests",
+      "status": "completed",
+      "note": "notes/A023.md",
+      "note_sha256": "e0faab486bce048ad54a035b80d6fb95afdb10162927c329883a3fadab03ac12",
+      "acceptance": "Full test source reviewed, native CMake registered;3 methods/10 paired actual-app journeys pass17.89s; retains exact observed order and full process evidence, no invented pending interleaving"
+    },
+    {
+      "id": "A024",
+      "agent": "/root/a024_browser_root_display",
+      "task": "Display resolved library root inside unchanged browser geometry",
+      "status": "completed",
+      "note": "notes/A024.md",
+      "note_sha256": "bf32e5e6c6b002911d996f45f165c012baa712bce882975dde852c3cb948764b",
+      "acceptance": "Root source review and presentation addendum admitted; fourth actual resolved-root argument wired and warning-clean native build passed; raster acceptance pending"
+    },
+    {
+      "id": "A025",
+      "agent": "/root/a025_browser_raster_tests",
+      "task": "Independent real-painter pixel, clip, scale and text geometry tests",
+      "status": "completed",
+      "note": "notes/A025.md",
+      "note_sha256": "082daf623dc96ef7dfef2b37e0c509a65271d0fdfd2c43dea858e98e7e9f5a5e",
+      "acceptance": "After independent A033 admission, root scoped panel/caret/selection fills: unchanged raster passes47 paints,502081 checks,45664112 pixel checks; both original failures retained"
+    },
+    {
+      "id": "A026",
+      "agent": "/root/a026_diagnostics_oracle_audit",
+      "task": "Independent exact diagnostics and native startup oracle review",
+      "status": "completed",
+      "note": "notes/A026.md",
+      "note_sha256": "ffb5c925f4849378cff77ea64ab4e76d2ae35bc270381a861d443afa3cc3ba42",
+      "acceptance": "Independent exact-schema, native SDL state and A019 startup-oracle review admitted; no blocker; source-specific runtime limits retained"
+    },
+    {
+      "id": "A027",
+      "agent": "/root/a027_focus_replay_tests",
+      "task": "Independent focus-gain replay parser and actual SDL event tests",
+      "status": "completed",
+      "note": "notes/A027.md",
+      "note_sha256": "18c98dbdc2b646e94ec9e144f43c93308b957d0549dff8b4a611a5b3a39ae907",
+      "acceptance": "Expanded focus-gain replay target rebuilt and passed: 772 valid parses, 241 atomic refusals, 172 queued actions, unchanged 15s deadline"
+    },
+    {
+      "id": "A028",
+      "agent": "/root/a028_storage_boundary_audit",
+      "task": "Independent native fresh authorization and protected storage boundary audit",
+      "status": "completed",
+      "note": "notes/A028.md",
+      "note_sha256": "8ea380ea523b0aa1173e3a4b9378d4cb81cdee43041d72b11c3f6228eaf26a0a",
+      "acceptance": "Independent audit found and verified correction of recovery-before-Recall merge ordering; remainder of new storage boundary source-admitted; A029 execution pending"
+    },
+    {
+      "id": "A029",
+      "agent": "/root/a029_recall_recovery_regression",
+      "task": "Real Session regression for fresh recovery before Registration Recall merge",
+      "status": "completed",
+      "note": "notes/A029.md",
+      "note_sha256": "db1e00db0b53f15b871583900e664a9419848692747d8949b2720bba23b6dd1b",
+      "acceptance": "Real Session target passes5groups/8journeys,7263assertions,362snapshots,58renders,860posts,2stale-order negative controls; native main ordering separately reviewed"
+    },
+    {
+      "id": "A030",
+      "agent": "/root/a030_standalone_operator_docs",
+      "task": "Update installed standalone operator and relocation guides for named library",
+      "status": "completed",
+      "note": "notes/A030.md",
+      "note_sha256": "1bc5776256f6daf4dcf775dce923bd41458539f61a5ca06e3e8e4fe09c89b177",
+      "acceptance": "Installed operator/install guides reviewed for new feature coverage; exact17/21 inventory unchanged; examples await relocated app validation"
+    },
+    {
+      "id": "A031",
+      "agent": "/root/a031_native_library_cli_tests",
+      "task": "Actual app CLI root-resolution, invalid-root and protected-path tests",
+      "status": "completed",
+      "acceptance": "Actual app CLI suite passes8methods/10processes11.83s; all5protected paths, resolution/missing/invalid roots, symlink cases execute; explicit private roots",
+      "note": "notes/A031.md",
+      "note_sha256": "8534ecdcf6205b9f4660066c93523af5e043e50c5f6d22845cc6bd37d00dbee6"
+    },
+    {
+      "id": "A032",
+      "agent": "/root/a032_input_observation_admission",
+      "task": "Independent admission and stronger held-endpoint native input fixture",
+      "status": "completed",
+      "acceptance": "Changed native fixture passes Release7methods/8processes20.23s and local address/undefined21.89s; original failure retained; local LSan unavailable",
+      "note": "notes/A032.md",
+      "note_sha256": "91706a5f4b3b25d8b1f6f5c98271bafd3902dba80a7045861967646d9f682321"
+    },
+    {
+      "id": "A033",
+      "agent": "/root/a033_fractional_panel_audit",
+      "task": "Independent fractional-scale panel raster failure adjudication",
+      "status": "completed",
+      "acceptance": "Admitted scoped radius0 panel and Name fill correction; unchanged real-painter raster passes1.34s; prior panel/caret failures retained",
+      "note": "notes/A033.md",
+      "note_sha256": "bb3a723dace56f06d2612a18fdcc6a576f6d416f34bd5cf805bb72994dc7899c"
+    },
+    {
+      "id": "A034",
+      "agent": "/root/a034_stopped_audio_browser",
+      "task": "Actual native stopped-audio library restore and proof journeys",
+      "status": "completed",
+      "note": "notes/A034.md",
+      "note_sha256": "c34b1c3fc8b461b074a22300230bea81d7e741f650e27e91d29ada7b056bca72",
+      "acceptance": "Three actual-app stopped/recovery/restart journeys pass Release10.40s and local address/undefined11.27s, exact deliberate errors and fresh lifecycle proof; local LSan unavailable"
+    },
+    {
+      "id": "A035",
+      "agent": "/root/a035_prealpha_release_docs",
+      "task": "Current README and VST3 generic-controller CC11 operator documentation",
+      "status": "completed",
+      "acceptance": "README/current scope and VST3 CC11 guide source reviewed; local links/whitespace checked; final qualification/capture wording remains pending",
+      "note": "notes/A035.md",
+      "note_sha256": "2f3fe262fcfd8260593ce56803c8fee2d20e80bcd1ad23e1da6eb9691acb5ea5"
+    },
+    {
+      "id": "A036",
+      "agent": "/root/a036_ci_inventory_review",
+      "task": "Independent exact CI target, test and source-provenance inventory audit",
+      "status": "completed",
+      "note": "notes/A036.md",
+      "note_sha256": "21126e25cfde1e56a44eef1c489afd65776d616c9ec1e38af83fd9becc1f4237",
+      "acceptance": "Independent exact CI manifest admitted; native54tests/45binaries and82source inputs, VST3 absence guards and core required names assigned to A037"
+    },
+    {
+      "id": "A037",
+      "agent": "/root/a037_ci_coverage_implementation",
+      "task": "Implement exact native sanitizer and VST3 CI coverage/provenance gates",
+      "status": "completed",
+      "note": "notes/A037.md",
+      "note_sha256": "28025c51c11cb8cbd92d6b465131271f296dc80dd132f52cd40f375f74767ca9",
+      "acceptance": "Three workflows source-reviewed;54strict tests/45binaries/82hash inputs and VST3 required gates implemented; independent A041 local inventory admission pending"
+    },
+    {
+      "id": "A038",
+      "agent": "/root/a038_vst_realtime_boundary",
+      "task": "Independent VST3 mapping lifetime, interface identity and realtime isolation audit",
+      "status": "completed",
+      "note": "notes/A038.md",
+      "note_sha256": "5d0887c0dc417ecd5e0e25d1f8daa48bd27a01783ab5800a073ebd142f13284a",
+      "acceptance": "Independent SDK/Controller/module test source audit admitted; no new lifetime/interface or realtime boundary blocker, real-host delivery remains unqualified"
+    },
+    {
+      "id": "A039",
+      "agent": "/root/a039_vst_processor_routing",
+      "task": "Independent VST3 processor bus, ownership and timeline compatibility audit",
+      "status": "completed",
+      "note": "notes/A039.md",
+      "note_sha256": "9c61b74dc23c862c627d0aa681c3682b74df177404784e8bfd1b9e40a103239e",
+      "acceptance": "Independent compatibility source/test audit read and admitted; no new blocker; current-source runtime and real-host gates separate"
+    },
+    {
+      "id": "A040",
+      "agent": "/root/a040_state_compatibility",
+      "task": "Independent saved-control migration and cross-surface compatibility audit",
+      "status": "completed",
+      "note": "notes/A040.md",
+      "note_sha256": "f00bc44f966eaf4c47df2dfbfeb4926cb47f4e51cbc4d03b9efe82d9bfa00544",
+      "acceptance": "Independent compatibility source/test audit read and admitted; no new blocker; current-source runtime and real-host gates separate"
+    },
+    {
+      "id": "A041",
+      "agent": "/root/a041_ci_coverage_admission",
+      "task": "Independent changed CI enforcement and actual configured inventory admission",
+      "status": "completed",
+      "note": "notes/A041.md",
+      "note_sha256": "1317886bcffac50c951f4b303877164391308e68abd7ac1220d2ff322379e77a",
+      "acceptance": "Independent native/VST3 actual configured discovery and original gate preservation admitted;54strict/45binary/82source and90native/8VST3 names; hosted execution separate"
+    },
+    {
+      "id": "A042",
+      "agent": "/root/a042_browser_gallery_admission",
+      "task": "Independent all-frame native browser gallery and exact closed-instrument comparison",
+      "status": "completed",
+      "note": "notes/A042.md",
+      "note_sha256": "e8bebc72ef51eaf002be6c96d156d3a122593d3f03277513a5e622f921139ac5",
+      "acceptance": "All9 actual images and97sources/45payloads independently verified; two complete closed PNG/RGB pairs identical; post-capture metadata admitted; source2819ea retained pending later finalcaptures"
+    },
+    {
+      "id": "A043",
+      "agent": "/root/a043_modal_transition_audit",
+      "task": "Independent modal focus, capture ownership and presentation transition audit",
+      "status": "completed",
+      "note": "notes/A043.md",
+      "note_sha256": "c70b6f870645af3f66b9d63fd355bcb91bce002e116b6299a429f0b8efe85299",
+      "acceptance": "Independent source finding confirmed by actual original replay3On3Off/3captures; rootfresh-press capture gate corrects to2On2Off/1capture; newregression validation pending"
+    },
+    {
+      "id": "A044",
+      "agent": "/root/a044_name_clipboard_audit",
+      "task": "Independent editor byte/clipboard and display-only root escaping audit",
+      "status": "completed",
+      "note": "notes/A044.md",
+      "note_sha256": "28e17d3bab527643483ab2073dbda91386563cc87646a4965bc00c208dc4853f",
+      "acceptance": "Source editor/clipboard/escaping audit admitted; no blockingdefect; nativeclipboard/IME and malformedbytecase coverage remain bounded limitations"
+    },
+    {
+      "id": "A045",
+      "agent": "/root/a045_duplicate_pointer_regression",
+      "task": "Independent native duplicate-Down original-owner regression",
+      "status": "completed",
+      "note": "notes/A045.md",
+      "note_sha256": "454a0a8af812b1fb2e693c61cec235b79577bc5dbcd07132578cad504ad20d74",
+      "acceptance": "Original retained binary fails new unchanged regression on early command-prefix advancement; repaired Release8methods/9processes execution separately recorded; first root failure-summary assumption retained"
+    },
+    {
+      "id": "A046",
+      "agent": "/root/a046_catalog_navigation_audit",
+      "task": "Independent catalog, navigation and full-capacity feedback audit",
+      "status": "completed",
+      "note": "notes/A046.md",
+      "note_sha256": "2e0223357eeaecd130c59d8e03f1aaed2b4dd40539ef05706782121066c26386",
+      "acceptance": "Independent catalog/navigationaudit found misleading full-capacity Save hint; modelreason-preserving repair admitted, A048 rasterextensionpending"
+    },
+    {
+      "id": "A047",
+      "agent": "/root/a047_control_proof_audit",
+      "task": "Independent control-basis proof, availability and lifecycle audit",
+      "status": "completed",
+      "note": "notes/A047.md",
+      "note_sha256": "d3732722cc572e8c74ca1cad82e273043d2e790351f7a82e945a716fede6f07e",
+      "acceptance": "Independent control proof/constprojection/lifecycle source audit admitted; no falseavailability orstaleproof blocker, nativefailureinjection andstrictsanitizer gates separate"
+    },
+    {
+      "id": "A048",
+      "agent": "/root/a048_capacity_painter_regression",
+      "task": "Independent real-painter full-capacity feedback regression",
+      "status": "completed",
+      "note": "notes/A048.md",
+      "note_sha256": "b0be9da511bc546578860327c0f605d99e808a28662917d57d5a746a12776c5b",
+      "acceptance": "Real-model capacity raster extension admitted; original painter fails its literal full-capacity hint; correction and coherent extended execution pending"
+    },
+    {
+      "id": "A049",
+      "agent": "/root/a049_atomic_storage_audit",
+      "task": "Independent create-only storage, protected paths and final authorization audit",
+      "status": "completed",
+      "note": "notes/A049.md",
+      "note_sha256": "3b6482c88a07468babeb8c8f25b908f30894f229642d060aee24305a413d5724",
+      "acceptance": "Storage source audit admitted; no new callsite blocker; fault injection and namespace/OS limits retained"
+    },
+    {
+      "id": "A050",
+      "agent": "/root/a050_operation_reference_audit",
+      "task": "Independent operation receipt, current-reference and scoped Modified audit",
+      "status": "completed",
+      "note": "notes/A050.md",
+      "note_sha256": "23ca646df017f8e0eb907c9f285fb18cda01dc7dd0a12ce359e975ab56bbe498",
+      "acceptance": "Receipt/reference source audit admitted; Save Unconfirmed wording defect accepted for correction, including non-timeout mismatches"
+    },
+    {
+      "id": "A051",
+      "agent": "/root/a051_session_ledger_checker",
+      "task": "Implement a read-only actual-assignment progress and strict checker",
+      "status": "completed",
+      "note": "notes/A051.md",
+      "note_sha256": "44947f2ff7c664706ab021eaf884fe2bb4a68b7455f5380b619c6ab1edc2b9d7",
+      "acceptance": "Read-only checker source and independent synthetic receipt reviewed; root progress and separate independent checker audit pending"
+    },
+    {
+      "id": "A052",
+      "agent": "/root/a052_timeout_painter_regression",
+      "task": "Independent public-model Unconfirmed Save and Recall raster regressions",
+      "status": "completed",
+      "note": "notes/A052.md",
+      "note_sha256": "962468eef38c217b5aef3b2d89aa51a3cb76f150d66e15a06505af74c059648f",
+      "acceptance": "Ten additive public-model timeout/mismatch raster cases reviewed; all prior55 paints preserved; negative-control and repair execution pending"
+    },
+    {
+      "id": "A053",
+      "agent": "/root/a053_session_publication_audit",
+      "task": "Independent Session publication and Library control-proof audit",
+      "status": "completed",
+      "note": "notes/A053.md",
+      "note_sha256": "88ad100239b62e2b71306f9c64b880fdbbbd5e0f7e64f57d7c9dc01138b66b01",
+      "acceptance": "Session publication/source proof audit admitted; source guarantees separated from timing and hardware evidence"
+    },
+    {
+      "id": "A054",
+      "agent": "/root/a054_audio_lifecycle_audit",
+      "task": "Independent native audio lifecycle and staged-restoration audit",
+      "status": "completed",
+      "note": "notes/A054.md",
+      "note_sha256": "85160b05646db04502577af6bd435a1a51b2ba2b3caa8d2824bf1e0383f5c225",
+      "acceptance": "Audio lifecycle audit admitted; independently corroborates ordinary dispatch recovery-order defect for root repair"
+    },
+    {
+      "id": "A055",
+      "agent": "/root/a055_midi_transport_audit",
+      "task": "Independent MIDI transport and browser recovery audit",
+      "status": "completed",
+      "note": "notes/A055.md",
+      "note_sha256": "6ba2cddf7b5271035390fb5d461107ca8282d34fe4b32e23c69206045b293437",
+      "acceptance": "MIDI transport audit admitted; first-observed recovery order defect accepted for deterministic regression and adapter repair"
+    },
+    {
+      "id": "A056",
+      "agent": "/root/a056_startup_oracle_admission",
+      "task": "Independent native startup observation oracle diagnosis and admission",
+      "status": "completed",
+      "note": "notes/A056.md",
+      "note_sha256": "230af7f5a222546c474ae4b81fe08cbd39fdfa1b3547bd19ea39064354846871",
+      "acceptance": "Independent startup observation admission and narrow helper change reviewed; every prior test body and guard preserved; changed-source runtime pending"
+    },
+    {
+      "id": "A057",
+      "agent": "/root/a057_ordinary_recovery_regression",
+      "task": "Independent real-Session ordinary-control recovery regression",
+      "status": "completed",
+      "note": "notes/A057.md",
+      "note_sha256": "b19f2c80c7d735bf90e1809642046eceef26e5f7ff233644fbe5ed8b1fb8a3b7",
+      "acceptance": "Seven public realSession groups14journeys6negative controls reviewed; root compiled newtarget, source-order scope distinguished from actual main MIDI retirement"
+    },
+    {
+      "id": "A058",
+      "agent": "/root/a058_assignment_checker_audit",
+      "task": "Independent assignment-checker validation and strict closure audit",
+      "status": "completed",
+      "note": "notes/A058.md",
+      "note_sha256": "de5c4c74830af42b6a8da2bca851596d8658658351d315176e53d15396585471",
+      "acceptance": "Independent42-probe checker audit accepted; reproduced ancestor-swap limitation now explicitly documented, logic and strict requirements unchanged"
+    },
+    {
+      "id": "A059",
+      "agent": "/root/a059_dispatch_order_admission",
+      "task": "Independent callable-dispatch recovery repair admission",
+      "status": "completed",
+      "note": "notes/A059.md",
+      "note_sha256": "21bdc4e3c47d62dd265ce19f78594d161d6a8bf2f5ccee62a81205e3c6284555",
+      "acceptance": "Independent callable dispatch ordering admission accepted; implementation and realSession regression execution pending"
+    },
+    {
+      "id": "A060",
+      "agent": "/root/a060_portability_audit",
+      "task": "Independent C++20 Windows macOS and Linux portability audit",
+      "status": "completed",
+      "note": "notes/A060.md",
+      "note_sha256": "02ff826836f16c3d0a7e2e2d184c2a501d510860c577301f573be5023647cd23",
+      "acceptance": "Independent current-source C++20 and pinnedSDL portability audit admitted; no concrete new defect; actual platform compilation remains separate"
+    },
+    {
+      "id": "A061",
+      "agent": "/root/a061_build_isolation_audit",
+      "task": "Independent optional SDK isolation and CMake test registration audit",
+      "status": "completed",
+      "note": "notes/A061.md",
+      "note_sha256": "4fa736d0138bf84eb93095f94c009fae48485d7536110459c993fc909d6420e8",
+      "acceptance": "Independent build graph/header closure audit admitted; root repaired drawing support dependency; newfixture discovery verified by retained rootJSON"
+    },
+    {
+      "id": "A062",
+      "agent": "/root/a062_dispatch_implementation_review",
+      "task": "Independent actual callable-dispatch implementation and regression review",
+      "status": "completed",
+      "note": "notes/A062.md",
+      "note_sha256": "ece870be3f7233d053f0ac79e99fd3ab20dbf5a4d8d7c8847834a45db3e4b577",
+      "acceptance": "Actual17factory callsites reviewed independently with no blocker; source ordering and failedread/MIDI retirement limits admitted"
+    },
+    {
+      "id": "A063",
+      "agent": "/root/a063_ci_recovery_coverage",
+      "task": "Extend every explicit core/native strict gate to the new ordinary-recovery regression",
+      "status": "completed",
+      "note": "notes/A063.md",
+      "note_sha256": "f081ac26c7a7d379e0f1c653f608eb760feda10a811335dc3ac42017c6fb945f",
+      "acceptance": "Additive55gate46binary83source CI enforcement reviewed; prior maps thresholds and leak policy preserved; independent A066 admission pending"
+    },
+    {
+      "id": "A064",
+      "agent": "/root/a064_engine_compatibility_audit",
+      "task": "Independent nominal synthesis source-phase and musical history compatibility audit",
+      "status": "completed",
+      "note": "notes/A064.md",
+      "note_sha256": "07ad57f6d6e030175744687d7ba4d1d42de44e3551f3d8a77420ac742b903ef1",
+      "acceptance": "Independent165-file core/input identity and nominal source/history path audit admitted; no incompatible live route or measured-fidelity claim"
+    },
+    {
+      "id": "A065",
+      "agent": "/root/a065_final_gallery_capture_tool",
+      "task": "Prepare reproducible final-source capture helper with complete provenance",
+      "status": "completed",
+      "note": "notes/A065.md",
+      "note_sha256": "9933ae84f428ac090480241e7de88319ab59fce21a002bd7623d45789340ac16",
+      "acceptance": "Complete capture helper reviewed; original journeys, guards, complete input provenance and failure preservation retained; actual capture now running."
+    },
+    {
+      "id": "A066",
+      "agent": "/root/a066_ci_final_admission",
+      "task": "Independent final CI inventories instrumentation and source re-verification admission",
+      "status": "completed",
+      "note": "notes/A066.md",
+      "note_sha256": "2ebf7f930a3d675b275f9c06e6e8d4fedbad6ba00ed45b80796e659dd7be3eed",
+      "acceptance": "Independent workflow inventories and executable assertions reviewed; no weakened gates; actual hosted qualification remains pending."
+    },
+    {
+      "id": "A067",
+      "agent": "/root/a067_provenance_rights_audit",
+      "task": "Independent local dependency license and asset provenance audit",
+      "status": "completed",
+      "note": "notes/A067.md",
+      "note_sha256": "19f133f50f96d250ad756743cf5c3a69479b3bdcbd929b9da26739ee9271ac9c",
+      "acceptance": "Independent installed payload/dependency/rights audit reviewed; no new missing notice; project and distribution rights gates remain explicitly open."
+    },
+    {
+      "id": "A068",
+      "agent": "/root/a068_p1_source_transition_admission",
+      "task": "Independent P1 complete-source browser transition admission",
+      "status": "completed",
+      "note": "notes/A068.md",
+      "note_sha256": "7a25505e4da126eb1a4e70ccba8a1036d88e26da2dd66454b5a5be6970901702",
+      "acceptance": "Independent seven-block reversal to exact A26 then original admitted; preserves all numerical criteria and paired refusal; source transition implementation and qualification pending."
+    },
+    {
+      "id": "A069",
+      "agent": "/root/a069_p1_browser_source_admission",
+      "task": "Implement exact candidate-only P1 browser source transition",
+      "status": "completed",
+      "note": "notes/A069.md",
+      "note_sha256": "e45b32aaa63fcd396c4b7f873fb1df123c174116cde760d72e0e746dc6b2b8dd",
+      "acceptance": "Exact candidate-only implementation read back by root; independent A072 admission and A070 regression execution pending; original branches and numerical criteria preserved."
+    },
+    {
+      "id": "A070",
+      "agent": "/root/a070_p1_browser_transition_tests",
+      "task": "Independent historical setup and new exact-transition regression coverage",
+      "status": "completed",
+      "note": "notes/A070.md",
+      "note_sha256": "f196976f45e5a85587ee65f48a41643645c29e9a73dae3c6a17426c8ea586698",
+      "acceptance": "Independent additive95-method test extension reviewed in handoff; all71 historical assertions retained with three admitted setup substitutions; A073 review and root execution pending."
+    },
+    {
+      "id": "A071",
+      "agent": "/root/a071_midi_history_failure_admission",
+      "task": "Independent original full-run MIDI navigation-history failure diagnosis",
+      "status": "completed",
+      "note": "notes/A071.md",
+      "note_sha256": "90f733a38f34b05b61e13e36e89b6cd62dc7ee1abd2362f347b67dd952a70f4d",
+      "acceptance": "Independent deterministic legacy-modal source regression and exact dispatch restoration admitted; unchanged256-event oracle required, missing original child payload disclosed."
+    },
+    {
+      "id": "A072",
+      "agent": "/root/a072_p1_browser_implementation_review",
+      "task": "Independent complete-source P1 browser implementation admission",
+      "status": "completed",
+      "note": "notes/A072.md",
+      "note_sha256": "d1681c4913780bed54509c76c36557b8fe5bf282d00e8da5f0773201948a3770",
+      "acceptance": "Independent complete diff/literal/byte reconstruction and refusal probes admitted exact transition; no implementation blocker, numerical execution still pending."
+    },
+    {
+      "id": "A073",
+      "agent": "/root/a073_p1_browser_test_review",
+      "task": "Independent retained-oracle and new P1 source-test implementation review",
+      "status": "completed",
+      "note": "notes/A073.md",
+      "note_sha256": "c12ba1bd766c80233b65b49c32fefa377e32fc372125933d92369fa3cf06fa2f",
+      "acceptance": "Independent95-method review admitted; all71 old tests/198 assertions unchanged and base bytes exactly reconstruct; fresh execution pending."
+    },
+    {
+      "id": "A074",
+      "agent": "/root/a074_ci_p1_input_inventory",
+      "task": "Add all P1 browser transition and historical test input files to strict CI source re-verification",
+      "status": "completed",
+      "note": "notes/A074.md",
+      "note_sha256": "9f112dbd9c25503d457c662cecbf68098fc1f7c2c2c5b9d1c6d6cb10945e8c9a",
+      "acceptance": "Strict workflow adds exactly four actual P1 inputs and two count guards/one message;87 paths verified, old55tests/46targets/83sources and all limits retained; independent A077 review pending."
+    },
+    {
+      "id": "A075",
+      "agent": "/root/a075_final_gallery_admission",
+      "task": "Independent final gallery all-frame and source-provenance admission",
+      "status": "completed",
+      "note": "notes/A075.md",
+      "note_sha256": "91e3264cbccd31f7e9567495893ea3c5cb5923748505ff347ac7236a12bf6d69",
+      "acceptance": "Independent all9frame visual and1756-check provenance admission accepted; both completeclosedframes exact; no hardware/fullparity claim."
+    },
+    {
+      "id": "A076",
+      "agent": "/root/a076_final_installed_guide_admission",
+      "task": "Independent final relocated installation and literal installed-guide evidence admission",
+      "status": "completed",
+      "note": "notes/A076.md",
+      "note_sha256": "18dfc1ed49c478073cce45ae1c9b1b3f6ef385265b1991ed0dbcecda42044c43",
+      "acceptance": "Independent17-file moved-install and literalguide audit accepted; canonical455byte savedstate and calibrated0.75 output verified; installed scope limits retained."
+    },
+    {
+      "id": "A077",
+      "agent": "/root/a077_ci_p1_inventory_admission",
+      "task": "Independent strict87-input CI source preservation admission",
+      "status": "completed",
+      "note": "notes/A077.md",
+      "note_sha256": "cfbdc5c0f09da3ca6a3076528f52ba5f9ad9ef124db34ef2aefd099fca2fe011",
+      "acceptance": "Independent exactCIbyte-reversal and real87-input assertion probes accepted;55/46 map and strict guards unchanged; hosted execution remains pending."
+    },
+    {
+      "id": "A078",
+      "agent": "/root/a078_sdkfree_qualification_admission",
+      "task": "Independent SDK-free compile isolation and seven-fixture execution admission",
+      "status": "completed",
+      "note": "notes/A078.md",
+      "note_sha256": "aea8b16c6798aaa5ad58172ca84984dea619eb339f74618618f802c34a9c116e",
+      "acceptance": "Independent216-registration build and7/7 execution admitted;39compileunit/81input dependency closure confirms SDKisolation; no full216execution claim."
+    },
+    {
+      "id": "A079",
+      "agent": "/root/a079_native_vst3_receipt_admission",
+      "task": "Independent actual current module validator and native VST3 receipt admission",
+      "status": "completed",
+      "note": "notes/A079.md",
+      "note_sha256": "5c39ccfa9f7302e32033dc35b15b71c4f8e4c621ae23b81117df0af899950fd3",
+      "acceptance": "Independent actual8nativeVST3/47validator successes and compiledmodule/SDK/install binding admitted; unchanged20plugin/165core inputs, no DAW claim."
+    },
+    {
+      "id": "A080",
+      "agent": "/root/a080_p1_execution_receipt_admission",
+      "task": "Independent executed P1 source and numerical evidence admission",
+      "status": "completed",
+      "note": "notes/A080.md",
+      "note_sha256": "9ce77fa9e3f863e91ce215a4b3a906814c52dbe611b76a0fc3a6525e0c1ef307",
+      "acceptance": "Independent actual P1 2/2,95 methods,191 checks and62 numerical criteria admitted, with exact source reversal and unchanged compiled fixture linkage; original refusals retained."
+    },
+    {
+      "id": "A081",
+      "agent": "/root/a081_final_main_consumer_admission",
+      "task": "Independent final main repair and all textual-include consumer qualification admission",
+      "status": "completed",
+      "note": "notes/A081.md",
+      "note_sha256": "0e6f2be72b2212d2d4156295d75c0d3e2674e0b76d54d47fb639b724f16cb74e",
+      "acceptance": "Independent exactlegacy-modal repair and11 distinctfinal-main affectedgates admitted across8currentapp+3finalconsumer members; oldprobe observation excluded and originalfailure retained."
+    },
+    {
+      "id": "A082",
+      "agent": "/root/a082_prealpha_readiness_matrix",
+      "task": "Prepare concrete scoped pre-alpha evidence and remaining-gate matrix",
+      "status": "completed",
+      "note": "notes/A082.md",
+      "note_sha256": "efb7a42f32ede34b9619be129748c3a52c7bb82b193564d7c2243e6bf4e12d58",
+      "acceptance": "Readiness matrix reviewed against actual local qualification; subsequent root updates distinguish final local sanitizer result, pending publication and all remaining product gates."
+    },
+    {
+      "id": "A083",
+      "agent": "/root/a083_operator_docs_consistency",
+      "task": "Audit operator docs and current native/plugin behavior for actionable contradictions",
+      "status": "completed",
+      "note": "notes/A083.md",
+      "note_sha256": "d746e2316207372454817d51b88c699d7b4213e801e6eb78a5967dd43ee177fe",
+      "acceptance": "Operator-doc audit identified actionable recovery-order, status and historical-routing errors; root corrected them, A085 admitted source consistency, and final installed metadata refresh passes."
+    },
+    {
+      "id": "A084",
+      "agent": "/root/a084_final_sanitizer_evidence_admission",
+      "task": "Independent final current-main local sanitizer evidence and instrumentation admission",
+      "status": "completed",
+      "note": "notes/A084.md",
+      "note_sha256": "9daa66176092f54123b919267d0b4b0fa2ff082cad21b29e640b43af6c272f13",
+      "acceptance": "Final2/2 address/undefined wrappers and complete consumer/archive instrumentation admitted; original local LSan tracing failure and unexecuted rebuilt calibration consumer remain explicit."
+    },
+    {
+      "id": "A085",
+      "agent": "/root/a085_developer_guide_recovery_review",
+      "task": "Independent corrected developer-guide recovery-order admission",
+      "status": "completed",
+      "note": "notes/A085.md",
+      "note_sha256": "494991107e096336e4c16eda2c3c235624f6f05e261e8d211d527621a18f1969",
+      "acceptance": "Corrected Recall and ordinary callable-dispatch ordering admitted; root applied the two exact optional prose clarifications with complete reverse-byte verification."
+    },
+    {
+      "id": "A086",
+      "agent": "/root/a086_host_acceptance_protocol",
+      "task": "Define concrete actual-host acceptance protocol for current VST3 behavior",
+      "status": "completed",
+      "note": "notes/A086.md",
+      "note_sha256": "6736de1babecd5b4e75a0177a1ec15ab5e205a7438c7cf73955b9443d185eca0",
+      "acceptance": "Root read and accepted current47parameter/CC11/automation/state/lifecycle protocol; all actual-host cases remain not_run, no earlier harness result relabeled."
+    },
+    {
+      "id": "A087",
+      "agent": null,
+      "task": "Independent keyboard usability and accessibility claim boundary review",
+      "status": "completed",
+      "note": "notes/A087.md",
+      "note_sha256": "2c90483d9202bd189d67794a8f5e7cca222168e5823a563ce500e44157c05682",
+      "acceptance": "Keyboard navigation, original held-owner releases, text limits and Flat/current captures admitted; native OS input and assistive-technology gates remain separate.",
+      "canonical_route_status": "Original route omitted from context recovery; accepted original note and actual distinct dispatch are retained. Do not substitute an invented route. Strict closure remains blocked on this field."
+    },
+    {
+      "id": "A088",
+      "agent": "/root/a088_original_failure_retention_audit",
+      "task": "Audit original failures, retained byte identities and missing-evidence limits",
+      "status": "completed",
+      "note": "notes/A088.md",
+      "note_sha256": "8c25842bd4ebee15d5cd8663e20a3a77e93d102e152327a1257d476181dcd15f",
+      "acceptance": "30 classified findings and196 paths independently checked; original failures and concrete missing payloads retained without reconstruction claims."
+    },
+    {
+      "id": "A089",
+      "agent": "/root/a089_core_ci_readiness",
+      "task": "Independent core CI source, required inventories and terminal review readiness",
+      "status": "completed",
+      "note": "notes/A089.md",
+      "note_sha256": "215d103dab0dbfad4d6577c5580cadc5cf3209dd4a84e77eebaccc825e9c7f86",
+      "acceptance": "Six-job workflow and additive seven-name discovery admitted; current SDK-free7/7 is separate from216 inventory and future hosted execution."
+    },
+    {
+      "id": "A090",
+      "agent": "/root/a090_native_ci_readiness",
+      "task": "Independent standalone CI inventory, instrumentation and package readiness",
+      "status": "completed",
+      "note": "notes/A090.md",
+      "note_sha256": "d2aec6658e1215d61e0e9a4cc014f105226e87e1f7fe88daaa3a455eca2cd353",
+      "acceptance": "Six jobs,55 strict tests,46 binaries,87 inputs admitted with unchanged limits/leaks and success-only rehash requirements; actual hosted outcome pending."
+    },
+    {
+      "id": "A091",
+      "agent": "/root/a091_vst3_ci_readiness",
+      "task": "Independent VST3 CI, CC11 and source-bound local receipt readiness",
+      "status": "completed",
+      "note": "notes/A091.md",
+      "note_sha256": "87e900599c35a408c28f63b9820141a69fb8d87744bc1c257e364d64e4f2a7cf",
+      "acceptance": "Four-platform matrix and preserved limits admitted; actual local8/8 and47 validator successes retain diagnostics and no DAW claim."
+    },
+    {
+      "id": "A092",
+      "agent": "/root/a092_qualification_consistency",
+      "task": "Independent final qualification and source-envelope consistency admission",
+      "status": "completed",
+      "note": "notes/A092.md",
+      "note_sha256": "03d1f3935a4a373488fe6b526bead9d080174055ad82583f9a26a690b465058c",
+      "acceptance": "All36 file receipts,ten XML batches,707 current inputs and165 compatibility files agree; root corrected documented wall times and final sanitizer outcome."
+    },
+    {
+      "id": "A093",
+      "agent": "/root/a093_current_recovery_review",
+      "task": "Independent current recovery and operator navigation review",
+      "status": "completed",
+      "note": "notes/A093.md",
+      "note_sha256": "a1309896a647cf47401cc922e0f869a3fb6ac69b1a5816dc924e625e402ec15f",
+      "acceptance": "Corrected current index/setup/100-worker routes admitted;1039 local links checked, source-based recovery ordering and historical limits preserved."
+    },
+    {
+      "id": "A094",
+      "agent": "/root/a094_worker_record_closure",
+      "task": "Independent worker-record checker and closure method admission",
+      "status": "completed",
+      "note": "notes/A094.md",
+      "note_sha256": "b2514eae3e292d751a13a772334766b2c11a992b6117a253077ca9091e55c085",
+      "acceptance": "Strict checker contract and trusted-filesystem scope admitted; terminal actual100 ledger admission remains separately required after identity reconciliation."
+    },
+    {
+      "id": "A095",
+      "agent": "/root/a095_final_compatibility_diff",
+      "task": "Independent final complete production diff and compatibility admission",
+      "status": "completed",
+      "note": "notes/A095.md",
+      "note_sha256": "bbadc273a89ecdf345350a9e3e467d56e6115db8844d7bb3af7d1767e0ac79e0",
+      "acceptance": "15 C++ production files plus standalone CMake stay within scope;165 compatibility inputs and707 source hashes preserved with no new concrete blocker."
+    },
+    {
+      "id": "A096",
+      "agent": "/root/a096_install_metadata_admission",
+      "task": "Independent final documentation-only installed-package transition admission",
+      "status": "completed",
+      "note": "notes/A096.md",
+      "note_sha256": "e6882d38a2aa4213f753b0c965f4407743efd474fc26e7f2b8e46dbee3ef2dfe",
+      "acceptance": "261 paths checked;17-file copy changes only guide, scripts/binaries and70 configuration inputs unchanged; two preflight refusals and source-observability limits retained."
+    },
+    {
+      "id": "A097",
+      "agent": "/root/a097_publication_inventory_review",
+      "task": "Independent publication inventory and guarded main preflight review",
+      "status": "completed",
+      "note": "notes/A097.md",
+      "note_sha256": "5ada88207d6e516de13a468554d9b36212ce4a3cdc640c9aca260c4099c5e8af",
+      "acceptance": "Inspected candidate inventory contains intended source/tests/docs/27PNGs, no stray executable payloads, preserves historical files and707 envelope; final stage/record/remote gates remain."
+    },
+    {
+      "id": "A098",
+      "agent": "/root/a098_first_use_handoff_review",
+      "task": "Independent developer first-use and practical handoff review",
+      "status": "completed",
+      "note": "notes/A098.md",
+      "note_sha256": "912ef866a53d46a6120fc3c75b24c2375251d7d7f6c7c85be8b49662f647ede6",
+      "acceptance": "Clean-clone MIDI-OFF path and browser/plugin/install distinctions admitted; root incorporated empty-library, muted-plugin, validator and unchanged-version guidance."
+    },
+    {
+      "id": "A099",
+      "agent": "/root/a099_evidence_envelope_review",
+      "task": "Independent final original-evidence envelope and archival supplement review",
+      "status": "completed",
+      "note": "notes/A099.md",
+      "note_sha256": "29868c41d2aefd814310b09e1cf01cd3d6f1f4b0f1380dda089b3222faaba249",
+      "acceptance": "656 located archive members independently enumerated;707 current and703 original source preservation verified, missing original payloads explicitly retained as gaps."
+    },
+    {
+      "id": "A100",
+      "agent": "/root/a100_final_readiness_handoff",
+      "task": "Independent final scoped readiness and developer handoff admission",
+      "status": "completed",
+      "note": "notes/A100.md",
+      "note_sha256": "ed8ecd36a41fcbbc0e66da5310d064739360ed25b08aa8a87c0b59ae2ab8f1b9",
+      "acceptance": "Local candidate and practical quickstart admitted with707 hashes/ten batches/three binaries verified; root fixed typo/navigation; strict records, guarded publication and exact CI remain separate gates."
+    }
+  ]
+}

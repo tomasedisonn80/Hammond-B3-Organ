@@ -1,5 +1,51 @@
 # Development status
 
+## Developer pre-alpha increment — 1 December 2026
+
+Current scope is the [nominal dry developer pre-alpha](development/2026-12-01-prealpha/SCOPE.md).
+The [checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md) and
+[actual worker ledger](development/2026-12-01-prealpha/assignments.json) record
+live acceptance and publication status. This session's source overlay starts from
+`fa48edad313f8f888b5a256147527496589ae179`; historical passes below retain their
+own source identities.
+
+Implemented: native named-library selection/preview, explicit Recall, create-only
+Save new, Refresh, folder choice and bounded ASCII name editor; fresh control
+proof and final authorization; input/lifecycle/recovery routing; and initialized
+VST3 CC11 mapping on three event buses and 16 channels. Registration preserves
+latest desired expression, Performance restores saved expression. Legacy complete
+Save/Load and all 47 parameter/state/UUID identities remain. VST3 has generic host
+controls and no custom editor; the browser is standalone-only.
+
+A coherent Release core/native/VST3 build completes. The original full run is
+269/272 with 703 inputs stable, followed by independently admitted repairs and
+separately recorded affected qualification. Do not report a second full272/272
+run. SDK-free all-target build and 7 new pure suites pass; actual moved 17-file
+MIDI-OFF installation and both installed-guide journeys pass. Nine final-source
+software captures preserve both closed comparison frames exactly. Their final
+admission and remaining execution/publication gates are recorded in the checkpoint.
+Local address/undefined diagnostics disable leak detection only after the retained
+LSan tracing-environment failure; they are not strict leak qualification.
+
+The first candidate is published on an unmerged draft branch as `ecd89b5e`;
+GitHub's tested merge `058fb2f` has the same complete tree. The
+[original CI record](development/2026-12-01-prealpha/reports/first-candidate-ci.json)
+retains actual outcomes, including strict hosted leak checks, two Windows failures,
+the Intel preset-raster 30.06-second timeout under its 30-second guard, and
+`macos-15` cancellations without a runner or steps. The actual architecture
+of those cancelled slots remains unobserved. The separately admitted
+[Windows corrections](development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md)
+pass seven local native gates and the 95-method P1 source suite; later hosted
+qualification must name the successor revision. All100 handoffs are complete,
+but the missing A087 canonical route still blocks strict records and final main
+integration. No release tag or session-closure claim follows from the draft.
+
+The nominal dry Engine has no connected scanner/rotary/electronics fidelity claim.
+Actual hardware/DAW/display/DPI, native accessibility, callback deadlines and OS
+retirement, rights, signed distribution and literal whole-interface 1:1 stay open.
+The dated records below remain historical, including the unchanged Intel raster
+30-second guard and its original 30.07-second failure.
+
 <!-- console-status-current:start -->
 <a id="current-console-continuation--17-november-2026"></a>
 <a id="current-heading-title-and-header-continuation--17-november-2026"></a>

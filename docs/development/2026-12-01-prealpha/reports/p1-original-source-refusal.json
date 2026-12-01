@@ -1,0 +1,124 @@
+{
+  "artifacts_before_report": {
+    "bytes": 0,
+    "files": 0
+  },
+  "cases": [],
+  "checks_evaluated": 1,
+  "claims": [
+    "Frozen canonical image statistics and explicitly reported native preservation checks only."
+  ],
+  "commands": [],
+  "companions": [],
+  "cwd": "/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone",
+  "duration_seconds": 0.007801029001711868,
+  "environment": {
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "LD_LIBRARY_PATH": null,
+    "SDL_AUDIODRIVER": null,
+    "SDL_RENDER_DRIVER": null,
+    "SDL_RENDER_SCALE_QUALITY": null,
+    "SDL_VIDEODRIVER": null
+  },
+  "failures": [
+    {
+      "check": "setup-or-dependent-run-failure",
+      "detail": "ValueError: UiModel recall reversal does not reconstruct original bytes: apps/standalone/UiModel.h"
+    }
+  ],
+  "fixture_source_admission": null,
+  "inputs": {
+    "apps/standalone/Drawing.cpp": {
+      "bytes": 22378,
+      "expected_sha256": "666e998cc61a9d501238783c8f2917d9be30db0bac76739f91bc23eb54f34b0a",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/Drawing.cpp",
+      "sha256": "666e998cc61a9d501238783c8f2917d9be30db0bac76739f91bc23eb54f34b0a"
+    },
+    "apps/standalone/FontData.h": {
+      "bytes": 204816,
+      "expected_sha256": "f1a3121a2707a03a3b2e025c399e68c553ce9498f4b002ec13b18f512e334802",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/FontData.h",
+      "sha256": "f1a3121a2707a03a3b2e025c399e68c553ce9498f4b002ec13b18f512e334802"
+    },
+    "apps/standalone/UiModel.cpp": {
+      "bytes": 85204,
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/UiModel.cpp",
+      "sha256": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2"
+    },
+    "apps/standalone/UiModel.h": {
+      "bytes": 20219,
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/UiModel.h",
+      "sha256": "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638"
+    },
+    "docs/design/PERFORMANCE_PLATE_P1_CONTRACT.md": {
+      "bytes": 18037,
+      "expected_sha256": "20c8839d38229bf24d983eac0baad7381f601c4e6763bbbe556bcdfa6c75ae45",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/docs/design/PERFORMANCE_PLATE_P1_CONTRACT.md",
+      "sha256": "20c8839d38229bf24d983eac0baad7381f601c4e6763bbbe556bcdfa6c75ae45"
+    },
+    "docs/design/atlas-cover-reference.jpg": {
+      "bytes": 412664,
+      "expected_sha256": "9d802c3577367a904516fdd90dd51effb73bc3d0c692c1c7a2fa29699d54a187",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/docs/design/atlas-cover-reference.jpg",
+      "sha256": "9d802c3577367a904516fdd90dd51effb73bc3d0c692c1c7a2fa29699d54a187"
+    },
+    "docs/design/native-gallery-ui-delivery-title/images/play-reference-1672x941.png": {
+      "bytes": 769204,
+      "expected_sha256": "1df7d50cda9b61640702a4c4b516be1ae1b7be9879aa6bba0feb06c0bf9e5e60",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/docs/design/native-gallery-ui-delivery-title/images/play-reference-1672x941.png",
+      "sha256": "1df7d50cda9b61640702a4c4b516be1ae1b7be9879aa6bba0feb06c0bf9e5e60"
+    },
+    "docs/development/2026-11-16-console-completion/reports/p1-authoring.json": {
+      "bytes": 40032,
+      "expected_sha256": "f25c5c479c6c1ffb304028c8a306a7873f155eec6f6d5f9831ed6e93862290e2",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/docs/development/2026-11-16-console-completion/reports/p1-authoring.json",
+      "sha256": "f25c5c479c6c1ffb304028c8a306a7873f155eec6f6d5f9831ed6e93862290e2"
+    },
+    "docs/development/2026-11-16-console-completion/reports/p1-baseline-patch-admission.json": {
+      "bytes": 3129,
+      "expected_sha256": "fb3c4bc99d1534222d80f7263a82fef2f883bb584e2c646aae43a7c80c4993ea",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/docs/development/2026-11-16-console-completion/reports/p1-baseline-patch-admission.json",
+      "sha256": "fb3c4bc99d1534222d80f7263a82fef2f883bb584e2c646aae43a7c80c4993ea"
+    },
+    "docs/reviews/PERFORMANCE_PLATE_P1_DESIGN_ADMISSION.md": {
+      "bytes": 8641,
+      "expected_sha256": "7968cd304d54c27afe3e64013f9943e9189e613ddf3dd2df9d8284eeda27ae21",
+      "path": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/docs/reviews/PERFORMANCE_PLATE_P1_DESIGN_ADMISSION.md",
+      "sha256": "7968cd304d54c27afe3e64013f9943e9189e613ddf3dd2df9d8284eeda27ae21"
+    }
+  },
+  "limits": {
+    "files": 160,
+    "frame_bytes": 36025169,
+    "header_bytes": 2097152,
+    "per_process_seconds": 60.0,
+    "stderr_bytes": 65536,
+    "storage_bytes": 2147483648,
+    "subprocesses": 70,
+    "total_seconds": 1200.0
+  },
+  "mode": "candidate-only-frozen62",
+  "model": "performance-plate-p1-independent-v1",
+  "output": "/tmp/p1-frozen62-tf60iffv",
+  "passed": false,
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "protocol": "performance-plate-p1-v1",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "root": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ",
+  "schema_version": 1,
+  "source_labels": {
+    "after": null,
+    "before": null
+  },
+  "ui_model_source_admission": null,
+  "unrun_gates": [
+    "Frozen eight-process timing batch",
+    "Independent actual full-frame visual admission",
+    "Whole-interface 1:1",
+    "Physical fidelity",
+    "Native device/accessibility/host/release acceptance"
+  ],
+  "utc_finished": "2026-12-01T15:35:32.148519+00:00",
+  "utc_started": "2026-12-01T15:35:32.140914+00:00"
+}

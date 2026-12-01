@@ -1,6 +1,26 @@
 # Project guide
 
-## Current console continuation — 17 November 2026
+## Current developer pre-alpha — 1 December 2026
+
+Start with the [scope](development/2026-12-01-prealpha/SCOPE.md),
+[current checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md),
+[actual worker ledger](development/2026-12-01-prealpha/assignments.json),
+[local qualification](development/2026-12-01-prealpha/reports/local-qualification.json)
+and complete [M0–M9 plan](PLAN.md). The current increment integrates the standalone
+named Registration/Performance browser, `--library`, fresh Save proof and input/
+lifecycle/storage routing, plus VST3 CC11 mapping. VST3 retains generic host
+controls; the browser belongs to standalone. The Engine remains nominal and dry.
+
+Use [standalone operation](STANDALONE_APP.md), [installation](STANDALONE_INSTALL.md),
+[VST3 setup](VST3_BUILD.md) and the [model developer guide](LIBRARY_MODEL_GUIDE.md).
+[README's actual captures](../README.md#actual-standalone-registration-browser)
+show the new software views. The checkpoint owns actual acceptance/publication
+progress; original failures and all physical/platform/accessibility/release exits
+remain unwaived. The dated sources, future-work wording and worker counts below
+are retained history and do not describe the current browser implementation.
+
+<a id="current-console-continuation--17-november-2026"></a>
+## Retained console continuation — 17 November 2026
 
 Start with the [console handoff](CONSOLE_COMPLETION_HANDOFF.md),
 [source-verified setup](CONSOLE_SETUP_AND_HANDOFF.md),
@@ -194,14 +214,14 @@ and three identical complete Linux streams keep their original source.
 | --- | --- |
 | What works and what has actually passed? | [STATUS.md](STATUS.md): current behavior, source-bound local/hosted observations, milestone position and preserved historical results. |
 | What is the complete product roadmap? | [PLAN.md](PLAN.md): all M0–M9 deliverables, dependencies and engineering/physical exits. |
-| What should happen next? | [NEXT_STEPS](NEXT_STEPS.md), the [console checkpoint](development/2026-11-16-console-completion/CHECKPOINT.md) and [root queue](development/2026-11-16-console-completion/ROOT_NEXT_QUEUE.md): recover the actual source/result, then admit Save availability and fresh post-Start proof before native browser/main wiring. The [heading checkpoint](development/2026-11-16-heading-title-continuation/CHECKPOINT.md) retains that separate owner's evidence and duties. |
-| How does a future agent recover this workspace? | Read all [AGENTS](../AGENTS.md), [PLAN](PLAN.md), the [console handoff](CONSOLE_COMPLETION_HANDOFF.md), [setup](CONSOLE_SETUP_AND_HANDOFF.md), [checkpoint](development/2026-11-16-console-completion/CHECKPOINT.md), [root queue](development/2026-11-16-console-completion/ROOT_NEXT_QUEUE.md) and [ledger](development/2026-11-16-console-completion/assignments.json). Recover the separate [heading handoff](HEADING_TITLE_HEADER_HANDOFF.md) and [heading ledger](development/2026-11-16-heading-title-continuation/assignments.json) before overlap. Inspect fresh local/remote state and exclusive paths. |
-| How are this session’s actual records checked? | The console [checker](development/2026-11-16-console-completion/check_session.py) and [executed strict result](development/2026-11-16-console-completion/reports/final-worker-strict.json) verify this session's 60 accepted notes/ten waves. The separate heading [checker](development/2026-11-16-heading-title-continuation/check_session.py) and [strict result](development/2026-11-16-heading-title-continuation/reports/helper-worker-strict.json) apply only to that owner's ledger. Neither checker proves external dispatch, execution, publication or product acceptance. |
+| What should happen next? | [NEXT_STEPS](NEXT_STEPS.md), the [current checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md) and [readiness matrix](development/2026-12-01-prealpha/READINESS.md): finish exact-source qualification/publication, then actual host/device/display/accessibility journeys and the separately admitted header controls. Save proof and native browser/main wiring are implemented in this increment. |
+| How does a future agent recover this workspace? | Read all [AGENTS](../AGENTS.md) and [PLAN](PLAN.md), then current [scope](development/2026-12-01-prealpha/SCOPE.md), [checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md), [integration record](development/2026-12-01-prealpha/ROOT_INTEGRATION.md), [ledger](development/2026-12-01-prealpha/assignments.json) and [qualification](development/2026-12-01-prealpha/reports/local-qualification.json). Inspect fresh local/remote state and exclusive paths; recover other owners through the plan before overlap. |
+| How are this session’s actual records checked? | Run the current [checker](development/2026-12-01-prealpha/check_session.py) from the repository root, adding `--strict` for closure. It requires 100 completed distinct records and retained note hashes; it validates records, not external dispatch, historical concurrency, execution, publication or product acceptance. Earlier sixty-worker checkers apply only to their named historical sessions. |
 | How do I inspect the isolated causal trajectory? | [Developer guide](CAUSAL_CONTACT_GRID_GUIDE.md), [frozen contract](CAUSAL_CONTACT_GRID_CONTRACT.md), [implementation review](reviews/CAUSAL_CONTACT_GRID_IMPLEMENTATION_REVIEW.md) and [resource admission](reviews/CAUSAL_CONTACT_GRID_RESOURCE_ADMISSION.md). The finite integer API remains distinct from the later certified conversion and isolated audio work; recover those owners through the current plan. |
 | How do I reproduce the earlier offline contact study? | [Operating guide](CONTACT_SWITCHING_GUIDE.md), [executed results](CONTACT_SWITCHING_RESULTS.md) and [ContactReferenceTools installation](CONTACT_REFERENCE_INSTALL.md). The acausal binary64-input reference and its original 36×4 results remain separate from causal-grid acceptance. |
 | How do I build and play with MIDI/calibration? | [MIDI_EXPRESSION_GUIDE.md](MIDI_EXPRESSION_GUIDE.md), [INTERFACE_RUNBOOK.md](INTERFACE_RUNBOOK.md) and [PRESET_RUNBOOK.md](PRESET_RUNBOOK.md): platform prerequisites, exact options, eleven modal stops, applied-state observations, recovery and Save/Load. |
 | How do I build or install the crossover tools? | [Developer guide](CROSSOVER_DEVELOPER_GUIDE.md), [explicit CrossoverTools installation](CROSSOVER_INSTALL.md), [contract](LESLIE_CROSSOVER_CONTRACT.md) and [same-Hz characterization](LESLIE_CROSSOVER_CHARACTERIZATION.md). The component is separate from Engine and the standalone. |
-| Where is current UI evidence? | [README](../README.md#current-native-interface), the [combined gallery](design/native-gallery-console-combined/manifest.json), [capture provenance](design/native-gallery-console-combined/provenance.json) and [all-frame admission](reviews/CONSOLE_COMBINED_GALLERY_ADMISSION.md). Captured app `3bb46f2f…` retains its original time/binary; the test-only integration preserves its 150 production inputs. Whole-interface 1:1 remains unmet. |
+| Where is current UI evidence? | [README browser views](../README.md#actual-standalone-registration-browser), the [final nine-view manifest](development/2026-12-01-prealpha/gallery-final/manifest.json) and [independent admission](development/2026-12-01-prealpha/notes/A075.md) bind current app `7436d961…`. Actual SDL software captures cover canonical/minimum/Flat views and two complete closed-frame equalities. Real display/DPI and whole-interface 1:1 remain open. |
 | Who owns the other active tracks? | [Current ownership map](PLAN.md#current-ownership-and-source): execution/contact/composition, audio/leakage, playable/harmonic sources, scanner/library, fidelity/crossover/native retirement and waveform/R4 keep distinct recovery authorities. |
 | Who owns R4? | The separate [waveform session](development/2026-11-14-waveform-continuation/README.md) and its [checkpoint](development/2026-11-14-waveform-continuation/CHECKPOINT.md). R5 audible policy and R6 runtime/Engine integration have distinct gates. |
 | What prevents a physical or release claim? | [Acquisition sequence](CALIBRATION_NEXT_ACQUISITION.md), [release readiness](RELEASE_READINESS.md), [rights inventory](DEPENDENCIES_AND_RIGHTS.md) and current milestone rows in STATUS/PLAN. |
@@ -388,14 +408,19 @@ compiler, CMake/CTest/Ninja and read-only dependency paths.
 | Measure declared workloads | [Standalone benchmark](STANDALONE_BENCHMARK.md), [core benchmark](BENCHMARKING.md), [causal-grid resource admission](reviews/CAUSAL_CONTACT_GRID_RESOURCE_ADMISSION.md), [Upper painter work review](reviews/UPPER_RACK_PAINTER_REVIEW.md) and [earlier paint observations](development/2026-11-15-product-continuation/notes/A27-paint-performance.md). Work bounds, relative regression results and raw intervals do not qualify device deadlines. |
 
 Agree one configure/build/CTest owner per build tree. Root owns the current
-`/workspace/scratch/5a28c3564dbf/build-native` beside the sole writable checkout
-`/workspace/scratch/5a28c3564dbf/Hammond-B3-Organ`. SDL 2.32.10 at
-`/workspace/scratch/3edffb787db3/SDL2`, commit
-`5d249570393f7a37e037abf22cd6012a4cc56a71`, and the borrowed CMake/CTest tools in
-`/workspace/scratch/3edffb787db3/build-tools/cmake/data/bin` are read-only. The
-current local recovery configuration is Release, standalone/testing ON,
-MIDI/VST3 OFF and dummy SDL; it is separate from normal desktop setup and cannot
-qualify physical devices. All earlier checkouts, builds and dependencies retain
+`/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ` checkout and its adjacent
+`build-native`, `build-core` and distinct `build-sanitizers` configurations.
+Pinned SDL 2.32.10 is at `../SDL2`, commit
+`5d249570393f7a37e037abf22cd6012a4cc56a71`; VST3 SDK 3.8.1 is at `../vst3sdk`,
+root `3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96` with four locked submodules.
+CMake/CTest 3.31.6 are in `../tooling/cmake/data/bin`; the local compiler is
+GNU 14.2.0. Native Release enables standalone/VST3 and disables physical MIDI;
+core Release disables both adapters and has empty SDK roots. The separate
+address/undefined diagnostic enables standalone, disables MIDI/VST3 and disables
+local leak checking because the retained tracing environment cannot support it.
+Native observations use dummy SDL/software rendering; this managed recovery is
+separate from normal desktop setup and cannot qualify physical devices.
+All earlier checkouts, builds and dependencies retain
 their owners in the [ownership map](PLAN.md#current-ownership-and-source). Reuse pinned
 dependencies, freeze relevant source and rebuild changed consumers coherently.
 Build required inputs before CTest and use `--no-tests=error` for required
@@ -504,7 +529,8 @@ and [waveform review](research/WAVEFORM_ATLAS_REVIEW.md) remain separate records
 
 | Session | Recovery records |
 | --- | --- |
-| Current heading/title/header continuation | [Session](development/2026-11-16-heading-title-continuation/README.md), [checkpoint](development/2026-11-16-heading-title-continuation/CHECKPOINT.md) and [actual ledger](development/2026-11-16-heading-title-continuation/assignments.json). T2/T3/H1 and delivery qualification; root owns the current coordinated build, acceptance and publication. |
+| Current developer pre-alpha | [Scope](development/2026-12-01-prealpha/SCOPE.md), [checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md), [ledger](development/2026-12-01-prealpha/assignments.json) and [readiness](development/2026-12-01-prealpha/READINESS.md). Root owns current integration/builds, acceptance and guarded publication. |
+| Retained heading/title/header continuation | [Session](development/2026-11-16-heading-title-continuation/README.md), [checkpoint](development/2026-11-16-heading-title-continuation/CHECKPOINT.md) and [actual ledger](development/2026-11-16-heading-title-continuation/assignments.json). T2/T3/H1 and delivery qualification; root owns the current coordinated build, acceptance and publication. |
 | Concurrent UI-delivery continuation | [Session](development/2026-11-16-ui-delivery/README.md), [checkpoint](development/2026-11-16-ui-delivery/CHECKPOINT.md), [ledger](development/2026-11-16-ui-delivery/assignments.json) and [reconciliation](reviews/CONCURRENT_UI_DELIVERY_RECONCILIATION.md). Preserve published source, portable tools, stricter title validation and original evidence. Its workers and unfinished ownership remain separate. |
 | Portable registrations/reference apron | [Session](development/2026-11-16-preset-library-continuation/README.md), [checkpoint](development/2026-11-16-preset-library-continuation/CHECKPOINT.md) and [ledger](development/2026-11-16-preset-library-continuation/assignments.json). Retain CLI/render/pack/apron acceptance and separate native browser ownership. |
 | Accessibility continuation | [Scope](development/2026-11-16-accessibility-continuation/SCOPE.md) and [checkpoint](development/2026-11-16-accessibility-continuation/CHECKPOINT.md). Retain numeric editing, semantic and drawbar/cap ownership; semantic inspection is not native accessibility qualification. |
@@ -530,7 +556,8 @@ setup/status/next steps/log through the assigned owner. Interface changes need
 new actual captures before README promotion. Checkpoint each wave; preserve
 compact evidence before removing only owned reproducible intermediates.
 
-This request requires its own sixty actual distinct workers in ten waves of six;
+This request requires its own 100 actual distinct new workers, with at most three
+workers active alongside root;
 read the current ledger for accepted deliveries and run its matching checker for
 record consistency. A strict closure claim needs the actual completed records
 and retained result. The historical streaming session's sixty accepted deliveries

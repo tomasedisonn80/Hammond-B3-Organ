@@ -1,0 +1,4185 @@
+{
+  "kind": "Actual native application captures, source-bound incremental evidence",
+  "configuration": "GCC14.2 Release, SDL2 2.32.10 dummy audio/video, software renderer, MIDI OFF",
+  "base_commit": "fa48edad313f8f888b5a256147527496589ae179",
+  "source_sha256": {
+    "apps/standalone/AudioDevice.cpp": "3565139241941d108b18289b176f25732e0c9bf4d36a60844a297ba92499f2b0",
+    "apps/standalone/AudioDevice.h": "75ac25e462afb85c64b0298bf4e8c30d4979d3d30f231edec75c8ba41818673a",
+    "apps/standalone/Drawing.cpp": "666e998cc61a9d501238783c8f2917d9be30db0bac76739f91bc23eb54f34b0a",
+    "apps/standalone/Drawing.h": "36663f449abfbf01c755b8ab718b2a75252709b68ed38df9452d446ea82289f3",
+    "apps/standalone/FontData.h": "f1a3121a2707a03a3b2e025c399e68c553ce9498f4b002ec13b18f512e334802",
+    "apps/standalone/InspectionModel.cpp": "b0a288d045f66f809e65f3b8330f6e68feba247e964b1a543fb0023fc62a0fd8",
+    "apps/standalone/InspectionModel.h": "d16fe12811c399fd9edc03286ec00767e086268447e03f40fa9d9cdf9badddb9",
+    "apps/standalone/InstrumentView.cpp": "c8844887278cbe6f61907301de47e112d99f6c43e10831eaa89d6f6bb8cd2074",
+    "apps/standalone/InstrumentView.h": "78edf6c3722bbdabf2380dd1fc32c72e8ca0b542fbb0eec1dee75c3db641a11a",
+    "apps/standalone/LibraryModel.cpp": "2d38bec40fb6b0e5a5154cc1c747c112b0b6408f237847cec76a74ad53847722",
+    "apps/standalone/LibraryModel.h": "b9c04091a6a21122fe45cdf4edbf32980205a32fa82b33afb347de322199dc7e",
+    "apps/standalone/MidiDevice.cpp": "48ee8dbe72a1a243fcc3bc1037df782690894cb26ef2291ba253611b48bfc324",
+    "apps/standalone/MidiDevice.h": "ce6c75faf49218073a369ac12a67bf0b995ec0309f1c078f23da78963865bea3",
+    "apps/standalone/MidiDiscovery.h": "414d76b9fbbdda4043f800de09da4863629c8790b2a312631cf6eb4466e5d7a6",
+    "apps/standalone/MidiInput.cpp": "4ddd655fb4a21040f2f83228fb23e38f98d0abe21d5bce7f0e28d064b5b7477c",
+    "apps/standalone/MidiInput.h": "4024723a91c28c8884ca065d167524c599d6816d047bcc834ea025b1dd734394",
+    "apps/standalone/MidiReplay.cpp": "a61047fcb0da050eae35a10e86205a496d13ea7d00fb8b113c8682d1556a88db",
+    "apps/standalone/MidiReplay.h": "c0a62c0d33e7b0c3b90237e82cf631222d3d5274bb6b45fa797906e1e77a3948",
+    "apps/standalone/RegistrationBrowserModel.cpp": "90f80fa086e3ab047201e67005c9273dba2f2820ba0f1b83cb8540c060330404",
+    "apps/standalone/RegistrationBrowserModel.h": "358cce66307a85eac8c569cd636433b6cc07d7e362d6383fd53f1f4d88162050",
+    "apps/standalone/RegistrationBrowserView.cpp": "8db39f49a2381ec291b5bec21f0aad53dc8816266cdbee3aa95a6cfc0553083e",
+    "apps/standalone/RegistrationBrowserView.h": "34660f248543107d0bcc539445403459394713fe19eb5f8b9429fffb5db4b823",
+    "apps/standalone/RegistrationLibrary.cpp": "5a446bb7c3fde310fe4351ed891b3911197a4cd407ab548147f992e0b643fffc",
+    "apps/standalone/RegistrationLibrary.h": "6a3d75bd9fac8f70520c0847f8f98f4a33dd013a4d26fbaa3555e966880100eb",
+    "apps/standalone/ScriptedInput.cpp": "c09ca655eee402520beba17676caf5b99dccbf8c2e777d20fab0660ddb87f91d",
+    "apps/standalone/ScriptedInput.h": "c66421f3632af03fa84dd5d2410528e8df2a607931b052bf4381b82986e4694a",
+    "apps/standalone/Session.cpp": "256c0ef82e5a6639b3437d01754a0b27673a9d4096fe099a8b66351818ef2ae3",
+    "apps/standalone/Session.h": "dc729465578ed02a8cb0640d07de679be33d731cdece947a09bce736bc84c929",
+    "apps/standalone/StateFiles.cpp": "6cd0d2f26bb2f938781561d278f15f9230e5d84b6052e8554761dc8e96dfd3b6",
+    "apps/standalone/StateFiles.h": "ccf0aa7cb6d88df7c5e582a6154a12d28d9db97ab97d2833529ba8a328354a67",
+    "apps/standalone/UiModel.cpp": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2",
+    "apps/standalone/UiModel.h": "c13ae71f0ac2e81b8611aa5933da4832ee35512fc701a64250d38e0add07008c",
+    "apps/standalone/backend_tests/fake/RtMidi.h": "50853e167c6a2e32f1475fc1180210ba32fa33af5b6dfc6389c1a366442fe6f3",
+    "apps/standalone/backend_tests/test_standalone_midi_backend.cpp": "c55efada22c64bc049b8b58ac8a275047ad05a131b026774fe33ff437bf1a799",
+    "apps/standalone/benchmark.cpp": "fbd8bc62d8cd60c72384da8ef2ebecef1a699f966c221cef5e7c84cba1902c82",
+    "apps/standalone/main.cpp": "2819ea6035f31dd20d1733d38277fde294973eb637536203b1594d910724afbe",
+    "include/hammond/ConsoleModel.h": "e6ef911961c1aca1ce72bca8d2cfba9c765665d7cef30446adfe53b9ba59db51",
+    "include/hammond/ContactBank.h": "a083dcd65d989cc5be78a393fad74f40cbb530e33f89492d523e406f477be99d",
+    "include/hammond/ControlState.h": "aab82b082f9cf77dadf763148cade9eae04f6f7df68b302b1832f21f78034856",
+    "include/hammond/ControlStateIO.h": "7e96c7b27906f7dfe0b9e8337888d5305fc4610f5009301b42cfae563e3ab081",
+    "include/hammond/Engine.h": "bb86ff66ed303bb00fed29564aeeefa0c68401d32f004c79213bbc5ae97d0408",
+    "include/hammond/FixedRegistration.h": "4548240ce25f5200442bfe4607ba755feee822a91c8b1a97af9bf7837e3634a0",
+    "include/hammond/HostTimeline.h": "9af4c94ce22425bd6be878c976dce4950c4bbf52219fc8555a682ce2ef9d2316",
+    "include/hammond/InputProcessor.h": "2a454e05652d166602120f5ed912ba85575738d65b5fa9563ce20dc92fc1c8df",
+    "include/hammond/LeslieCrossover.h": "54efff218f873045bd07a2eb3270d07637e3f3fc5d2d51bac032b7efca53559c",
+    "include/hammond/NoteOwnership.h": "03baaa46de8c24d346c86a64a09e0503e85b78854d143a1cd616aeda38e4b1dc",
+    "include/hammond/ParameterBridge.h": "cd313711737f94e5f7f7b0dd73851347b9c4e53b3962d5d40d7e7c37883293d3",
+    "include/hammond/PedalNoteOwnership.h": "3df590c6747f01a19651b2220b3c002422c8934ff06710bc97be8f47c4747d33",
+    "include/hammond/PedalRouting.h": "e77c52f1c541ef301fff4c8b0fb9a9449f93be632630326f2d7640694384bea8",
+    "include/hammond/PedalVoice.h": "694961946eac838c689547fc403c84e49a429f3337816ea9ad3a751bf305ddaf",
+    "include/hammond/Percussion.h": "5eb87fdd2342410b63f7e6ec55ac11c645d2b7185287fb49ff8e5e53095a2722",
+    "include/hammond/PerformanceInput.h": "0229bc8a88c43c57f390a7342908eb22537f037642040ada7e1455d45ac3ad77",
+    "include/hammond/Profile.h": "b1180b3dc04030e0555ef3eb44a21617fc06e93150a9ecb48ebb05955b3e5fd0",
+    "include/hammond/RotaryHistory.h": "9e6930342a5c83bdcf99102aaeb0dc9b0714e85561bd8205a53155a7fca4a25b",
+    "include/hammond/RotaryMotion.h": "7bc81331f84b7ce490bf9047114336e633f3da91a39bbfd2a13e3fd406f61d36",
+    "include/hammond/RotaryPropagation.h": "c304a1ac99eed6e6e3f80b5107d026880aeb2b5b18499af0a6a7ed3018521a4a",
+    "include/hammond/RotaryRenderer.h": "5f74af0a7ca629b433fe7f3d72a44a2b39daf90fd2d64afa579aecd26f48ccd0",
+    "include/hammond/RotaryTypes.h": "b27ce4934188c24ebe557469fa5191dd7cdcd98a1c3fdbe274b0d7585e4578b4",
+    "include/hammond/ScannerLine.h": "c249f7c5556d6a6c8c58978928f0b860be442cb1188d35e49c59575729af00c7",
+    "include/hammond/ScannerLineFoh.h": "c7cf443b9fe85f0fe544605b2a15fbc2539661f735ca62760dbb510f7111b887",
+    "include/hammond/ScannerRotor.h": "3ca846fc72224114194d73272f410fa2cbe3c0cae94c4fb23105536c7afb4d5a",
+    "include/hammond/SourceLeakage.h": "0bf33a1fc99d53d888b9a581b8787af1aaf7882d01441e9e570bc3050b817482",
+    "include/hammond/StateExchange.h": "106dec7df367a4dd3351d243cacd26a6c8041c7ac8e874bba99a6fa26a4ac1d0",
+    "include/hammond/TonewheelBank.h": "694acaece901e18b4e089264218d8f217cfe3d2f8ea2a9adfb5ff6773b2f756b",
+    "include/hammond/Types.h": "0abecd960c50186da5348570bfad820cf0f7f3c89c675743eb810b2ebda0dda8",
+    "include/hammond/detail/Decimal.h": "ae2c63ec61e823fda198a4951e029df11184980c9bc8394142a2d46951338c42",
+    "include/hammond/research/CausalContactGrid.h": "69c655897b24688873472c559c952d9932f76b0cbed5c3eabd9a9da5b3a5d89f",
+    "src/ContactBank.cpp": "91747d963d6cec74b3be12549abd8e816f4c176ce172fba52f9cdbc593c6e9e1",
+    "src/ControlState.cpp": "9026aa0338b905a005912e4c7734eedd36cbf204ae43fa4631bdc5aadaa86a5d",
+    "src/ControlStateIO.cpp": "3a95b6750fc615b7218da5dd9cb540b30d8a83984374d441f2754c7e66de34fb",
+    "src/Engine.cpp": "e1f890234bd09edfb0f0aec4f74cb778a950bbc92a48e3e79a99d2ea771029f3",
+    "src/FixedRegistration.cpp": "690e45e5738c3c25ae1082e31a49debdfbca994b68d6b0a28ef865df7991769d",
+    "src/HostTimeline.cpp": "f0a3f88396f0f9b743f91277ca31b85a32deda98abae53d022dbf601d2226149",
+    "src/InputProcessor.cpp": "d5543a2e4fbd34114da30ac28430130e4b5b5d00110c8c29cae80c85986a76fc",
+    "src/LeslieCrossover.cpp": "1a1bdde72af95709143afc4f62991c138ff3458cc78765fbe49a229d82693525",
+    "src/NoteOwnership.cpp": "f16e7a2f1698898a5552f73004992fb16225b1247d4e0f3170cca201e78b5751",
+    "src/ParameterBridge.cpp": "296c674ef39d54751f662293b4ce4b07f602bb407349981f8b03e1b5a4757220",
+    "src/PedalNoteOwnership.cpp": "a938f9d03a1a05d20cdf5d41567bd9c44bd3f5581ec446897ef79386d148acde",
+    "src/PedalRouting.cpp": "8d05dedb9015863dfd88668e5ea27d6be42ea1fcdb600cf34787e446e14d22af",
+    "src/PedalVoice.cpp": "88fb5afa936784be351b2940ee6f81216975112f860b007d40f3b6a3d9f7c6ba",
+    "src/Percussion.cpp": "823685b879fad12492f86bbf5e78294668ee9b0567c58c26ac0b44aa28b1390a",
+    "src/PerformanceInput.cpp": "80b9b77bca9e17f8b9a866daca32468d649ae4d6b975f1f0c66ceebba646b189",
+    "src/Profile.cpp": "80f5c7456311c77a83df23c548c02cabbf9c1cf1621cff89867d0d0c688ebe54",
+    "src/RotaryHistory.cpp": "4f3c4fbd957f7cc9131b1f4e7c6e77f69df1b7e85c9ba4073de59fe52322a0f5",
+    "src/RotaryMotion.cpp": "a3f986892078254f6dfae936bbbf1b5e1c4967882d06c13b3b28649f2273cfa1",
+    "src/RotaryPropagation.cpp": "dcc36819747b8d215130c5031a955e4b00af29a114832d0bf273ca60eaaf0c2e",
+    "src/RotaryRenderer.cpp": "b48d82deae98d087493a25976f767c995d4e1db0ae79acb8c699a62dc21c7d04",
+    "src/RotaryRendererInternal.h": "56a2fb6e0c3af5b7f686e2d2dc2fad07fd7858920657812ba6d4e28153637796",
+    "src/RotaryStreamingPath.cpp": "ed79d6ce3653f52f5f9a7d43d4f5cf9743f18cc3c9458ee7734928e42dcbae50",
+    "src/ScannerLine.cpp": "4280db3caa3f7aa225c58a0fa64ec4ca31add55ab8bb46a27aca2deba4544336",
+    "src/ScannerLineFoh.cpp": "9f5ff3f25f3564774ecaace292eb9299b3d75e897ce7fe6b30a59575addc24df",
+    "src/ScannerRotor.cpp": "f1dbd65a92036fef9957d280d2aafe9bd8579414ef632a6e2c525e370907b2a0",
+    "src/SourceLeakage.cpp": "fd5112c7f07202848828b4c975f26e86cc5a02845628058ec9abb0ad8972bb8c",
+    "src/SourceLeakageIO.cpp": "0ad6d9c8b5768131e19451c2e65eda534245f99ff0a6efa4de73385933518c7e",
+    "src/StateExchange.cpp": "3f661eab16cd164e5d1299ee59ea7c27e9e1cfd2f7d8d2d25218e24734884837",
+    "src/TonewheelBank.cpp": "ebc26e2e61cc88d5525e390abf3897ebeae38e652c13ea3ef02818b2b3849e0b",
+    "src/research/CausalContactGrid.cpp": "17c1c1cdb8e0edb1c90f098e4e92f351eea4f2c50fab1e2282d3f7f304f9e9bd"
+  },
+  "reference": "docs/design/atlas-cover-reference.jpg",
+  "reference_sha256": "9d802c3577367a904516fdd90dd51effb73bc3d0c692c1c7a2fa29699d54a187",
+  "baseline_provenance_sha256": "48a979fad008bc2740cb2ed72254c0890282174dc2adcf0d405ae65764eea1b5",
+  "records": [
+    {
+      "name": "browser-reference",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference.bmp",
+        "--width",
+        "1672",
+        "--height",
+        "941",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations"
+      ],
+      "elapsed_seconds": 2.8780632609996246,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "05c9b39c0299ca07fee43b62b4b5a52f2e9e2998f5012555188270700c427e95",
+      "diagnostics_sha256": "4b4794ab608e24d350e0ecd6fe4dbe39c92af3d6032d8b93bc33a492d5fa3666",
+      "bmp_sha256": "56da0c0af0906c4ae0919703bc20806808bf9c9f14c37b5dae48865d3c9f316c",
+      "png_sha256": "e8531d972c9ef946a7087ab8f474b220161f1aa632b1c5e7b933d7d9b1d0513d",
+      "png_dimensions": [
+        1672,
+        941
+      ],
+      "status": "Loaded saved controls. Audio is running.",
+      "presentation": {
+        "elapsed_ms": 2297,
+        "rendered_image": 22,
+        "workspace": "play",
+        "presentation": "dimensional",
+        "overlay": "registration",
+        "window_width": 1672,
+        "window_height": 941,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 104960,
+          "publication_revision": 414
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 4,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              1,
+              3,
+              5,
+              7
+            ],
+            [
+              7,
+              5,
+              3,
+              1,
+              0,
+              2,
+              4,
+              6,
+              8
+            ]
+          ],
+          [
+            [
+              2,
+              4,
+              6,
+              8,
+              1,
+              3,
+              5,
+              7,
+              0
+            ],
+            [
+              0,
+              7,
+              5,
+              3,
+              1,
+              8,
+              6,
+              4,
+              2
+            ]
+          ]
+        ],
+        "selected_banks": [
+          1,
+          0
+        ],
+        "fixed_registrations": [
+          6,
+          8
+        ],
+        "preset_selections": [
+          6,
+          0
+        ],
+        "route_enabled": [
+          true,
+          false
+        ],
+        "expression": 0.375,
+        "pedal_drawbars": [
+          6,
+          1
+        ],
+        "percussion": {
+          "enabled": false,
+          "harmonic": 0,
+          "volume": 0,
+          "decay": 0
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": true,
+        "focus": "recall",
+        "first_visible_row": 0,
+        "name_caret": 0,
+        "name_anchor": 0,
+        "text_input_active": false,
+        "native_text_input_active": false,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "Sunday warm.b3registration",
+        "selected_preview": {
+          "key": "Sunday warm.b3registration",
+          "name": "Sunday warm",
+          "scope": "Registration",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "",
+        "save_scope": "Registration",
+        "current": {
+          "key": "Sunday warm.b3registration",
+          "name": "Sunday warm",
+          "scope": "Registration",
+          "origin": "recall",
+          "modified": false,
+          "missing": false
+        },
+        "operation": {
+          "id": 1,
+          "kind": "recall",
+          "phase": "finished",
+          "target_key": "Sunday warm.b3registration",
+          "target_name": "Sunday warm",
+          "target_scope": "Registration",
+          "sequence": 5,
+          "outcome": "applied",
+          "reason": "Recall applied"
+        },
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Session command accepted; application is not yet established",
+        "model_save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "legacy_dirty": true,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    },
+    {
+      "name": "browser-minimum-wide",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-wide.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-wide.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-wide.bmp",
+        "--width",
+        "960",
+        "--height",
+        "700",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations"
+      ],
+      "elapsed_seconds": 2.4111723829992115,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "de91c9d0ac9b090142d81e8da3f7204d73ed7dade0eb893a3c44b5564187cb58",
+      "diagnostics_sha256": "b74e21a684865f757d067a1d409a2fba8a0cb27aee2cb6fb6b90e19c569db578",
+      "bmp_sha256": "1f8d37e496f0f1a52d6f7251f21857463fa099d7d3deed63999ba95fdc3274c8",
+      "png_sha256": "e578657e76ab5a5b02242a3144a038215d6b189c6a0ca97454f22d2a5ecb8c7f",
+      "png_dimensions": [
+        960,
+        700
+      ],
+      "status": "Loaded saved controls. Audio is running.",
+      "presentation": {
+        "elapsed_ms": 2225,
+        "rendered_image": 55,
+        "workspace": "play",
+        "presentation": "dimensional",
+        "overlay": "registration",
+        "window_width": 960,
+        "window_height": 700,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 100864,
+          "publication_revision": 398
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 1,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              1,
+              3,
+              5,
+              7
+            ],
+            [
+              7,
+              5,
+              3,
+              1,
+              0,
+              2,
+              4,
+              6,
+              8
+            ]
+          ],
+          [
+            [
+              2,
+              4,
+              6,
+              8,
+              1,
+              3,
+              5,
+              7,
+              0
+            ],
+            [
+              0,
+              7,
+              5,
+              3,
+              1,
+              8,
+              6,
+              4,
+              2
+            ]
+          ]
+        ],
+        "selected_banks": [
+          1,
+          0
+        ],
+        "fixed_registrations": [
+          6,
+          8
+        ],
+        "preset_selections": [
+          6,
+          0
+        ],
+        "route_enabled": [
+          true,
+          false
+        ],
+        "expression": 0.75,
+        "pedal_drawbars": [
+          6,
+          1
+        ],
+        "percussion": {
+          "enabled": false,
+          "harmonic": 0,
+          "volume": 0,
+          "decay": 0
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": true,
+        "focus": "name",
+        "first_visible_row": 0,
+        "name_caret": 48,
+        "name_anchor": 48,
+        "text_input_active": true,
+        "native_text_input_active": true,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+        "selected_preview": {
+          "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "scope": "Performance - current controls",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "save_scope": "Registration",
+        "current": {
+          "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "scope": "Performance - current controls",
+          "origin": "recall",
+          "modified": false,
+          "missing": false
+        },
+        "operation": {
+          "id": 1,
+          "kind": "recall",
+          "phase": "finished",
+          "target_key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "target_name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "target_scope": "Performance - current controls",
+          "sequence": 5,
+          "outcome": "applied",
+          "reason": "Recall applied"
+        },
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Name draft updated",
+        "model_save_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Acknowledged controls are ready to save"
+        },
+        "save_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Acknowledged controls are ready to save"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.75,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.75,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "legacy_dirty": true,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    },
+    {
+      "name": "browser-reference-wide",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-wide.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-wide.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-wide.bmp",
+        "--width",
+        "1672",
+        "--height",
+        "941",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations"
+      ],
+      "elapsed_seconds": 2.704614930000389,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "de91c9d0ac9b090142d81e8da3f7204d73ed7dade0eb893a3c44b5564187cb58",
+      "diagnostics_sha256": "1e0bb1fc60252f8f0d513441cf90e18af0cf8f735ba0afa99194c2add5b436cb",
+      "bmp_sha256": "cd4235dde10c09d771bf7b739b58c8e99520a9535c3243d9013d1eb4cd31d78d",
+      "png_sha256": "08302de16a4b66c8614b7bd65db6d7270a5e99f8c6b486d93eec05138b050a3d",
+      "png_dimensions": [
+        1672,
+        941
+      ],
+      "status": "Loaded saved controls. Audio is running.",
+      "presentation": {
+        "elapsed_ms": 2217,
+        "rendered_image": 23,
+        "workspace": "play",
+        "presentation": "dimensional",
+        "overlay": "registration",
+        "window_width": 1672,
+        "window_height": 941,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 101376,
+          "publication_revision": 400
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 1,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              1,
+              3,
+              5,
+              7
+            ],
+            [
+              7,
+              5,
+              3,
+              1,
+              0,
+              2,
+              4,
+              6,
+              8
+            ]
+          ],
+          [
+            [
+              2,
+              4,
+              6,
+              8,
+              1,
+              3,
+              5,
+              7,
+              0
+            ],
+            [
+              0,
+              7,
+              5,
+              3,
+              1,
+              8,
+              6,
+              4,
+              2
+            ]
+          ]
+        ],
+        "selected_banks": [
+          1,
+          0
+        ],
+        "fixed_registrations": [
+          6,
+          8
+        ],
+        "preset_selections": [
+          6,
+          0
+        ],
+        "route_enabled": [
+          true,
+          false
+        ],
+        "expression": 0.75,
+        "pedal_drawbars": [
+          6,
+          1
+        ],
+        "percussion": {
+          "enabled": false,
+          "harmonic": 0,
+          "volume": 0,
+          "decay": 0
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": true,
+        "focus": "name",
+        "first_visible_row": 0,
+        "name_caret": 48,
+        "name_anchor": 48,
+        "text_input_active": true,
+        "native_text_input_active": true,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+        "selected_preview": {
+          "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "scope": "Performance - current controls",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "save_scope": "Registration",
+        "current": {
+          "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "scope": "Performance - current controls",
+          "origin": "recall",
+          "modified": false,
+          "missing": false
+        },
+        "operation": {
+          "id": 1,
+          "kind": "recall",
+          "phase": "finished",
+          "target_key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "target_name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "target_scope": "Performance - current controls",
+          "sequence": 5,
+          "outcome": "applied",
+          "reason": "Recall applied"
+        },
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Name draft updated",
+        "model_save_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Acknowledged controls are ready to save"
+        },
+        "save_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Acknowledged controls are ready to save"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.75,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.75,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "legacy_dirty": true,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    },
+    {
+      "name": "browser-minimum-flat-wide",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-flat-wide.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-flat-wide.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-flat-wide.bmp",
+        "--width",
+        "960",
+        "--height",
+        "700",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations",
+        "--flat"
+      ],
+      "elapsed_seconds": 2.3410277029906865,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "de91c9d0ac9b090142d81e8da3f7204d73ed7dade0eb893a3c44b5564187cb58",
+      "diagnostics_sha256": "f995b9c92d8737a3a23f509fc9b95bd0015ed70965621e8dbbe6c4f95f3c9892",
+      "bmp_sha256": "1e9273b780cbf508ce122cf04869fdfdbca05e802b7be6db67c07fe69b92720e",
+      "png_sha256": "67d7710a963391dd7421fd78b0c70a86f72a79146637c1f36dd63d22922ad7d0",
+      "png_dimensions": [
+        960,
+        700
+      ],
+      "status": "Loaded saved controls. Audio is running.",
+      "presentation": {
+        "elapsed_ms": 2222,
+        "rendered_image": 97,
+        "workspace": "play",
+        "presentation": "flat",
+        "overlay": "registration",
+        "window_width": 960,
+        "window_height": 700,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 101888,
+          "publication_revision": 402
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 1,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              1,
+              3,
+              5,
+              7
+            ],
+            [
+              7,
+              5,
+              3,
+              1,
+              0,
+              2,
+              4,
+              6,
+              8
+            ]
+          ],
+          [
+            [
+              2,
+              4,
+              6,
+              8,
+              1,
+              3,
+              5,
+              7,
+              0
+            ],
+            [
+              0,
+              7,
+              5,
+              3,
+              1,
+              8,
+              6,
+              4,
+              2
+            ]
+          ]
+        ],
+        "selected_banks": [
+          1,
+          0
+        ],
+        "fixed_registrations": [
+          6,
+          8
+        ],
+        "preset_selections": [
+          6,
+          0
+        ],
+        "route_enabled": [
+          true,
+          false
+        ],
+        "expression": 0.75,
+        "pedal_drawbars": [
+          6,
+          1
+        ],
+        "percussion": {
+          "enabled": false,
+          "harmonic": 0,
+          "volume": 0,
+          "decay": 0
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": true,
+        "focus": "name",
+        "first_visible_row": 0,
+        "name_caret": 48,
+        "name_anchor": 48,
+        "text_input_active": true,
+        "native_text_input_active": true,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+        "selected_preview": {
+          "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "scope": "Performance - current controls",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "save_scope": "Registration",
+        "current": {
+          "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "scope": "Performance - current controls",
+          "origin": "recall",
+          "modified": false,
+          "missing": false
+        },
+        "operation": {
+          "id": 1,
+          "kind": "recall",
+          "phase": "finished",
+          "target_key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+          "target_name": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+          "target_scope": "Performance - current controls",
+          "sequence": 5,
+          "outcome": "applied",
+          "reason": "Recall applied"
+        },
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Name draft updated",
+        "model_save_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Acknowledged controls are ready to save"
+        },
+        "save_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Acknowledged controls are ready to save"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.75,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.75,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "legacy_dirty": true,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    },
+    {
+      "name": "browser-reference-flat",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-flat.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-flat.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-flat.bmp",
+        "--width",
+        "1672",
+        "--height",
+        "941",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations",
+        "--flat"
+      ],
+      "elapsed_seconds": 2.4205847190023633,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "05c9b39c0299ca07fee43b62b4b5a52f2e9e2998f5012555188270700c427e95",
+      "diagnostics_sha256": "0ffa9389d0e07629649c6d0f2b3e30be55f11b57115ae8a5095b640c42b1bbf1",
+      "bmp_sha256": "0c351b4dfa6ef94007aeb0b738b56bc0badf5e0d7b7dab4c304396a73acf4076",
+      "png_sha256": "2df9ef59c42038f6a12cf940bcf934afa86fae3b85dc17047d7ea3ac276e11b3",
+      "png_dimensions": [
+        1672,
+        941
+      ],
+      "status": "Loaded saved controls. Audio is running.",
+      "presentation": {
+        "elapsed_ms": 2227,
+        "rendered_image": 64,
+        "workspace": "play",
+        "presentation": "flat",
+        "overlay": "registration",
+        "window_width": 1672,
+        "window_height": 941,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 102400,
+          "publication_revision": 404
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 4,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              1,
+              3,
+              5,
+              7
+            ],
+            [
+              7,
+              5,
+              3,
+              1,
+              0,
+              2,
+              4,
+              6,
+              8
+            ]
+          ],
+          [
+            [
+              2,
+              4,
+              6,
+              8,
+              1,
+              3,
+              5,
+              7,
+              0
+            ],
+            [
+              0,
+              7,
+              5,
+              3,
+              1,
+              8,
+              6,
+              4,
+              2
+            ]
+          ]
+        ],
+        "selected_banks": [
+          1,
+          0
+        ],
+        "fixed_registrations": [
+          6,
+          8
+        ],
+        "preset_selections": [
+          6,
+          0
+        ],
+        "route_enabled": [
+          true,
+          false
+        ],
+        "expression": 0.375,
+        "pedal_drawbars": [
+          6,
+          1
+        ],
+        "percussion": {
+          "enabled": false,
+          "harmonic": 0,
+          "volume": 0,
+          "decay": 0
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": true,
+        "focus": "recall",
+        "first_visible_row": 0,
+        "name_caret": 0,
+        "name_anchor": 0,
+        "text_input_active": false,
+        "native_text_input_active": false,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "Sunday warm.b3registration",
+        "selected_preview": {
+          "key": "Sunday warm.b3registration",
+          "name": "Sunday warm",
+          "scope": "Registration",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "",
+        "save_scope": "Registration",
+        "current": {
+          "key": "Sunday warm.b3registration",
+          "name": "Sunday warm",
+          "scope": "Registration",
+          "origin": "recall",
+          "modified": false,
+          "missing": false
+        },
+        "operation": {
+          "id": 1,
+          "kind": "recall",
+          "phase": "finished",
+          "target_key": "Sunday warm.b3registration",
+          "target_name": "Sunday warm",
+          "target_scope": "Registration",
+          "sequence": 5,
+          "outcome": "applied",
+          "reason": "Recall applied"
+        },
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Session command accepted; application is not yet established",
+        "model_save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                1,
+                3,
+                5,
+                7
+              ],
+              [
+                7,
+                5,
+                3,
+                1,
+                0,
+                2,
+                4,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                4,
+                6,
+                8,
+                1,
+                3,
+                5,
+                7,
+                0
+              ],
+              [
+                0,
+                7,
+                5,
+                3,
+                1,
+                8,
+                6,
+                4,
+                2
+              ]
+            ]
+          ],
+          "selected_banks": [
+            1,
+            0
+          ],
+          "fixed_registrations": [
+            6,
+            8
+          ],
+          "preset_selections": [
+            6,
+            0
+          ],
+          "route_enabled": [
+            true,
+            false
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            6,
+            1
+          ],
+          "percussion": {
+            "enabled": false,
+            "harmonic": 0,
+            "volume": 0,
+            "decay": 0
+          }
+        },
+        "legacy_dirty": true,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    },
+    {
+      "name": "closed-before-reference",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/pre-browser/hammond_standalone",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-reference.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-reference.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-reference.bmp",
+        "--width",
+        "1672",
+        "--height",
+        "941"
+      ],
+      "elapsed_seconds": 2.62119922900456,
+      "executable_sha256": "086bf480e355909942305e69b9cdfdaf2682d8496f896a86e93f49fb6d242216",
+      "script_sha256": "bf2ace378b19771a027eca05d249d5832632d4ce38d4910c6c7c3f7acc3240b0",
+      "diagnostics_sha256": "61d4f9481c067131629a608035876ffa23c0b4c1a77c4c67f4f9fa194070d94b",
+      "bmp_sha256": "9342a4dcdc833db48515f861909d8400484b0a8a674d6c9dc352d75a6713be63",
+      "png_sha256": "a23cd996d2bdbceb897c3057b4e1457bc4315677b4d39e68df74ec9455886d5d",
+      "png_dimensions": [
+        1672,
+        941
+      ],
+      "status": "Loaded saved controls.",
+      "presentation": {
+        "elapsed_ms": 2257,
+        "rendered_image": 26,
+        "workspace": "play",
+        "presentation": "dimensional",
+        "overlay": "none",
+        "window_width": 1672,
+        "window_height": 941,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 103424,
+          "publication_revision": 408
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 0,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            [
+              8,
+              7,
+              6,
+              5,
+              4,
+              3,
+              2,
+              1,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              5,
+              7,
+              0,
+              2,
+              4,
+              6,
+              8
+            ],
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              7,
+              5,
+              3,
+              1
+            ]
+          ]
+        ],
+        "selected_banks": [
+          0,
+          1
+        ],
+        "fixed_registrations": [
+          0,
+          0
+        ],
+        "preset_selections": [
+          0,
+          11
+        ],
+        "route_enabled": [
+          false,
+          true
+        ],
+        "expression": 0.375,
+        "pedal_drawbars": [
+          2,
+          7
+        ],
+        "percussion": {
+          "enabled": true,
+          "harmonic": 1,
+          "volume": 1,
+          "decay": 1
+        }
+      },
+      "replay": true
+    },
+    {
+      "name": "closed-after-reference",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-reference.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-reference.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-reference.bmp",
+        "--width",
+        "1672",
+        "--height",
+        "941",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations"
+      ],
+      "elapsed_seconds": 2.849393165000947,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "263ea46f4dfd15abbe272d9c757362b93f14cf361069feaef685df99c9dd7a4e",
+      "diagnostics_sha256": "4cb2059204412c46282d7dfc74ea4fe583fab1b4e1875e8b4fdfc804ad3de945",
+      "bmp_sha256": "9342a4dcdc833db48515f861909d8400484b0a8a674d6c9dc352d75a6713be63",
+      "png_sha256": "a23cd996d2bdbceb897c3057b4e1457bc4315677b4d39e68df74ec9455886d5d",
+      "png_dimensions": [
+        1672,
+        941
+      ],
+      "status": "Loaded saved controls.",
+      "presentation": {
+        "elapsed_ms": 2339,
+        "rendered_image": 21,
+        "workspace": "play",
+        "presentation": "dimensional",
+        "overlay": "none",
+        "window_width": 1672,
+        "window_height": 941,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 108032,
+          "publication_revision": 426
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 0,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            [
+              8,
+              7,
+              6,
+              5,
+              4,
+              3,
+              2,
+              1,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              5,
+              7,
+              0,
+              2,
+              4,
+              6,
+              8
+            ],
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              7,
+              5,
+              3,
+              1
+            ]
+          ]
+        ],
+        "selected_banks": [
+          0,
+          1
+        ],
+        "fixed_registrations": [
+          0,
+          0
+        ],
+        "preset_selections": [
+          0,
+          11
+        ],
+        "route_enabled": [
+          false,
+          true
+        ],
+        "expression": 0.375,
+        "pedal_drawbars": [
+          2,
+          7
+        ],
+        "percussion": {
+          "enabled": true,
+          "harmonic": 1,
+          "volume": 1,
+          "decay": 1
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": false,
+        "focus": "list",
+        "first_visible_row": 0,
+        "name_caret": 0,
+        "name_anchor": 0,
+        "text_input_active": false,
+        "native_text_input_active": false,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "Sunday warm.b3registration",
+        "selected_preview": {
+          "key": "Sunday warm.b3registration",
+          "name": "Sunday warm",
+          "scope": "Registration",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "",
+        "save_scope": "Registration",
+        "current": null,
+        "operation": null,
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Session command accepted; application is not yet established",
+        "model_save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ],
+              [
+                8,
+                7,
+                6,
+                5,
+                4,
+                3,
+                2,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                5,
+                7,
+                0,
+                2,
+                4,
+                6,
+                8
+              ],
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                7,
+                5,
+                3,
+                1
+              ]
+            ]
+          ],
+          "selected_banks": [
+            0,
+            1
+          ],
+          "fixed_registrations": [
+            0,
+            0
+          ],
+          "preset_selections": [
+            0,
+            11
+          ],
+          "route_enabled": [
+            false,
+            true
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            2,
+            7
+          ],
+          "percussion": {
+            "enabled": true,
+            "harmonic": 1,
+            "volume": 1,
+            "decay": 1
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ],
+              [
+                8,
+                7,
+                6,
+                5,
+                4,
+                3,
+                2,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                5,
+                7,
+                0,
+                2,
+                4,
+                6,
+                8
+              ],
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                7,
+                5,
+                3,
+                1
+              ]
+            ]
+          ],
+          "selected_banks": [
+            0,
+            1
+          ],
+          "fixed_registrations": [
+            0,
+            0
+          ],
+          "preset_selections": [
+            0,
+            11
+          ],
+          "route_enabled": [
+            false,
+            true
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            2,
+            7
+          ],
+          "percussion": {
+            "enabled": true,
+            "harmonic": 1,
+            "volume": 1,
+            "decay": 1
+          }
+        },
+        "legacy_dirty": false,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    },
+    {
+      "name": "closed-before-minimum-flat",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/pre-browser/hammond_standalone",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-minimum-flat.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-minimum-flat.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-minimum-flat.bmp",
+        "--width",
+        "960",
+        "--height",
+        "700",
+        "--flat"
+      ],
+      "elapsed_seconds": 2.3627929239883088,
+      "executable_sha256": "086bf480e355909942305e69b9cdfdaf2682d8496f896a86e93f49fb6d242216",
+      "script_sha256": "bf2ace378b19771a027eca05d249d5832632d4ce38d4910c6c7c3f7acc3240b0",
+      "diagnostics_sha256": "bdd5ff47d3ee821af858477bcab7f7bd78a267b31fd7299b7ff64fe2cfc0a33a",
+      "bmp_sha256": "9d8d167f11134a6e0a5f097ceae83d22addff7861642309de98102edcace8828",
+      "png_sha256": "df198d2ceb70e2e45fd9217310e840ce18a81b8bcec617e7649d67bd838913f2",
+      "png_dimensions": [
+        960,
+        700
+      ],
+      "status": "Loaded saved controls.",
+      "presentation": {
+        "elapsed_ms": 2219,
+        "rendered_image": 88,
+        "workspace": "play",
+        "presentation": "flat",
+        "overlay": "none",
+        "window_width": 960,
+        "window_height": 700,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 101376,
+          "publication_revision": 400
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 0,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            [
+              8,
+              7,
+              6,
+              5,
+              4,
+              3,
+              2,
+              1,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              5,
+              7,
+              0,
+              2,
+              4,
+              6,
+              8
+            ],
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              7,
+              5,
+              3,
+              1
+            ]
+          ]
+        ],
+        "selected_banks": [
+          0,
+          1
+        ],
+        "fixed_registrations": [
+          0,
+          0
+        ],
+        "preset_selections": [
+          0,
+          11
+        ],
+        "route_enabled": [
+          false,
+          true
+        ],
+        "expression": 0.375,
+        "pedal_drawbars": [
+          2,
+          7
+        ],
+        "percussion": {
+          "enabled": true,
+          "harmonic": 1,
+          "volume": 1,
+          "decay": 1
+        }
+      },
+      "replay": true
+    },
+    {
+      "name": "closed-after-minimum-flat",
+      "command": [
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/hammond_standalone-candidate",
+        "--state",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls",
+        "--input-script",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-minimum-flat.b3ui",
+        "--diagnostics",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-minimum-flat.json",
+        "--screenshot",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-minimum-flat.bmp",
+        "--width",
+        "960",
+        "--height",
+        "700",
+        "--library",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations",
+        "--flat"
+      ],
+      "elapsed_seconds": 2.3152280030044494,
+      "executable_sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "script_sha256": "263ea46f4dfd15abbe272d9c757362b93f14cf361069feaef685df99c9dd7a4e",
+      "diagnostics_sha256": "0a3fadbffe555c1e68a2622a1e55b2aabe92d9b38fa8eb43d2d437a289fa1cf6",
+      "bmp_sha256": "9d8d167f11134a6e0a5f097ceae83d22addff7861642309de98102edcace8828",
+      "png_sha256": "df198d2ceb70e2e45fd9217310e840ce18a81b8bcec617e7649d67bd838913f2",
+      "png_dimensions": [
+        960,
+        700
+      ],
+      "status": "Loaded saved controls.",
+      "presentation": {
+        "elapsed_ms": 2209,
+        "rendered_image": 106,
+        "workspace": "play",
+        "presentation": "flat",
+        "overlay": "none",
+        "window_width": 960,
+        "window_height": 700,
+        "inspection": {
+          "snapshot_available": true,
+          "snapshot_read_succeeded": true,
+          "snapshot_state": "current",
+          "controls_pending": false,
+          "frame_clock": 88064,
+          "publication_revision": 348
+        },
+        "held_targets": {
+          "upper": 0,
+          "lower": 0,
+          "pedals": 0
+        },
+        "pointer_capture": {
+          "sdl_captured": false,
+          "ui_captured": false,
+          "attempts": 0,
+          "successes": 0,
+          "losses": 0,
+          "release_calls": 0
+        },
+        "modal_focus": 0,
+        "expression_calibration": {
+          "model": "midi-expression-endpoints-v1",
+          "configured": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected": {
+            "minimum": 0,
+            "maximum": 127,
+            "inverted": false
+          },
+          "selected_valid": true,
+          "active": null,
+          "reconnect_pending": false,
+          "release_pending": false,
+          "pending": null
+        }
+      },
+      "controls": {
+        "manual_drawbars": [
+          [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            [
+              8,
+              7,
+              6,
+              5,
+              4,
+              3,
+              2,
+              1,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              5,
+              7,
+              0,
+              2,
+              4,
+              6,
+              8
+            ],
+            [
+              8,
+              6,
+              4,
+              2,
+              0,
+              7,
+              5,
+              3,
+              1
+            ]
+          ]
+        ],
+        "selected_banks": [
+          0,
+          1
+        ],
+        "fixed_registrations": [
+          0,
+          0
+        ],
+        "preset_selections": [
+          0,
+          11
+        ],
+        "route_enabled": [
+          false,
+          true
+        ],
+        "expression": 0.375,
+        "pedal_drawbars": [
+          2,
+          7
+        ],
+        "percussion": {
+          "enabled": true,
+          "harmonic": 1,
+          "volume": 1,
+          "decay": 1
+        }
+      },
+      "replay": true,
+      "library_before_shutdown": {
+        "open": false,
+        "focus": "list",
+        "first_visible_row": 0,
+        "name_caret": 0,
+        "name_anchor": 0,
+        "text_input_active": false,
+        "native_text_input_active": false,
+        "window_input_active": true,
+        "scrollbar_dragging": false,
+        "edit_reason": "",
+        "catalog": {
+          "generation": 1,
+          "stale": false,
+          "complete": true,
+          "status": "ready",
+          "reason": "",
+          "row_count": 2,
+          "candidate_count": 2,
+          "directory_items": 2,
+          "warning_count": 0,
+          "entries": [
+            {
+              "key": "Sunday warm.b3registration",
+              "valid": true,
+              "status": 0,
+              "scope": "Registration"
+            },
+            {
+              "key": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance",
+              "valid": true,
+              "status": 0,
+              "scope": "Performance - current controls"
+            }
+          ]
+        },
+        "selected_key": "Sunday warm.b3registration",
+        "selected_preview": {
+          "key": "Sunday warm.b3registration",
+          "name": "Sunday warm",
+          "scope": "Registration",
+          "valid": true,
+          "status": 0,
+          "reason": "",
+          "controls": {
+            "manual_drawbars": [
+              [
+                [
+                  8,
+                  6,
+                  4,
+                  2,
+                  0,
+                  1,
+                  3,
+                  5,
+                  7
+                ],
+                [
+                  7,
+                  5,
+                  3,
+                  1,
+                  0,
+                  2,
+                  4,
+                  6,
+                  8
+                ]
+              ],
+              [
+                [
+                  2,
+                  4,
+                  6,
+                  8,
+                  1,
+                  3,
+                  5,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  5,
+                  3,
+                  1,
+                  8,
+                  6,
+                  4,
+                  2
+                ]
+              ]
+            ],
+            "selected_banks": [
+              1,
+              0
+            ],
+            "fixed_registrations": [
+              6,
+              8
+            ],
+            "preset_selections": [
+              6,
+              0
+            ],
+            "route_enabled": [
+              true,
+              false
+            ],
+            "expression": 0.75,
+            "pedal_drawbars": [
+              6,
+              1
+            ],
+            "percussion": {
+              "enabled": false,
+              "harmonic": 0,
+              "volume": 0,
+              "decay": 0
+            }
+          }
+        },
+        "name_draft": "",
+        "save_scope": "Registration",
+        "current": null,
+        "operation": null,
+        "control_basis": {
+          "phase": "proved",
+          "desired_revision": 4,
+          "submitted_sequence": 5
+        },
+        "observation_fresh": true,
+        "controls_pending": false,
+        "mutations_exhausted": false,
+        "action_outcome": "accepted",
+        "action_reason": "Session command accepted; application is not yet established",
+        "model_save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "save_availability": {
+          "available": false,
+          "outcome": "invalid_input",
+          "reason": "Choose a valid portable name and save scope"
+        },
+        "recall_availability": {
+          "available": true,
+          "outcome": "accepted",
+          "reason": "Recall the selected entry"
+        },
+        "restore": {
+          "pending": false,
+          "origin": "startup",
+          "desired_revision": 3,
+          "submitted_sequence": 2,
+          "superseded": false,
+          "reason": "The exact post-Start control revision and sequence were proved",
+          "controls": null
+        },
+        "desired_controls": {
+          "manual_drawbars": [
+            [
+              [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ],
+              [
+                8,
+                7,
+                6,
+                5,
+                4,
+                3,
+                2,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                5,
+                7,
+                0,
+                2,
+                4,
+                6,
+                8
+              ],
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                7,
+                5,
+                3,
+                1
+              ]
+            ]
+          ],
+          "selected_banks": [
+            0,
+            1
+          ],
+          "fixed_registrations": [
+            0,
+            0
+          ],
+          "preset_selections": [
+            0,
+            11
+          ],
+          "route_enabled": [
+            false,
+            true
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            2,
+            7
+          ],
+          "percussion": {
+            "enabled": true,
+            "harmonic": 1,
+            "volume": 1,
+            "decay": 1
+          }
+        },
+        "actual_controls": {
+          "manual_drawbars": [
+            [
+              [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ],
+              [
+                8,
+                7,
+                6,
+                5,
+                4,
+                3,
+                2,
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                5,
+                7,
+                0,
+                2,
+                4,
+                6,
+                8
+              ],
+              [
+                8,
+                6,
+                4,
+                2,
+                0,
+                7,
+                5,
+                3,
+                1
+              ]
+            ]
+          ],
+          "selected_banks": [
+            0,
+            1
+          ],
+          "fixed_registrations": [
+            0,
+            0
+          ],
+          "preset_selections": [
+            0,
+            11
+          ],
+          "route_enabled": [
+            false,
+            true
+          ],
+          "expression": 0.375,
+          "pedal_drawbars": [
+            2,
+            7
+          ],
+          "percussion": {
+            "enabled": true,
+            "harmonic": 1,
+            "volume": 1,
+            "decay": 1
+          }
+        },
+        "legacy_dirty": false,
+        "commands_enabled": true,
+        "submission_results": 5,
+        "control_intents": 4,
+        "control_posts": 3,
+        "submission_failures": 0,
+        "prepare_notifications": 1,
+        "start_notifications": 1,
+        "stop_notifications": 0,
+        "save_effects": 0,
+        "save_authorizations": 0,
+        "save_completions": 0
+      }
+    }
+  ],
+  "closed_comparisons": [
+    {
+      "name": "reference",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "changed_pixels": 0,
+      "bounding_box": null,
+      "before_status": "Loaded saved controls.",
+      "after_status": "Loaded saved controls."
+    },
+    {
+      "name": "minimum-flat",
+      "dimensions": [
+        960,
+        700
+      ],
+      "changed_pixels": 0,
+      "bounding_box": null,
+      "before_status": "Loaded saved controls.",
+      "after_status": "Loaded saved controls."
+    }
+  ],
+  "limitations": [
+    "Dummy renderer does not qualify native displays, DPI or OS input/capture",
+    "This modal is new utility UI, not a physical B3 atlas control",
+    "Whole-interface 1:1 remains unmet and unwaived",
+    "Baseline contains earlier model/modal foundations but predates browser integration"
+  ],
+  "post_capture_metadata_audit": {
+    "timing": "Computed after captures from retained original inputs and outputs; not an initial capture-time record",
+    "original_manifest_sha256": "d3eba5d5c570d245a73b9fd97dc9d16427df8d8ec93d4722d1223096b7205db4",
+    "audit_sha256": "270e13d6c38292cc931e2ad2de06cbf9947bcba7bce8d5312a3a41aadfe7bf9a",
+    "audit": {
+      "kind": "A042 independent post-capture read-only metadata audit",
+      "not_recorded_during_capture": true,
+      "original_manifest_sha256": "d3eba5d5c570d245a73b9fd97dc9d16427df8d8ec93d4722d1223096b7205db4",
+      "decoded_pixel_convention": "Pillow convert RGB; tightly packed row-major red,green,blue unsigned8 channels; no alpha or file headers",
+      "original_record_checks": "All97 source hashes,45 per-record payload hashes, reference and baseline provenance hashes,9 BMP/PNG decoded equalities, all9 retained replay/diagnostic observations and two full PNG-byte/pixel pairs independently verified",
+      "records": [
+        {
+          "name": "browser-reference",
+          "png": "docs/development/2026-12-01-prealpha/gallery/browser-reference.png",
+          "dimensions": [
+            1672,
+            941
+          ],
+          "decoded_rgb_bytes": 4720056,
+          "decoded_rgb_sha256": "fb6a3f58504b7a344f4c8f99df58d243105b647633415d263e783aa119b1879f"
+        },
+        {
+          "name": "browser-minimum-wide",
+          "png": "docs/development/2026-12-01-prealpha/gallery/browser-minimum-wide.png",
+          "dimensions": [
+            960,
+            700
+          ],
+          "decoded_rgb_bytes": 2016000,
+          "decoded_rgb_sha256": "e5a49e0a1c420f28cb026a59e678867f5f089a51998fe82dd8e8d5343eb185af"
+        },
+        {
+          "name": "browser-reference-wide",
+          "png": "docs/development/2026-12-01-prealpha/gallery/browser-reference-wide.png",
+          "dimensions": [
+            1672,
+            941
+          ],
+          "decoded_rgb_bytes": 4720056,
+          "decoded_rgb_sha256": "8d87a1024eb0342a3a286db5365e09f0d212ccc406be56965813ec3775d266bf"
+        },
+        {
+          "name": "browser-minimum-flat-wide",
+          "png": "docs/development/2026-12-01-prealpha/gallery/browser-minimum-flat-wide.png",
+          "dimensions": [
+            960,
+            700
+          ],
+          "decoded_rgb_bytes": 2016000,
+          "decoded_rgb_sha256": "18f16d3ae1dffdd246e9202f1f3e6b145f0ac461ba78abf2ef0b5444936355b4"
+        },
+        {
+          "name": "browser-reference-flat",
+          "png": "docs/development/2026-12-01-prealpha/gallery/browser-reference-flat.png",
+          "dimensions": [
+            1672,
+            941
+          ],
+          "decoded_rgb_bytes": 4720056,
+          "decoded_rgb_sha256": "2ab342ec11840a70d363332adf4f0c80a40d771e1cb5e741ce6e0403e628da30"
+        },
+        {
+          "name": "closed-before-reference",
+          "png": "docs/development/2026-12-01-prealpha/gallery/closed-before-reference.png",
+          "dimensions": [
+            1672,
+            941
+          ],
+          "decoded_rgb_bytes": 4720056,
+          "decoded_rgb_sha256": "40b4d69fd295aff76644d762bd12bd332fa4dec55f80056bddd6a2241affaaca"
+        },
+        {
+          "name": "closed-after-reference",
+          "png": "docs/development/2026-12-01-prealpha/gallery/closed-after-reference.png",
+          "dimensions": [
+            1672,
+            941
+          ],
+          "decoded_rgb_bytes": 4720056,
+          "decoded_rgb_sha256": "40b4d69fd295aff76644d762bd12bd332fa4dec55f80056bddd6a2241affaaca"
+        },
+        {
+          "name": "closed-before-minimum-flat",
+          "png": "docs/development/2026-12-01-prealpha/gallery/closed-before-minimum-flat.png",
+          "dimensions": [
+            960,
+            700
+          ],
+          "decoded_rgb_bytes": 2016000,
+          "decoded_rgb_sha256": "ae9eabf4bb3bfc52641acd6e71c6a12c31b08980c8bf1506b265e165843535d4"
+        },
+        {
+          "name": "closed-after-minimum-flat",
+          "png": "docs/development/2026-12-01-prealpha/gallery/closed-after-minimum-flat.png",
+          "dimensions": [
+            960,
+            700
+          ],
+          "decoded_rgb_bytes": 2016000,
+          "decoded_rgb_sha256": "ae9eabf4bb3bfc52641acd6e71c6a12c31b08980c8bf1506b265e165843535d4"
+        }
+      ],
+      "fixed_input_sha256": {
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/controls.b3controls": "3208bb113d4579aae120eac9d4b1de01c8451e0eec96d8702792493841cfeb07",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations/Sunday warm.b3registration": "7df0f9bacf002a6e444f9e0a5463f707d004eb15a092ed77e9ec32c2636010ef",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/registrations/WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.b3performance": "7df0f9bacf002a6e444f9e0a5463f707d004eb15a092ed77e9ec32c2636010ef"
+      },
+      "script_sha256": {
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference.b3ui": "05c9b39c0299ca07fee43b62b4b5a52f2e9e2998f5012555188270700c427e95",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-wide.b3ui": "de91c9d0ac9b090142d81e8da3f7204d73ed7dade0eb893a3c44b5564187cb58",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-wide.b3ui": "de91c9d0ac9b090142d81e8da3f7204d73ed7dade0eb893a3c44b5564187cb58",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-minimum-flat-wide.b3ui": "de91c9d0ac9b090142d81e8da3f7204d73ed7dade0eb893a3c44b5564187cb58",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/browser-reference-flat.b3ui": "05c9b39c0299ca07fee43b62b4b5a52f2e9e2998f5012555188270700c427e95",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-reference.b3ui": "bf2ace378b19771a027eca05d249d5832632d4ce38d4910c6c7c3f7acc3240b0",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-reference.b3ui": "263ea46f4dfd15abbe272d9c757362b93f14cf361069feaef685df99c9dd7a4e",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-before-minimum-flat.b3ui": "bf2ace378b19771a027eca05d249d5832632d4ce38d4910c6c7c3f7acc3240b0",
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/closed-after-minimum-flat.b3ui": "263ea46f4dfd15abbe272d9c757362b93f14cf361069feaef685df99c9dd7a4e"
+      },
+      "capture_script_sha256": {
+        "/workspace/scratch/f0f97bf6bf11/evidence/browser-gallery/capture.py": "f94e5c6ca6b27ce4e414a0fd363689ebc51dee3829ac49705a83a28c6cf1e9a6"
+      },
+      "generated_header_sha256": {
+        "/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/generated/EmbeddedProfile.h": "427e4e3e99a69ebc61f4bc4c576f014843304b384881792934367b00ba569537",
+        "/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/generated/ReferenceArtData.h": "d94cefd9ad69726c267d4674acd66912f4764ee9f88d1c21ecce4ed7befcbac6",
+        "/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/generated/ReferenceApronData.h": "06ab67289452e17b2254093b12f05f2b5e234323abfa1098e635abf8cf298091"
+      },
+      "repository_asset_sha256": {
+        "apps/standalone/FontData.h": "f1a3121a2707a03a3b2e025c399e68c553ce9498f4b002ec13b18f512e334802",
+        "assets/standalone/fonts/DejaVuSans.ttf": "57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e",
+        "assets/standalone/fonts/DejaVuSerif.ttf": "8cb29f7db250ebb2551a6ce2c1e0bfd5a0eb520e9e233370db0493e82e1f36f7",
+        "assets/standalone/fonts/LICENSE-DejaVu.txt": "22308e512b54800ba9fe6f9aecd6bea42b71f68f77dbc83196715aac50e631d6",
+        "assets/standalone/fonts/atlas-manifest.json": "8b9413cc6acdf32f40ba272f04d0b984f9909772c295ca8c35f88f85bceb0469",
+        "assets/standalone/fonts/requirements-authoring.txt": "3f309f723b3bbd26e0455988913d43c28b25de63f45a4d89973b95fbefcdf280",
+        "assets/standalone/fonts/source-manifest.json": "8bc668338513949846f758db5acd170dc6f73977fc14b8ba5f113a062740d4eb",
+        "assets/standalone/reference/cabinet.rgb.gz": "4011a2d6be00dc491303dbd0e7c03ebb187ec2d7f288bc9a79ea47dc2e486c3e",
+        "assets/standalone/reference/left-wood-cheek.rgb.gz": "1aa1e326b10e6dc6e02bfeb8229ade9842e6073cc75730dd260ced49d8225bc4",
+        "assets/standalone/reference/manifest.json": "bf1bec09c0dd15d09ab0129f950ccb5370532f92cb9217e347ba69e96d24bc87",
+        "assets/standalone/reference/requirements-authoring.txt": "98d3fbeaee859ac1b6076b2ab6495b2e3e3a7ecdcf32787de7204127e49fd254",
+        "assets/standalone/reference/right-wood-cheek.rgb.gz": "53f2e03f2cb9858a7d4f9c9c8198188d16d5f32376a521f00eeb067c049ef1f6",
+        "assets/standalone/reference-apron-v1/README.md": "c7912e6f61dd57642a3a0ad19f619fdf640b1272aa6c63438f7711ab1c41fa9d",
+        "assets/standalone/reference-apron-v1/apron.rgba.gz": "87387e6c0bbd54012f0e0b23560175781a6515483b047822e4b64e4adfaac06c",
+        "assets/standalone/reference-apron-v1/manifest.json": "41a8a503a8cef8c1df102599de83f6c2a3cf86c23cb2fbc8eedb18a6e52670d8",
+        "assets/standalone/reference-apron-v1/requirements-authoring.txt": "6a7168ee1c7c02cff8f0b163e9bbe70959c28a08abc8e7e8e7749499559c8687",
+        "docs/design/atlas-cover-reference.jpg": "9d802c3577367a904516fdd90dd51effb73bc3d0c692c1c7a2fa29699d54a187",
+        "docs/design/atlas-reference.json": "896b09b07b794ecb02d9b3be350b3166a22136fa920432c99dc7a73904c3dc50",
+        "tools/compile_reference_apron.py": "13d8fbbeafb482332d7be4909ad8e2338632bd98797813233c84289ca3b57aac",
+        "tools/compile_reference_art.py": "b0e06b4a0e6312300f64d47226875ce7d997759b9d9076eeb4cd049839d5c766",
+        "tools/generate_standalone_font.py": "e2a4bb5142888298442255de56ee28e92281a90638f42d30ecbf4b8b4217ec0e"
+      },
+      "source_asset_matches_prior_baseline": {
+        "apps/standalone/FontData.h": true,
+        "assets/standalone/fonts/DejaVuSerif.ttf": true,
+        "assets/standalone/fonts/requirements-authoring.txt": true,
+        "assets/standalone/fonts/LICENSE-DejaVu.txt": true,
+        "assets/standalone/fonts/source-manifest.json": true,
+        "assets/standalone/fonts/atlas-manifest.json": true,
+        "assets/standalone/fonts/DejaVuSans.ttf": true,
+        "assets/standalone/reference/requirements-authoring.txt": true,
+        "assets/standalone/reference/right-wood-cheek.rgb.gz": true,
+        "assets/standalone/reference/cabinet.rgb.gz": true,
+        "assets/standalone/reference/manifest.json": true,
+        "assets/standalone/reference/left-wood-cheek.rgb.gz": true,
+        "assets/standalone/reference-apron-v1/requirements-authoring.txt": true,
+        "assets/standalone/reference-apron-v1/apron.rgba.gz": true,
+        "assets/standalone/reference-apron-v1/README.md": true,
+        "assets/standalone/reference-apron-v1/manifest.json": true
+      },
+      "closed_pairs": [
+        {
+          "name": "reference",
+          "complete_png_bytes_equal": true,
+          "decoded_rgb_equal": true,
+          "pixels": 1573352
+        },
+        {
+          "name": "minimum-flat",
+          "complete_png_bytes_equal": true,
+          "decoded_rgb_equal": true,
+          "pixels": 672000
+        }
+      ],
+      "no_new_execution": "No application, CTest, build, capture, recapture or image edit was performed by A042",
+      "limits": [
+        "Post-capture hashes identify the retained files at audit time and do not invent earlier capture-time recording",
+        "Checked-in FontData.h was already among97 original source bindings; this audit also binds its source/licensing/generation assets and generated reference headers",
+        "One-timescale software screenshots do not establish real display or DPI behavior",
+        "Complete 1280x900/outcome-gallery and physical-reference parity are not newly established"
+      ]
+    }
+  }
+}

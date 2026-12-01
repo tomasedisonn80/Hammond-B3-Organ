@@ -1,0 +1,103 @@
+A095 FOLLOW-UP — INTEL PRESET RASTER TIMING DIAGNOSIS
+Same actual worker /root/a095_final_compatibility_diff; no new worker credit.
+Read-only source and retained-evidence review; no build/test/application/profiler
+execution, retry, shared edit, accepted-note edit, guard change or publication.
+
+DECISION
+RUN_SERIAL is not an admissible correction for this observed failure. The actual
+Intel CTest command already uses -V --parallel 1. All 91 matched test start/end
+pairs are sequential, with zero overlapping siblings. The preceding scaled_view
+finishes at 17:45:06.4459650Z; preset starts at 17:45:06.4462020Z, times out at
+17:45:36.4969290Z, then audio_device starts at 17:45:36.4976500Z. CTest itself
+reports the preset limit as 30. RUN_SERIAL supplies no additional sibling
+isolation and cannot control unobserved host/hypervisor load.
+
+ORIGINAL OBSERVATION AND BINDING
+Run 46702866686 / job 142840912918, attempt 1: candidate
+ecd89b5e30496375f458d07ec340bbfc6cb34b03
+actually executes merge 058fb2f73cf5544a03670c00e810a38dd43cbd9e.
+Both immutable trees are 430ea5288bc024d93beebc3673c82d9071eed408.
+Intel Release, AppleClang 17.0.0.17000013, -O3 -DNDEBUG, C++20, x86_64,
+macOS 15.7.9, image 20260824.0482.1, Python 3.12.10, SDL 2.32.10,
+MIDI ON/CoreMIDI, sanitizers OFF. The suite has 90/91 passes, one timeout,
+zero skipped/disabled tests and 842.18 s recorded wall time. Preset JUnit is
+30.0604 s; printed CTest is 30.06 s. JUnit and LastTest have empty fixture output:
+there is no completed-case count, last completed phase or assertion diagnostic.
+Post-acceptance source/dependency re-verification and relocation/package stages
+were SKIPPED after acceptance failed. They did not execute and fail. The
+retained diagnostic ZIP has no preset executable; source/compile/configuration
+bindings are not cross-run binary equality or a completed final rehash.
+
+The fixture/Drawing.cpp/Drawing.h match base fa48, candidate and actual merge.
+All nine inspected fixture/painter/UI/build/workflow inputs match candidate and
+actual merge. InstrumentView changes from base are the browser Help line/overlay
+enum, not the active preset renderer; the fixture uses default overlay None.
+The reviewed UiModel browser gate is inactive here. Application main and
+ScriptedInput do not execute in this direct fixture. The current Windows cast
+and P1-path repairs offer no evidence of an Intel timing repair.
+
+CURRENT-SOURCE COMPARISON (independent executions, not controlled attribution)
+test_standalone_preset_raster: Intel 30.06040s (timeout); Linux ON 8.36080s; Linux OFF 11.00970s.
+test_standalone_scaled_view: Intel 37.23040s (pass); Linux ON 9.24327s; Linux OFF 12.54670s.
+test_standalone_workspace_raster: Intel 17.72170s (pass); Linux ON 4.64194s; Linux OFF 6.26341s.
+test_standalone_product_visual: Intel 46.08330s (pass); Linux ON 12.45560s; Linux OFF 16.06940s.
+test_standalone_header_material: Intel 60.64600s (pass); Linux ON 14.64660s; Linux OFF 19.19600s.
+test_standalone_performance_plate: Intel 36.15370s (pass); Linux ON 9.01337s; Linux OFF 12.01070s.
+test_standalone_manual_key_material_raster: Intel 9.83850s (pass); Linux ON 2.42906s; Linux OFF 3.16367s.
+test_standalone_keyboard_rim_raster: Intel 21.92400s (pass); Linux ON 5.82335s; Linux OFF 7.38536s.
+Linux ON/OFF use GNU 13.3.0, -O3 -DNDEBUG, C++20, x86_64, SDL 2.32.10 and the
+same recorded commit/tree. Each completes 91/91; their preset output proves
+192 label/focus, 160 full-size accidental glyph, 752 isolation and 96 state cases,
+failures = 0. Intel's other completed software-raster fixtures are broadly slower
+(about 2.8–4.2 times Linux for the seven listed completed workloads). That pattern supports investigating
+shared software-raster throughput; it does not identify a CPU bottleneck,
+compiler defect, SDL bug, background contention or hang.
+
+STATIC WORKLOAD, NOT OBSERVED INTEL COMPLETION
+The unchanged fixture uses SDL_Init(0), RGBA32 software surfaces and
+SDL_CreateSoftwareRenderer; no window, audio, application main or deliberate
+sleep. Four sizes (960×700, 1280×900, 1672×941, 1400×820) times Dimensional/Flat give
+8 combinations. Each has 25 full focus renders, 7 state-transition renders and
+2 additional glyph-template readbacks: 256 complete instrument paints and 272
+full-frame readbacks overall. This covers 290,902,528 paint frame pixels and
+309,083,936 readback pixels. RGBA vectors initialize/read 1,236,335,744 aggregate
+bytes across the completed workload; that is neither peak RSS nor measured
+memory bandwidth. Full painting is repeated although assertions inspect preset
+regions. Drawing's row rasterization/color/span operations and per-glyph copies,
+SDL presentation/readback, frame allocation and exact comparison loops are
+plausible profiling targets. No retained phase timings or CPU/sample/resource
+measurements identify which dominates. The source prints its successful counter
+summary only after all dimensions/presentations finish, explaining why a timeout
+may be silent without proving where it occurred.
+
+HISTORY AND LIMITS
+Retain f3829f50192bcf8fef8bafe72ac43c09d1f4c72c's separate 30.0697 s / 30 s timeout
+(run 44049129278 / job 133922212477). Its fixture/Drawing hashes equal current ones.
+A59 also retains earlier 523c197 Intel 19.0904 s success with all counters; that
+separate source/runner observation does not pass this failure or prove stability.
+No new cause is established. CTest sibling contention is contradicted by this
+serial log; unrelated runner load remains unmeasured. A087 publication routing,
+current failed acceptance and all physical/product limits remain separate.
+
+NARROW NEXT PROPOSAL — NOT EXECUTED OR A SOURCE-FIX ADMISSION
+Predeclare ONE separate Intel diagnostic and stop after it, including setup
+failure/timeout. Use the exact candidate source, compiler/configuration, SDL and
+assets. Preserve originals and hash its executable; if the original cannot be
+obtained, explicitly label a rebuilt executable as new. Keep full unchanged
+fixture, all workload/oracles/counters and 30-second CTest guard, already serial.
+Collect wall/user/system times, resource/scheduler observations and an external
+sampling profile inside that window, retaining partial profiles and overhead.
+If this proves insufficient, a diagnostic-only copy with flushed phase markers
+and wall/CPU counters would require separate follow-up admission; no automatic
+second execution is proposed. It must preserve every existing branch, loop,
+state, assertion, pixel expectation and timeout. The proposed single experiment
+gathers evidence; instrumented timing is not ordinary acceptance. Only measured findings can
+justify a cause-specific optimization and subsequent source-specific acceptance.
+Do not add ineffective RUN_SERIAL, raise 30 s, substitute sanitizer 300 s, reduce or
+split the accepted workload, clip full painting, weaken comparisons or erase
+original failures.
+
+PROVENANCE
+Full structured facts, timings, source and archive/member hashes, log offsets,
+limitations and proposal: preset-timing-a095.json
+JSON SHA-256: fddd4237a869e0c416bc99eb0d633d7a6b1d93e6920ff04c0ed1900037c9f77a

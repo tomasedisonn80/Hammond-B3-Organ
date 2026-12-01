@@ -11,13 +11,26 @@ namespace hammond::vst3 {
 // Generic host controls for the 47 immutable compiled descriptors. All methods
 // belong to the host's serialized UI/control thread, never the audio callback.
 // No custom editor, processor pointer, stream retention or automation echo.
-class Controller final : public Steinberg::Vst::EditController {
+class Controller final : public Steinberg::Vst::EditController,
+                         public Steinberg::Vst::IMidiMapping {
 public:
     [[nodiscard]] static Steinberg::FUnknown* createInstance(void* context);
+
+    DEFINE_INTERFACES
+        DEF_INTERFACE(Steinberg::Vst::IMidiMapping)
+    END_DEFINE_INTERFACES(Steinberg::Vst::EditController)
+    REFCOUNT_METHODS(Steinberg::Vst::EditController)
 
     Steinberg::tresult PLUGIN_API initialize(Steinberg::FUnknown* context) override;
     Steinberg::tresult PLUGIN_API terminate() override;
     Steinberg::tresult PLUGIN_API setComponentState(Steinberg::IBStream* state) override;
+
+    // Immutable CC11 mapping to the existing global expression parameter. Queries
+    // never edit values or emit gestures; rejection leaves id unchanged.
+    Steinberg::tresult PLUGIN_API getMidiControllerAssignment(
+        Steinberg::int32 busIndex, Steinberg::int16 channel,
+        Steinberg::Vst::CtrlNumber midiControllerNumber,
+        Steinberg::Vst::ParamID& id) override;
 
     Steinberg::int32 PLUGIN_API getParameterCount() override;
     Steinberg::tresult PLUGIN_API getParameterInfo(

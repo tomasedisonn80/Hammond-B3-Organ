@@ -1,0 +1,15 @@
+{
+  "scope": "Local diagnostic only; not the strict ASan/UBSan/leak gate",
+  "strict_attempt": {
+    "ctest_log": "evidence/sanitizers-foundations.log",
+    "tests": 6,
+    "failed": 6,
+    "reason": "Every instrumented process exited at LeakSanitizer shutdown with: LeakSanitizer has encountered a fatal error; LeakSanitizer does not work under ptrace (strace, gdb, etc).",
+    "policy": "detect_leaks=1:halt_on_error=1"
+  },
+  "followup": {
+    "policy": "Local address/undefined checks with detect_leaks=0 only; original strict hosted leak policy unchanged",
+    "ctest_log": "evidence/address-undefined-foundations.log",
+    "qualification": "Does not establish leak checking; hosted leak-enabled execution remains required"
+  }
+}

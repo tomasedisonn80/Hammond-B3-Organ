@@ -1,0 +1,966 @@
+{
+  "kind": "root-source-specific-original-candidate-ci-v1",
+  "observed_utc": "2026-12-01 17:58:50 UTC",
+  "candidate_commit": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+  "candidate_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+  "actual_executed_merge": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+  "matching_merge_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+  "main_at_candidate_publication": "fa48edad313f8f888b5a256147527496589ae179",
+  "event": "pull_request",
+  "attempt": 1,
+  "all16_terminal": true,
+  "outcomes": {
+    "success": 10,
+    "cancelled": 3,
+    "failure": 3
+  },
+  "workflow_runs": [
+    {
+      "id": 46702866533,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "run_attempt": 1,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533"
+    },
+    {
+      "id": 46702866686,
+      "name": "Native standalone",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "run_attempt": 1,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686"
+    },
+    {
+      "id": 46702866660,
+      "name": "Native VST3",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "run_attempt": 1,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866660"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 142840912580,
+      "name": "Linux GCC ASan + UBSan + leaks",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001613,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533/job/142840912580",
+      "run_id": 46702866533,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Run every registered test with leak checking",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 216,
+        "passed": 216,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 320.91,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15516323673,
+        "bytes": 156367,
+        "sha256": "28715bd63e3b71612e0cef8722e86c1e34ceead08243a9f427592821abe49169",
+        "archive_path": "evidence/a089-hosted-candidate/artifact-15516323673.zip"
+      }
+    },
+    {
+      "id": 142840913294,
+      "name": "Complete R4 waveform qualification (Linux GCC)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001614,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533/job/142840913294",
+      "run_id": 46702866533,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [],
+      "qualification": {
+        "kind": "full R4 waveform experiment",
+        "passed": true,
+        "source_inputs_verified": 96,
+        "report_wall_seconds": 531.580348105,
+        "partitions": 24,
+        "partition_samples_compared": 38010000,
+        "scalar_reference_values_compared": 7602000
+      }
+    },
+    {
+      "id": 142840913395,
+      "name": "Release (macOS AppleClang)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "runner_id": 0,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533/job/142840913395",
+      "run_id": 46702866533,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": null,
+      "post_and_acceptance_steps": [],
+      "execution": "No acquired runner or steps; actual architecture and cancellation cause unestablished; log fetch404 BlobNotFound."
+    },
+    {
+      "id": 142840913491,
+      "name": "Release (macOS Intel AppleClang)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001622,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533/job/142840913491",
+      "run_id": 46702866533,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Run every registered Release test",
+          "conclusion": "success"
+        },
+        {
+          "name": "Qualify the actual starter generator from a Windows Unicode checkout",
+          "conclusion": "skipped"
+        }
+      ],
+      "ctest": {
+        "executed": 216,
+        "passed": 216,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 483.28,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15519595153,
+        "bytes": 159621,
+        "sha256": "af87f26ed2a90c8b5605cd62d978092d3604c4d18aaa99c5c795865d6cc63c42",
+        "archive_path": "evidence/a089-hosted-candidate/artifact-15519595153.zip"
+      }
+    },
+    {
+      "id": 142840913526,
+      "name": "Release (Linux GCC)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001615,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533/job/142840913526",
+      "run_id": 46702866533,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Run every registered Release test",
+          "conclusion": "success"
+        },
+        {
+          "name": "Qualify the actual starter generator from a Windows Unicode checkout",
+          "conclusion": "skipped"
+        }
+      ],
+      "ctest": {
+        "executed": 216,
+        "passed": 216,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 146.48,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15517599235,
+        "bytes": 175577,
+        "sha256": "e62eeb39b90e8d4520b645670c31491884286809782497e13b19783447c5e84f",
+        "archive_path": "evidence/a089-hosted-candidate/artifact-15517599235.zip"
+      }
+    },
+    {
+      "id": 142840913702,
+      "name": "Release (Windows MSVC)",
+      "status": "completed",
+      "conclusion": "failure",
+      "runner_id": 1000001623,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866533/job/142840913702",
+      "run_id": 46702866533,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Run every registered Release test",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Qualify the actual starter generator from a Windows Unicode checkout",
+          "conclusion": "skipped"
+        }
+      ],
+      "ctest": {
+        "executed": 216,
+        "passed": 215,
+        "failed": 1,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 332.27,
+        "failed_names": [
+          "python_test_compare_performance_plate"
+        ]
+      },
+      "diagnostic_artifact": {
+        "id": 15516589227,
+        "bytes": 154330,
+        "sha256": "cf3268ae6e632e01462ddd8708195f5377582be62aa33cb4038db42c32ad4973",
+        "archive_path": "evidence/a089-hosted-candidate/artifact-15516589227.zip"
+      }
+    },
+    {
+      "id": 142840912500,
+      "name": "Native standalone (Linux GCC ASan + UBSan + leaks)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001610,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686/job/142840912500",
+      "run_id": 46702866686,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Build the forty-six selected acceptance inputs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Discover exactly fifty-five gates and run with leak checking",
+          "conclusion": "success"
+        },
+        {
+          "name": "Reverify source and locked SDL2 after acceptance",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 55,
+        "passed": 55,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 1031.06,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15520516595,
+        "bytes": 284008,
+        "sha256": "0f7b0f5704b910777d19523424f4ae2464e679d9f82f171b082aa03357e6b7c1",
+        "archive_path": "evidence/a090-hosted-candidate/artifact-15520516595.zip"
+      }
+    },
+    {
+      "id": 142840912785,
+      "name": "Native standalone (Linux GCC, MIDI ON)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001611,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686/job/142840912785",
+      "run_id": 46702866686,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Build the application and every standalone acceptance input",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run all required standalone and capture acceptance tests",
+          "conclusion": "success"
+        },
+        {
+          "name": "Reverify source and dependencies after acceptance",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stage, relocate, smoke and archive the exact installed payload",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retain complete source, dependency, build, test and smoke diagnostics",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retain the successful executable package and byte inventory",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 91,
+        "passed": 91,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 457.37,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15517662654,
+        "bytes": 427771,
+        "sha256": "a25a3be7ad88a833c5d0783b04931bf2db511889d73f37500dbc0279f8401beb",
+        "archive_path": "evidence/a090-hosted-candidate/artifact-15517662654.zip"
+      }
+    },
+    {
+      "id": 142840912817,
+      "name": "Native standalone (macOS AppleClang, MIDI ON)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "runner_id": 0,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686/job/142840912817",
+      "run_id": 46702866686,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": null,
+      "post_and_acceptance_steps": [],
+      "execution": "No acquired runner or steps; actual architecture and cancellation cause unestablished; log fetch404 BlobNotFound."
+    },
+    {
+      "id": 142840912870,
+      "name": "Native standalone (Windows MSVC x64, MIDI ON)",
+      "status": "completed",
+      "conclusion": "failure",
+      "runner_id": 1000001617,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686/job/142840912870",
+      "run_id": 46702866686,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Build the application and every standalone acceptance input",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Run all required standalone and capture acceptance tests",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Reverify source and dependencies after acceptance",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Stage, relocate, smoke and archive the exact installed payload",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Retain complete source, dependency, build, test and smoke diagnostics",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retain the successful executable package and byte inventory",
+          "conclusion": "skipped"
+        }
+      ],
+      "ctest": {
+        "executed": 0,
+        "reason": "MSVC C4244/C2220 build failure before native acceptance"
+      }
+    },
+    {
+      "id": 142840912915,
+      "name": "Native standalone (Linux GCC, MIDI OFF)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001612,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686/job/142840912915",
+      "run_id": 46702866686,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Build the application and every standalone acceptance input",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run all required standalone and capture acceptance tests",
+          "conclusion": "success"
+        },
+        {
+          "name": "Reverify source and dependencies after acceptance",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stage, relocate, smoke and archive the exact installed payload",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retain complete source, dependency, build, test and smoke diagnostics",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retain the successful executable package and byte inventory",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 91,
+        "passed": 91,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 492.28,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15518037343,
+        "bytes": 416788,
+        "sha256": "18baea99583a28089f35ac8efc10a08cfa081ee357cb27671a36f01a9f6a1bfc",
+        "archive_path": "evidence/a090-hosted-candidate/artifact-15518037343.zip"
+      }
+    },
+    {
+      "id": 142840912918,
+      "name": "Native standalone (macOS Intel AppleClang, MIDI ON)",
+      "status": "completed",
+      "conclusion": "failure",
+      "runner_id": 1000001621,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866686/job/142840912918",
+      "run_id": 46702866686,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Build the application and every standalone acceptance input",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run all required standalone and capture acceptance tests",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Reverify source and dependencies after acceptance",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Stage, relocate, smoke and archive the exact installed payload",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Retain complete source, dependency, build, test and smoke diagnostics",
+          "conclusion": "success"
+        },
+        {
+          "name": "Retain the successful executable package and byte inventory",
+          "conclusion": "skipped"
+        }
+      ],
+      "ctest": {
+        "executed": 91,
+        "passed": 90,
+        "failed": 1,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 842.18,
+        "failed_names": [
+          "test_standalone_preset_raster"
+        ]
+      },
+      "diagnostic_artifact": {
+        "id": 15519881826,
+        "bytes": 233339,
+        "sha256": "beaa492f6ab91b5ecbbfc889cb9b39700d6ac98d59bfff9f6b84d3fd8261f150",
+        "archive_path": "evidence/a090-hosted-candidate/artifact-15519881826.zip"
+      }
+    },
+    {
+      "id": 142840912158,
+      "name": "Native VST3 (macOS AppleClang)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "runner_id": 0,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866660/job/142840912158",
+      "run_id": 46702866660,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": null,
+      "post_and_acceptance_steps": [],
+      "execution": "No acquired runner or steps; actual architecture and cancellation cause unestablished; log fetch404 BlobNotFound."
+    },
+    {
+      "id": 142840912488,
+      "name": "Native VST3 (Windows MSVC x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001618,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866660/job/142840912488",
+      "run_id": 46702866660,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Reverify source and locked SDK after acceptance",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 7.52,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15515798532,
+        "bytes": 39976,
+        "sha256": "7daada788442c4905eecb213d2b65f53474753802b0119fbb299ecec8b968b97",
+        "archive_path": "evidence/a091-hosted-candidate/artifact-15515798532.zip"
+      }
+    },
+    {
+      "id": 142840912586,
+      "name": "Native VST3 (Linux GCC)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001616,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866660/job/142840912586",
+      "run_id": 46702866660,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Reverify source and locked SDK after acceptance",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 5.04,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15515164331,
+        "bytes": 43586,
+        "sha256": "cd0d78ab3f49cc8117734332c5b11b3842430e9cd30f47d5e61e27db6d3f9bdf",
+        "archive_path": "evidence/a091-hosted-candidate/artifact-15515164331.zip"
+      }
+    },
+    {
+      "id": 142840912762,
+      "name": "Native VST3 (macOS Intel AppleClang)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000001624,
+      "html_url": "https://github.com/tomasedisonn80/Hammond-B3-Organ/actions/runs/46702866660/job/142840912762",
+      "run_id": 46702866660,
+      "candidate_head": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+      "actual_checkout": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+      "post_and_acceptance_steps": [
+        {
+          "name": "Reverify source and locked SDK after acceptance",
+          "conclusion": "success"
+        }
+      ],
+      "ctest": {
+        "executed": 7,
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "disabled": 0,
+        "wall_seconds": 21.53,
+        "failed_names": []
+      },
+      "diagnostic_artifact": {
+        "id": 15516534535,
+        "bytes": 51789,
+        "sha256": "f7a6649dfc8b78dc4823441e0353dd870fb70611262bf1f36c5bef8c979ab266",
+        "archive_path": "evidence/a091-hosted-candidate/artifact-15516534535.zip"
+      }
+    }
+  ],
+  "independent_retained_reviews": [
+    {
+      "archive_path": "evidence/a089-hosted-candidate/admission.json",
+      "bytes": 40123,
+      "sha256": "2b172bca674592a5da5b7e7d2ebd7fcb0be51be13d717a38d20cc4203760913d"
+    },
+    {
+      "archive_path": "evidence/a091-hosted-candidate/terminal-admission.json",
+      "bytes": 135485,
+      "sha256": "6feb72bc16b51597cf8c67fb170fae74124fe32b60ebb21d08a2ba8a851dc519"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/strict-terminal-review.json",
+      "bytes": 69709,
+      "sha256": "a0d0b667d52d2f8a8df79b4563e34c42af809bc504f15c64063a76731d1ac537"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/intel-terminal-review.json",
+      "bytes": 78990,
+      "sha256": "e13e75f63309602006c06000f7c6407ccb4e72113e5176b586ce6ed27a2a5768"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/windows-terminal-review.json",
+      "bytes": 30880,
+      "sha256": "3735db9994795d4873f2b29ebd1f630c22cd92e515df3109e631a02c5bde85fc"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/linux-on-terminal-review.json",
+      "bytes": 179438,
+      "sha256": "0aaebe09096963192fab46ba441198eaffe04866ceea57c5d8dde869883f3d9b"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/linux-off-terminal-review.json",
+      "bytes": 179475,
+      "sha256": "d3d336cd91e2280e3462828bb23d43bb4833ef8af03459c8f6990c421a5ba680"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/macos-arm-terminal-review.json",
+      "bytes": 2923,
+      "sha256": "de5027caadbfa56f42ef58b70f6f320d05e1c775eb79015b0787a26fa5a22aad"
+    },
+    {
+      "archive_path": "evidence/a090-hosted-candidate/terminal-review.json",
+      "bytes": 11011,
+      "sha256": "a92f6db54cc64b75acfb0398ddfd9219d262f1e1fe1e8d69d5e8d302ccf64d81"
+    }
+  ],
+  "original_api_receipt_sha256": "e07c0aa024d60d48ee813b908926895fbdb91713691efdbc66c3ea314939212d",
+  "primary_failures": [
+    {
+      "job": 142840913702,
+      "observation": "Windows core215/216; two P1 missing-patch diagnostic subtests fail at the final expected-detail assertion. Refusal-before-launch assertions passed. Original child report detail bodies unavailable.",
+      "repair": "Separate native-path expectation change; original result preserved."
+    },
+    {
+      "job": 142840912870,
+      "observation": "Windows native compile fails MSVC C4244/C2220 at ScriptedInput.cpp523; no acceptance or final relocation/package.",
+      "repair": "Separate explicit Uint8 focus-event conversion; original result preserved."
+    },
+    {
+      "job": 142840912918,
+      "observation": "Intel native90/91; preset raster times out at30.0604s under30s guard; no final reverify/relocation/package. Output empty; no completed fixture counters or cause.",
+      "repair": "Unresolved. Windows corrections do not repair timing; workload/guard unchanged."
+    }
+  ],
+  "strict_native": {
+    "passed": 55,
+    "executable_targets": 46,
+    "source_inputs": 87,
+    "direct_source_targets": 35,
+    "instrumented_target_groups": 53,
+    "instrumented_objects": 302,
+    "SDL_C_objects": 196,
+    "archive_nm_records": 7,
+    "runtime_ldd_reports": 46,
+    "explicit_timeouts": 29,
+    "post_source_SDL_rehash_executed": true,
+    "leak_detection_enabled": true,
+    "wall_seconds": 1031.06
+  },
+  "core_internal_python_subcases": [
+    {
+      "job_id": 142840912580,
+      "internal_python_skips": [
+        {
+          "ctest_name": "python_test_capture_audio_admission",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_art",
+          "skipped_subcase_counts": [
+            6
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_raster_checker",
+          "skipped_subcase_counts": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "job_id": 142840913491,
+      "internal_python_skips": [
+        {
+          "ctest_name": "python_test_capture_audio_admission",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_job",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_contact_grid_conversion_adversarial",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_art",
+          "skipped_subcase_counts": [
+            6
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_raster_checker",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_registration_cli",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_registration_cli_admission",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_render_controls",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_render_controls_admission",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_scanner_foh_probe",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_source_leakage_roundtrip",
+          "skipped_subcase_counts": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "job_id": 142840913526,
+      "internal_python_skips": [
+        {
+          "ctest_name": "python_test_capture_audio_admission",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_art",
+          "skipped_subcase_counts": [
+            6
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_raster_checker",
+          "skipped_subcase_counts": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "job_id": 142840913702,
+      "internal_python_skips": [
+        {
+          "ctest_name": "python_test_calibration_session_records",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_audio_admission",
+          "skipped_subcase_counts": [
+            5
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_corpus_admission",
+          "skipped_subcase_counts": [
+            6
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_install",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_job",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_replay",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_capture_study",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_contact_grid_conversion_adversarial",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_contact_grid_conversion_cli",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_contact_reference_install",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_contact_switching_io",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_crossover_install",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_product_session",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_art",
+          "skipped_subcase_counts": [
+            6
+          ]
+        },
+        {
+          "ctest_name": "python_test_reference_apron_raster_checker",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_refinement_session",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_registration_cli",
+          "skipped_subcase_counts": [
+            3
+          ]
+        },
+        {
+          "ctest_name": "python_test_registration_cli_admission",
+          "skipped_subcase_counts": [
+            3
+          ]
+        },
+        {
+          "ctest_name": "python_test_render_controls",
+          "skipped_subcase_counts": [
+            3
+          ]
+        },
+        {
+          "ctest_name": "python_test_render_controls_admission",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_rotary_reference",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_scanner_foh_probe",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_source_leakage_compiler",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_source_leakage_install",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_source_leakage_render",
+          "skipped_subcase_counts": [
+            2
+          ]
+        },
+        {
+          "ctest_name": "python_test_source_leakage_roundtrip",
+          "skipped_subcase_counts": [
+            1
+          ]
+        },
+        {
+          "ctest_name": "python_test_starter_registration_generator",
+          "skipped_subcase_counts": [
+            3
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Ten successful jobs are not a16/16 pass; all three workflow aggregates report failure.",
+    "The three cancelled macos-15 jobs have no observed runner, steps, architecture, checkout or test execution. Causes remain unknown.",
+    "No skipped/disabled CTests among actual CTest executions; internal Python subcase skips remain separately disclosed.",
+    "Retained ZIPs, raw logs, complete source/SDK/package/instrumentation reviews are in the delivery evidence supplement under the stated archive paths.",
+    "Strict hosted results are source-specific and do not replace local leak-disabled observations or prove real hardware callback retirement.",
+    "No actual DAW/device/display/accessibility or physical-fidelity acceptance follows.",
+    "A087 canonical route remains missing; strict record/main/session closure remains blocked.",
+    "The two Windows corrections and their local tests are separate changed-source observations; fresh successor CI remains required."
+  ],
+  "timing_investigation": {
+    "report": "intel-preset-timing-review.json",
+    "sha256": "fddd4237a869e0c416bc99eb0d633d7a6b1d93e6920ff04c0ed1900037c9f77a",
+    "decision": "Observed CTest already --parallel1 with no sibling overlap. No RUN_SERIAL correction or precise cause is established. Full workload/30s guard retained."
+  }
+}

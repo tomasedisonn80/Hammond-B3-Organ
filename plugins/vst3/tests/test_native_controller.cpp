@@ -36,6 +36,8 @@ std::size_t threshold_cases = 0;
 std::size_t string_cases = 0;
 std::size_t rejected_streams = 0;
 std::size_t selector_restores = 0;
+std::size_t midi_assignments = 0;
+std::size_t midi_rejections = 0;
 
 #define CHECK(condition) do { ++checks; if (!(condition)) { \
     throw std::runtime_error(std::string("line ") + std::to_string(__LINE__) + ": " #condition); \
@@ -258,6 +260,98 @@ std::array<double, 47> values(IEditController& controller) {
 void check_equal(const std::array<double, 47>& first, const std::array<double, 47>& second) {
     for (std::size_t index = 0; index < first.size(); ++index) {
         CHECK(bits_equal(first[index], second[index]));
+    }
+}
+
+void check_midi_assignment(IMidiMapping& mapping, int32 bus, int16 channel,
+                           CtrlNumber number, bool accepted) {
+    // Independent literal identities: only CC11 maps to global.expression.
+    constexpr ParamID sentinel = 0xa55a1234U;
+    ParamID id = sentinel;
+    CHECK(mapping.getMidiControllerAssignment(bus, channel, number, id) ==
+          (accepted ? kResultTrue : kResultFalse));
+    CHECK(id == (accepted ? 0x2000U : sentinel));
+    if (accepted) ++midi_assignments;
+    else ++midi_rejections;
+}
+
+void midi_mapping_lifecycle(IEditController& controller, IMidiMapping& mapping,
+                            QuietHandler& handler, bool initialized) {
+    const auto before = values(controller);
+    const auto parameter_count = controller.getParameterCount();
+    const auto handler_references = handler.references;
+    for (int32 bus = 0; bus < 3; ++bus) {
+        for (int16 channel = 0; channel < 16; ++channel) {
+            check_midi_assignment(mapping, bus, channel, 11, initialized);
+            check_equal(before, values(controller));
+            CHECK(controller.getParameterCount() == parameter_count);
+            CHECK(handler.calls == 0);
+            CHECK(handler.references == handler_references);
+        }
+    }
+}
+
+void midi_mapping_read_only_tests(IEditController& controller, IMidiMapping& mapping,
+                                  QuietHandler& handler) {
+    // Distinct nondefault cache values, including expression's negative zero,
+    // make a query that resets, rounds or otherwise edits a value observable.
+    for (std::size_t index = 0; index < expected.size(); ++index) {
+        const double value = expected[index].id == 0x2000U ? -0.0
+            : static_cast<double>(index + 1) / 64.0;
+        CHECK(controller.setParamNormalized(expected[index].id, value) == kResultOk);
+    }
+    const auto before = values(controller);
+    std::array<ParameterInfo, 47> descriptors{};
+    CHECK(controller.getParameterCount() == static_cast<int32>(descriptors.size()));
+    for (std::size_t index = 0; index < descriptors.size(); ++index) {
+        CHECK(controller.getParameterInfo(static_cast<int32>(index), descriptors[index]) == kResultOk);
+    }
+    const auto handler_references = handler.references;
+    const auto query = [&](int32 bus, int16 channel, CtrlNumber number, bool accepted) {
+        check_midi_assignment(mapping, bus, channel, number, accepted);
+        check_equal(before, values(controller));
+        CHECK(handler.calls == 0);
+        CHECK(handler.references == handler_references);
+    };
+    for (int32 bus = 0; bus < 3; ++bus) {
+        for (int16 channel = 0; channel < 16; ++channel) {
+            // All ordinary CCs and the SDK's extended numbers through 140:
+            // volume, sustain, channel modes, aftertouch, pitch bend, program
+            // change and output-only legacy extensions remain unsupported.
+            for (CtrlNumber number = 0; number <= 140; ++number) {
+                query(bus, channel, number, number == 11);
+            }
+            // 267 has CC11's low byte and must not alias expression.
+            for (const auto number : std::array<CtrlNumber, 7>{
+                    std::numeric_limits<CtrlNumber>::min(), -1, 141, 255, 256, 267,
+                    std::numeric_limits<CtrlNumber>::max()}) {
+                query(bus, channel, number, false);
+            }
+        }
+    }
+    for (const auto bus : std::array<int32, 6>{
+            std::numeric_limits<int32>::min(), -1, 3, 4, 16,
+            std::numeric_limits<int32>::max()}) {
+        for (int16 channel = 0; channel < 16; ++channel) query(bus, channel, 11, false);
+    }
+    for (int32 bus = 0; bus < 3; ++bus) {
+        for (const auto channel : std::array<int16, 6>{
+                std::numeric_limits<int16>::min(), -1, 16, 17, 127,
+                std::numeric_limits<int16>::max()}) {
+            query(bus, channel, 11, false);
+        }
+    }
+    CHECK(controller.getParameterCount() == static_cast<int32>(descriptors.size()));
+    for (std::size_t index = 0; index < descriptors.size(); ++index) {
+        ParameterInfo after{};
+        CHECK(controller.getParameterInfo(static_cast<int32>(index), after) == kResultOk);
+        const auto& prior = descriptors[index];
+        CHECK(after.id == prior.id && after.stepCount == prior.stepCount &&
+              after.flags == prior.flags && after.unitId == prior.unitId);
+        CHECK(bits_equal(after.defaultNormalizedValue, prior.defaultNormalizedValue));
+        CHECK(std::equal(after.title, after.title + 128, prior.title));
+        CHECK(std::equal(after.shortTitle, after.shortTitle + 128, prior.shortTitle));
+        CHECK(std::equal(after.units, after.units + 128, prior.units));
     }
 }
 
@@ -648,24 +742,35 @@ int main() {
         Controller controller;
         IEditController& native = controller;
         CHECK(native.getParameterCount() == 0);
+        IMidiMapping* mapping_interface = nullptr;
+        CHECK(native.queryInterface(IMidiMapping::iid,
+              reinterpret_cast<void**>(&mapping_interface)) == kResultOk);
+        auto mapping = Steinberg::owned(mapping_interface);
+        CHECK(mapping.get() != nullptr);
+        midi_mapping_lifecycle(native, *mapping.get(), handler, false);
         CHECK(controller.initialize(nullptr) == kResultOk);
         CHECK(controller.initialize(nullptr) != kResultOk);
         CHECK(native.setComponentHandler(&handler) == kResultOk);
+        midi_mapping_lifecycle(native, *mapping.get(), handler, true);
         descriptors_and_conversions(native);
         invalid_values(native);
         stream_and_restore_tests(native, handler);
         selector_restore_and_cache_tests(native, handler);
+        midi_mapping_read_only_tests(native, *mapping.get(), handler);
         CHECK(native.createView(ViewType::kEditor) == nullptr);
         CHECK(handler.calls == 0);
         CHECK(controller.terminate() == kResultOk);
         CHECK(native.getParameterCount() == 0);
         CHECK(handler.references == 1);
+        midi_mapping_lifecycle(native, *mapping.get(), handler, false);
         CHECK(controller.terminate() != kResultOk);
         CHECK(controller.initialize(nullptr) == kResultOk);
         CHECK(native.getParameterCount() == 47);
         CHECK(native.getParamNormalized(8192U) == 1.0);
         CHECK(native.getParamNormalized(16384U) == 0.0);
+        midi_mapping_lifecycle(native, *mapping.get(), handler, true);
         CHECK(controller.terminate() == kResultOk);
+        midi_mapping_lifecycle(native, *mapping.get(), handler, false);
         auto* created = Controller::createInstance(nullptr);
         CHECK(created != nullptr);
         IEditController* native_interface = nullptr;
@@ -680,7 +785,9 @@ int main() {
                   << " threshold_cases=" << threshold_cases
                   << " string_roundtrips=" << string_cases
                   << " rejected_streams=" << rejected_streams
-                  << " selector_restores=" << selector_restores << '\n';
+                  << " selector_restores=" << selector_restores
+                  << " midi_assignments=" << midi_assignments
+                  << " midi_rejections=" << midi_rejections << '\n';
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "native-controller failure: " << error.what() << '\n';

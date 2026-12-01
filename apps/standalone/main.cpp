@@ -7,10 +7,13 @@
 #include "EmbeddedProfile.h"
 #include "InspectionModel.h"
 #include "InstrumentView.h"
+#include "LibraryModel.h"
 #include "MidiDevice.h"
 #include "MidiDiscovery.h"
 #include "MidiInput.h"
 #include "MidiReplay.h"
+#include "RegistrationBrowserModel.h"
+#include "RegistrationBrowserView.h"
 #include "ScriptedInput.h"
 #include "StateFiles.h"
 #include "UiModel.h"
@@ -52,6 +55,7 @@ constexpr std::uint64_t kCallbackWatchdogMilliseconds = 2000;
 constexpr std::uint64_t kReplayDrainMilliseconds = 2000;
 constexpr std::size_t kReplayObservationCapacity = 512;
 constexpr std::size_t kPresentationObservationCapacity = 512;
+constexpr std::size_t kLibraryObservationCapacity = 512;
 constexpr std::size_t kMidiReplayEventBudget = 512;
 constexpr std::size_t kMidiReplayObservationCapacity = 4 * kMidiReplayMaxEvents + kReplayObservationCapacity;
 
@@ -61,6 +65,7 @@ struct Options {
     MidiExpressionCalibration midi_expression{};
     std::string midi_port{};
     std::filesystem::path state{};
+    std::filesystem::path library{};
     std::filesystem::path screenshot{};
     std::filesystem::path diagnostics{};
     std::filesystem::path input_script{};
@@ -96,6 +101,9 @@ void print_help() {
         "  --buffer-frames N      128, 256, 512 (default), 1024, or 2048.\n"
         "  --state PATH           Control-state file for startup, Save, and Load.\n"
         "                         Default: SDL preference directory/controls.b3controls.\n"
+        "  --library DIR          Named Registration/Performance library directory.\n"
+        "                         Default: SDL preference directory/registrations.\n"
+        "                         Opens with Ctrl+R (Command+R); startup never scans it.\n"
         "  --width N              Initial logical width: 960..8192, default 1280.\n"
         "  --height N             Initial logical height: 700..8192, default 900.\n"
         "  --workspace NAME       Initial play (default), rotary, or service view.\n"
@@ -113,7 +121,8 @@ void print_help() {
         "Tab/Shift+Tab move focus; arrows, Home, End adjust controls.\n"
         "Space holds the focused playing key.\n"
         "Escape releases UI notes. Ctrl+S saves, Ctrl+O loads, Ctrl+, opens Audio,\n"
-        "Ctrl+M opens MIDI, and Shift+/ opens Help (Command also works for Ctrl).\n"
+        "Ctrl+M opens MIDI, Ctrl+R opens Registrations, and Shift+/ opens Help\n"
+        "(Command also works for Ctrl). Registrations retain held notes until Up.\n"
         "Audio/MIDI dialogs: Tab/Shift+Tab, arrows, Home/End, Enter/Space, Escape.\n"
         "MIDI uses one explicit input port; Apply connects and Disconnect releases\n"
         "only MIDI owners. A fault, Panic, or audio restart requires explicit Apply.\n\n"
@@ -149,7 +158,7 @@ void print_help() {
         if (option == "--list-midi") { options.list_midi = true; continue; }
         if (option == "--flat") { options.presentation = UiPresentation::Flat; continue; }
         if (option == "--expression-invert") { options.midi_expression.inverted = true; continue; }
-        const bool path_option = option == "--state" || option == "--screenshot" ||
+        const bool path_option = option == "--state" || option == "--library" || option == "--screenshot" ||
             option == "--diagnostics" || option == "--input-script" || option == "--midi-script";
         const bool number_option = option == "--sample-rate" || option == "--buffer-frames" ||
             option == "--width" || option == "--height" || option == "--smoke-ms" ||
@@ -187,6 +196,7 @@ void print_help() {
         if (path_option) {
             auto path = cli::argument_path(value);
             if (option == "--state") options.state = std::move(path);
+            else if (option == "--library") options.library = std::move(path);
             else if (option == "--screenshot") options.screenshot = std::move(path);
             else if (option == "--diagnostics") options.diagnostics = std::move(path);
             else if (option == "--midi-script") options.midi_script = std::move(path);
@@ -313,6 +323,7 @@ void print_help() {
     case ViewOverlay::Help: return "help";
     case ViewOverlay::Audio: return "audio";
     case ViewOverlay::Midi: return "midi";
+    case ViewOverlay::Registration: return "registration";
     }
     return "unknown";
 }
@@ -387,6 +398,63 @@ struct MidiLifetime {
     case SDL_SCANCODE_F7: return UiKey::F7;
     default: return UiKey::Unknown;
     }
+}
+
+[[nodiscard]] RegistrationBrowserKey browser_key(SDL_Scancode code, bool shortcut) noexcept {
+    if (shortcut && code == SDL_SCANCODE_A) return RegistrationBrowserKey::SelectAll;
+    if (shortcut && code == SDL_SCANCODE_V) return RegistrationBrowserKey::Paste;
+    switch (code) {
+    case SDL_SCANCODE_TAB: return RegistrationBrowserKey::Tab;
+    case SDL_SCANCODE_LEFT: return RegistrationBrowserKey::Left;
+    case SDL_SCANCODE_RIGHT: return RegistrationBrowserKey::Right;
+    case SDL_SCANCODE_UP: return RegistrationBrowserKey::Up;
+    case SDL_SCANCODE_DOWN: return RegistrationBrowserKey::Down;
+    case SDL_SCANCODE_HOME: return RegistrationBrowserKey::Home;
+    case SDL_SCANCODE_END: return RegistrationBrowserKey::End;
+    case SDL_SCANCODE_PAGEUP: return RegistrationBrowserKey::PageUp;
+    case SDL_SCANCODE_PAGEDOWN: return RegistrationBrowserKey::PageDown;
+    case SDL_SCANCODE_BACKSPACE: return RegistrationBrowserKey::Backspace;
+    case SDL_SCANCODE_DELETE: return RegistrationBrowserKey::Delete;
+    case SDL_SCANCODE_RETURN:
+    case SDL_SCANCODE_KP_ENTER: return RegistrationBrowserKey::Enter;
+    case SDL_SCANCODE_SPACE: return RegistrationBrowserKey::Space;
+    case SDL_SCANCODE_ESCAPE: return RegistrationBrowserKey::Escape;
+    case SDL_SCANCODE_F7: return RegistrationBrowserKey::F7;
+    default: return RegistrationBrowserKey::Other;
+    }
+}
+
+[[nodiscard]] std::string_view library_outcome_name(LibraryOutcome value) noexcept {
+    constexpr std::array names{"none", "accepted", "busy", "invalid_input", "catalog_unavailable",
+        "no_selection", "invalid_entry", "entry_changed", "no_audio", "snapshot_unavailable",
+        "no_acknowledged_controls", "rejected", "superseded", "unconfirmed", "cancelled",
+        "exhausted", "applied", "saved", "saved_with_warning", "save_failed", "stale_result", "protocol_error"};
+    const auto index = static_cast<std::size_t>(value);
+    return index < names.size() ? names[index] : "unknown";
+}
+
+[[nodiscard]] std::string_view library_basis_name(LibraryControlBasisPhase value) noexcept {
+    constexpr std::array names{"none", "unsubmitted", "awaiting_acknowledgment", "proved", "invalid"};
+    const auto index = static_cast<std::size_t>(value);
+    return index < names.size() ? names[index] : "unknown";
+}
+
+[[nodiscard]] std::string_view library_phase_name(LibraryOperationPhase value) noexcept {
+    constexpr std::array names{"awaiting_submission", "awaiting_acknowledgment", "ready_to_save", "saving", "finished"};
+    const auto index = static_cast<std::size_t>(value);
+    return index < names.size() ? names[index] : "unknown";
+}
+
+[[nodiscard]] std::string_view library_catalog_name(LibraryCatalogStatus value) noexcept {
+    constexpr std::array names{"ready", "empty", "missing_directory", "invalid_root", "capacity_exceeded", "directory_unavailable"};
+    const auto index = static_cast<std::size_t>(value);
+    return index < names.size() ? names[index] : "unknown";
+}
+
+[[nodiscard]] std::string_view browser_focus_name(RegistrationBrowserFocus value) noexcept {
+    constexpr std::array names{"list", "name", "save_scope", "save_new", "recall", "refresh", "close"};
+    const auto index = static_cast<std::size_t>(value);
+    return index < names.size() ? names[index] : "unknown";
 }
 
 [[nodiscard]] ControlSnapshot audition_registration() noexcept {
@@ -493,7 +561,8 @@ public:
         // The callback must return before Session, graphics, and finally SDL die.
         midi_input_.end_epoch();
         midi_.device.close();
-        audio_.close();
+        close_audio();
+        if (SDL_IsTextInputActive() == SDL_TRUE) SDL_StopTextInput();
         release_capture();
     }
 
@@ -525,6 +594,7 @@ public:
         if (replay_requested()) replay_observations_.reserve(replay_observation_capacity());
         if (!options_.input_script.empty()) replay_ui_observations_.reserve(kReplayObservationCapacity);
         presentation_observations_.reserve(kPresentationObservationCapacity);
+        if (!options_.diagnostics.empty()) library_observations_.reserve(kLibraryObservationCapacity);
         if (!ui_.set_workspace(options_.workspace) || !ui_.set_presentation(options_.presentation)) {
             fail("Cannot initialize instrument presentation"); return false;
         }
@@ -548,6 +618,7 @@ public:
         if (!drawing_->initialize(error)) { fail("Cannot initialize instrument text: " + error); return false; }
         if (!resize()) return false;
         choose_state_path();
+        choose_library_path();
         if (!output_paths_distinct()) return false;
         if (replay_plan && !replay_.initialize(*replay_plan, window_.get(), error)) {
             fail("Cannot initialize input script: " + error); return false;
@@ -615,6 +686,7 @@ public:
                 process_midi();
             }
             complete_save();
+            complete_named_save();
             check_capture();
             const auto elapsed = SDL_GetTicks64() - started;
             if (options_.smoke_ms != 0) advance_smoke(elapsed);
@@ -646,6 +718,7 @@ public:
         // Retain script results before ordinary close cleanup can release held
         // keys or resolve additional commands. A held final script state is legal.
         presentation_before_shutdown_ = last_painted_;
+        library_before_shutdown_ = library_state_json();
         replay_before_shutdown_ = snapshot_;
         replay_desired_controls_ = ui_.view().controls;
         replay_snapshot_available_ = snapshot_available_;
@@ -665,17 +738,16 @@ public:
         retire_midi("MIDI input closed for application shutdown.");
         // Off always traverses the normal UiModel path, even after a smoke error.
         if (smoke_on_sent_ && !smoke_off_sent_) {
-            const bool released = dispatch(ui_.key({UiKey::A, false}));
+            const bool released = dispatch([&] { return ui_.key({UiKey::A, false}); });
             (void)released;
         }
-        const bool released = dispatch(ui_.release_ui(UiReleaseReason::WindowClosing));
+        const bool released = dispatch([&] { return ui_.release_ui(UiReleaseReason::WindowClosing); });
         (void)released;
         audio_before_close_ = audio_.info();
         if (audio_before_close_.driver.empty()) {
             if (const char* driver = SDL_GetCurrentAudioDriver()) audio_before_close_.driver = driver;
         }
-        audio_.close();
-        commands_enabled_ = false;
+        close_audio();
         // Native enumeration can outlast a short modal/replay. The event loop
         // and audio have finished before joining; preserve any late failure in
         // diagnostics instead of hiding it when a modal was closed.
@@ -780,6 +852,8 @@ public:
         write_midi_json(output);
         output << ",\n  \"presentation\":";
         write_presentation_json(output);
+        output << ",\n  \"library\":";
+        write_library_json(output);
         output << ",\n  \"session\":{\"snapshot_available\":" << snapshot_available_
                << ",\"prepared\":" << snapshot_.prepared << ",\"running_after_shutdown\":" << snapshot_.running
                << ",\"sample_rate\":" << snapshot_.sample_rate << ",\"frame_clock\":" << snapshot_.frame_clock
@@ -814,6 +888,13 @@ public:
     }
 
 private:
+    enum class IntendedOrigin { Startup, Restart, StoppedLoad };
+    enum class CaptureOwner { None, Instrument, Browser };
+    struct LibraryDiagnosticObservation {
+        std::uint64_t elapsed_ms{};
+        std::string state;
+    };
+
     struct MidiRequest {
         std::string port;
         MidiRouting routing;
@@ -1160,11 +1241,13 @@ private:
         return false;
     }
 
-    [[nodiscard]] bool replay_acknowledged() const noexcept {
+    [[nodiscard]] bool replay_acknowledged() const {
+        const auto operation = library_.view().operation;
         return snapshot_available_ && snapshot_.running &&
             snapshot_.resolved_sequence >= last_submitted_sequence_ &&
             snapshot_.last_applied_sequence >= last_submitted_sequence_ &&
-            !pending_save_ && !ui_.view().controls_pending;
+            !pending_save_ && !ui_.view().controls_pending && !intended_controls_ &&
+            (!operation || operation->phase == LibraryOperationPhase::Finished);
     }
 
     [[nodiscard]] bool record_replay_ui_observation(std::uint64_t elapsed) {
@@ -1363,8 +1446,17 @@ private:
         return std::any_of(snapshot.held_pedals.begin(), snapshot.held_pedals.end(), [](bool held) { return held; });
     }
 
-    void message(std::string text) { status_ = std::move(text); status_until_ = SDL_GetTicks64() + 6000; }
+    void message(std::string text) {
+        restore_status_pending_ = false;
+        status_ = std::move(text);
+        status_until_ = SDL_GetTicks64() + 6000;
+    }
+    void message_restore_pending(std::string text) {
+        message(std::move(text));
+        restore_status_pending_ = intended_controls_.has_value();
+    }
     void fail(std::string text) {
+        restore_status_pending_ = false;
         last_error_ = text;
         status_ = std::move(text);
         status_until_ = 0;
@@ -1378,9 +1470,11 @@ private:
     [[nodiscard]] SubmitResult post_midi_command(const SessionCommand& command) {
         const auto result = commands_enabled_ ? session_.post(command) :
             SubmitResult{SessionStatus::NotRunning, 0};
+        report_library_submission(result);
         midi_last_submit_status_ = result.status;
         if (result.ok()) record_accepted(command, result);
         else increment_counter(midi_submit_failures_);
+        sync_registration_browser();
         return result;
     }
 
@@ -1733,7 +1827,12 @@ private:
             } else {
                 const auto& edit = std::get<MidiParameterEdit>(decoded.action);
                 increment_counter(midi_parameter_messages_);
-                accepted = dispatch(ui_.external_parameter(edit.parameter_id, edit.normalized));
+                accepted = dispatch([&] {
+                    // A newly observed global recovery retires this epoch before
+                    // constructing controls; its already decoded packet is stale.
+                    return midi_input_.active() ?
+                        ui_.external_parameter(edit.parameter_id, edit.normalized) : UiActions{};
+                });
                 if (!accepted && midi_input_.active()) {
                     midi_fault("MIDI control submission failed. Apply MIDI settings after recovery.");
                 }
@@ -1758,12 +1857,180 @@ private:
         midi_final_pending_ = midi_.inbox->pending();
     }
 
+    static void write_library_availability(std::ostream& output,
+        const RegistrationBrowserActionAvailability& availability) {
+        output << "{\"available\":" << availability.available << ",\"outcome\":";
+        json_string(output, library_outcome_name(availability.outcome));
+        output << ",\"reason\":"; json_string(output, availability.reason);
+        output << '}';
+    }
+
+    [[nodiscard]] std::string library_state_json() const {
+        const auto browser = registration_browser_.view();
+        const auto& library = browser.library;
+        std::ostringstream output;
+        output.imbue(std::locale::classic());
+        output << std::boolalpha << std::setprecision(17)
+               << "{\"open\":" << browser.open << ",\"focus\":";
+        json_string(output, browser_focus_name(browser.focus));
+        output << ",\"first_visible_row\":" << browser.first_visible_row
+               << ",\"name_caret\":" << browser.name_caret << ",\"name_anchor\":" << browser.name_anchor
+               << ",\"text_input_active\":" << browser.text_input_active
+               << ",\"native_text_input_active\":" << (SDL_IsTextInputActive() == SDL_TRUE)
+               << ",\"window_input_active\":" << window_input_active_
+               << ",\"scrollbar_dragging\":" << browser.scrollbar_dragging
+               << ",\"edit_reason\":"; json_string(output, browser.edit_reason);
+        output << ",\"catalog\":{\"generation\":" << library.catalog.generation
+               << ",\"stale\":" << library.catalog_stale << ",\"complete\":" << library.catalog.complete()
+               << ",\"status\":"; json_string(output, library_catalog_name(library.last_scan_status));
+        output << ",\"reason\":"; json_string(output, library.last_scan_reason);
+        output << ",\"row_count\":" << library.catalog.entries.size()
+               << ",\"candidate_count\":" << library.catalog.candidate_count
+               << ",\"directory_items\":" << library.catalog.directory_items
+               << ",\"warning_count\":" << library.catalog.warning_count() << ",\"entries\":[";
+        for (std::size_t index = 0; index < library.catalog.entries.size(); ++index) {
+            if (index != 0) output << ',';
+            const auto& entry = library.catalog.entries[index];
+            output << "{\"key\":"; json_string(output, entry.key);
+            output << ",\"valid\":" << entry.valid() << ",\"status\":" << static_cast<unsigned int>(entry.status)
+                   << ",\"scope\":"; json_string(output, registration_scope_label(entry.scope));
+            output << '}';
+        }
+        output << "]},\"selected_key\":";
+        if (library.selected_key) json_string(output, *library.selected_key); else output << "null";
+        output << ",\"selected_preview\":";
+        if (library.selected_preview) {
+            const auto& preview = *library.selected_preview;
+            output << "{\"key\":"; json_string(output, preview.key);
+            output << ",\"name\":"; json_string(output, preview.name);
+            output << ",\"scope\":"; json_string(output, registration_scope_label(preview.scope));
+            output << ",\"valid\":" << preview.valid() << ",\"status\":" << static_cast<unsigned int>(preview.status)
+                   << ",\"reason\":"; json_string(output, preview.reason);
+            output << ",\"controls\":";
+            if (preview.controls) write_controls_json(output, *preview.controls); else output << "null";
+            output << '}';
+        } else output << "null";
+        output << ",\"name_draft\":"; json_string(output, library.name_draft);
+        output << ",\"save_scope\":"; json_string(output, registration_scope_label(library.save_scope));
+        output << ",\"current\":";
+        if (library.current_reference) {
+            const auto& current = *library.current_reference;
+            output << "{\"key\":"; json_string(output, current.key);
+            output << ",\"name\":"; json_string(output, current.name);
+            output << ",\"scope\":"; json_string(output, registration_scope_label(current.scope));
+            output << ",\"origin\":";
+            json_string(output, current.origin == LibraryReferenceOrigin::Recall ? "recall" : "acknowledged_save");
+            output << ",\"modified\":" << current.modified << ",\"missing\":" << current.missing << '}';
+        } else output << "null";
+        output << ",\"operation\":";
+        if (library.operation) {
+            const auto& operation = *library.operation;
+            output << "{\"id\":" << operation.operation_id << ",\"kind\":";
+            json_string(output, operation.kind == LibraryOperationKind::Recall ? "recall" : "save_new");
+            output << ",\"phase\":"; json_string(output, library_phase_name(operation.phase));
+            output << ",\"target_key\":"; json_string(output, operation.target_key);
+            output << ",\"target_name\":"; json_string(output, operation.target_name);
+            output << ",\"target_scope\":"; json_string(output, registration_scope_label(operation.target_scope));
+            output << ",\"sequence\":" << operation.submitted_sequence << ",\"outcome\":";
+            json_string(output, library_outcome_name(operation.outcome));
+            output << ",\"reason\":"; json_string(output, operation.reason);
+            output << '}';
+        } else output << "null";
+        output << ",\"control_basis\":{\"phase\":";
+        json_string(output, library_basis_name(library.control_basis.phase));
+        output << ",\"desired_revision\":" << library.control_basis.desired_revision
+               << ",\"submitted_sequence\":" << library.control_basis.submitted_sequence
+               << "},\"observation_fresh\":" << library.observation_fresh
+               << ",\"controls_pending\":" << library.controls_pending
+               << ",\"mutations_exhausted\":" << library.mutations_exhausted
+               << ",\"action_outcome\":"; json_string(output, library_outcome_name(library.action_outcome));
+        output << ",\"action_reason\":"; json_string(output, library.action_reason);
+        output << ",\"model_save_availability\":{\"available\":" << library.save_new_availability.available
+               << ",\"outcome\":"; json_string(output, library_outcome_name(library.save_new_availability.outcome));
+        output << ",\"reason\":"; json_string(output, library.save_new_availability.reason);
+        output << "},\"save_availability\":"; write_library_availability(output, browser.save_new_availability);
+        output << ",\"recall_availability\":"; write_library_availability(output, browser.recall_availability);
+        output << ",\"restore\":{\"pending\":" << intended_controls_.has_value() << ",\"origin\":";
+        json_string(output, intended_origin_ == IntendedOrigin::Startup ? "startup" :
+            intended_origin_ == IntendedOrigin::StoppedLoad ? "stopped_load" : "restart");
+        output << ",\"desired_revision\":" << intended_revision_ << ",\"submitted_sequence\":" << intended_sequence_
+               << ",\"superseded\":" << intended_superseded_ << ",\"reason\":";
+        json_string(output, intended_reason_);
+        output << ",\"controls\":";
+        if (intended_controls_) write_controls_json(output, *intended_controls_); else output << "null";
+        output << "},\"desired_controls\":"; write_controls_json(output, ui_.view().controls);
+        output << ",\"actual_controls\":"; write_controls_json(output, snapshot_.controls);
+        output << ",\"legacy_dirty\":" << ui_.view().controls_dirty
+               << ",\"commands_enabled\":" << commands_enabled_
+               << ",\"submission_results\":" << library_submission_results_
+               << ",\"control_intents\":" << library_control_intents_
+               << ",\"control_posts\":" << library_control_posts_
+               << ",\"submission_failures\":" << submission_failures_
+               << ",\"prepare_notifications\":" << library_prepares_
+               << ",\"start_notifications\":" << library_starts_
+               << ",\"stop_notifications\":" << library_stops_
+               << ",\"save_effects\":" << library_save_effects_
+               << ",\"save_authorizations\":" << library_save_authorizations_
+               << ",\"save_completions\":" << library_save_completions_ << '}';
+        return output.str();
+    }
+
+    void record_library_observation() {
+        if (options_.diagnostics.empty()) return;
+        auto state = library_state_json();
+        if (!library_observations_.empty() && library_observations_.back().state == state) return;
+        if (library_observations_.size() >= kLibraryObservationCapacity) {
+            library_observations_truncated_ = true;
+            return;
+        }
+        const auto now = SDL_GetTicks64();
+        library_observations_.push_back({replay_started_ != 0 && now >= replay_started_ ? now - replay_started_ : 0,
+                                        std::move(state)});
+    }
+
+    void write_library_json(std::ostream& output) const {
+        output << "{\"model\":"; json_string(output, kLibraryModelId);
+        output << ",\"root\":"; json_string(output, cli::path_text(library_root_));
+        output << ",\"root_resolved\":" << library_root_resolved_ << ",\"root_reason\":";
+        json_string(output, library_root_reason_);
+        output << ",\"observation_capacity\":" << kLibraryObservationCapacity
+               << ",\"observations_truncated\":" << library_observations_truncated_
+               << ",\"last_storage_microseconds\":" << library_last_storage_microseconds_
+               << ",\"maximum_storage_microseconds\":" << library_maximum_storage_microseconds_
+               << ",\"final\":" << library_state_json() << ",\"before_shutdown\":";
+        if (library_before_shutdown_.empty()) output << "null"; else output << library_before_shutdown_;
+        output << ",\"observations\":[";
+        for (std::size_t index = 0; index < library_observations_.size(); ++index) {
+            if (index != 0) output << ',';
+            output << "{\"elapsed_ms\":" << library_observations_[index].elapsed_ms
+                   << ",\"state\":" << library_observations_[index].state << '}';
+        }
+        output << "]}";
+    }
+
     void choose_state_path() {
         if (!options_.state.empty()) return;
         char* preference = SDL_GetPrefPath("B3Workshop", "HammondStandalone");
         if (preference == nullptr) { fail(std::string("Cannot choose state directory: ") + SDL_GetError()); return; }
         const std::unique_ptr<char, decltype(&SDL_free)> owned(preference, &SDL_free);
         options_.state = cli::argument_path(preference) / "controls.b3controls";
+    }
+
+    void choose_library_path() {
+        auto requested = options_.library;
+        if (requested.empty()) {
+            char* preference = SDL_GetPrefPath("B3Workshop", "HammondStandalone");
+            if (preference == nullptr) {
+                library_root_reason_ = std::string("Cannot choose library directory: ") + SDL_GetError();
+                library_root_reason_.resize(std::min(library_root_reason_.size(), kRegistrationLibraryMaxDiagnosticBytes));
+                return;
+            }
+            const std::unique_ptr<char, decltype(&SDL_free)> owned(preference, &SDL_free);
+            requested = cli::argument_path(preference) / "registrations";
+        }
+        library_root_resolved_ = resolve_registration_library_root(requested, library_root_, library_root_reason_);
+        library_root_reason_.resize(std::min(library_root_reason_.size(), kRegistrationLibraryMaxDiagnosticBytes));
+        // No scan and no directory creation: only opening or Refresh discovers entries.
     }
 
     [[nodiscard]] bool output_paths_distinct() {
@@ -1828,6 +2095,16 @@ private:
             fail("Startup state was not loaded: " + error); return;
         }
         intended_controls_ = candidate;
+        intended_origin_ = IntendedOrigin::Startup;
+        intended_reason_ = "Startup controls are staged; a fresh post-Start acknowledgment is required";
+        const auto observation = fresh_library_observation();
+        increment_counter(library_control_intents_);
+        const auto token = library_.note_control_intent(candidate, observation);
+        if (!token) library_.observe(observation, SDL_GetTicks64());
+        intended_revision_ = token ? token->desired_revision : 0;
+        intended_sequence_ = 0;
+        adopt_library_observation(observation);
+        sync_registration_browser();
         initial_from_file_ = true;
     }
 
@@ -1843,71 +2120,213 @@ private:
     [[nodiscard]] bool open_audio(const AudioDeviceConfig& candidate) {
         commands_enabled_ = false;
         config_ = candidate; // Retain exact requested choices even when open fails.
+        if (!intended_controls_) {
+            intended_controls_ = retained_controls_;
+            intended_origin_ = IntendedOrigin::Restart;
+            intended_revision_ = 0;
+            intended_sequence_ = 0;
+        }
+        const auto restore_controls = *intended_controls_; // Immutable across both real posts.
+        intended_superseded_ = false;
+        intended_reason_ = "Restored controls require a fresh post-Start acknowledgment";
         if (!initialize_audio()) return false;
         std::string error;
         if (!audio_.open(session_, profile_, config_, error)) { fail("No Audio: " + error); return false; }
+        library_.audio_lifecycle_changed(LibraryAudioTransition::Prepare);
+        increment_counter(library_prepares_);
+        intended_revision_ = 0;
+        intended_sequence_ = 0;
         commands_enabled_ = true; // Paused preparation admits the explicit restore.
-        UiActions restore;
-        if (intended_controls_) restore = ui_.load_controls(*intended_controls_);
-        else {
-            restore.items[0] = SessionCommand{retained_controls_};
-            restore.count = 1;
-        }
-        if (!dispatch(restore) || !audio_.start(error)) {
-            commands_enabled_ = false;
-            audio_.close();
+        const auto prepared = fresh_library_observation();
+        library_.observe(prepared, SDL_GetTicks64());
+        adopt_library_observation(prepared);
+        sync_registration_browser();
+        const auto failures_before_restore = submission_failures_;
+        const auto restore = [&] {
+            return intended_origin_ == IntendedOrigin::Restart ?
+                ui_.recall_controls(restore_controls) : ui_.load_controls(restore_controls);
+        };
+        if (!dispatch(restore, std::nullopt, true) || !audio_.start(error)) {
+            close_audio();
             observe();
+            intended_reason_ = "Audio did not start; restored controls remain unconfirmed";
+            sync_registration_browser();
             fail(error.empty() ? "No Audio: controls could not be queued before start" : "No Audio: " + error);
             return false;
         }
-        intended_sequence_ = last_control_sequence_;
+        // A queued pre-Start restore is never proof. Report Start before any
+        // new read/token, then consume the model's stopped-to-running backstop.
+        library_.audio_lifecycle_changed(LibraryAudioTransition::Start);
+        increment_counter(library_starts_);
         ++device_starts_;
         last_callback_count_ = audio_.diagnostics().callback_count;
         last_callback_time_ = SDL_GetTicks64();
+        const auto started = fresh_library_observation();
+        library_.observe(started, SDL_GetTicks64());
+        adopt_library_observation(started);
+        sync_registration_browser();
+        const bool unchanged_guards = prepared.snapshot && started.snapshot &&
+            prepared.snapshot->recovery_count == started.snapshot->recovery_count &&
+            prepared.snapshot->rejected_commands == started.snapshot->rejected_commands &&
+            prepared.snapshot->discarded_commands == started.snapshot->discarded_commands &&
+            prepared.snapshot->queue_overflows == started.snapshot->queue_overflows &&
+            prepared.snapshot->fault_flags == started.snapshot->fault_flags &&
+            prepared.snapshot->last_core_status == started.snapshot->last_core_status &&
+            started.snapshot->last_core_status == Status::Ok &&
+            failures_before_restore == submission_failures_;
+        if (library_.view().observation_fresh && started.snapshot && started.snapshot->prepared &&
+            started.snapshot->running && unchanged_guards) {
+            // Exactly one ordinary new intention, preserving the legacy saved
+            // reference. No input/MIDI drain or retry can reassert this restore.
+            const bool submitted = dispatch([&] { return ui_.recall_controls(restore_controls); }, std::nullopt, true);
+            if (!submitted || intended_revision_ == 0 || intended_sequence_ == 0) {
+                intended_reason_ = "The post-Start restore was not confirmed; make an explicit control edit or Recall";
+            }
+        } else {
+            intended_reason_ = "A fresh running snapshot with unchanged restore guards was unavailable; make an explicit control edit or Recall";
+        }
+        flush_deferred_midi_recovery();
+        sync_registration_browser();
         if (error_count_ == 0) {
-            message(initial_from_file_ ? "Loaded saved controls. Audio is running." :
-                "Proposed audition registration: Upper B 888000000 / Lower B 008000000 / Pedals 80.");
+            if (intended_sequence_ == 0) message_restore_pending("Audio is running. " + intended_reason_);
+            else if (intended_origin_ == IntendedOrigin::StoppedLoad) message_restore_pending("Audio is running; loaded controls await acknowledgment.");
+            else if (intended_origin_ == IntendedOrigin::Restart) message_restore_pending("Audio is running; retained controls await acknowledgment.");
+            else if (initial_from_file_) message_restore_pending("Audio is running; saved startup controls await acknowledgment.");
+            else message("Proposed audition registration: Upper B 888000000 / Lower B 008000000 / Pedals 80.");
         }
         return true;
     }
 
-    void observe() {
+    void close_audio() {
+        commands_enabled_ = false;
+        if (!audio_.is_open()) return; // Destructor/repeated cleanup is not another boundary.
+        audio_.close(); // Joins callbacks and performs the real Session Stop once.
+        library_.audio_lifecycle_changed(LibraryAudioTransition::Stop);
+        increment_counter(library_stops_);
+        sync_registration_browser();
+    }
+
+    // This reader has no UI/MIDI/receipt/storage side effects. In particular,
+    // the final storage authorizer cannot dispatch a recovery or pump SDL.
+    [[nodiscard]] LibraryObservation fresh_library_observation() const {
         SessionSnapshot candidate;
-        snapshot_read_succeeded_ = session_.read_snapshot(candidate);
-        if (!snapshot_read_succeeded_) return;
+        if (session_.read_snapshot(candidate)) return {candidate, commands_enabled_};
+        return {std::nullopt, commands_enabled_};
+    }
+
+    void adopt_library_observation(const LibraryObservation& observation) {
+        snapshot_read_succeeded_ = observation.snapshot.has_value();
+        if (!observation.snapshot || !library_.view().observation_fresh) return;
+        const auto& candidate = *observation.snapshot;
         const bool recovered = snapshot_available_ && candidate.recovery_count > snapshot_.recovery_count;
         snapshot_ = candidate;
         snapshot_available_ = true;
         retained_controls_ = candidate.controls;
         ui_.observe(candidate);
         if (recovered && (midi_input_.active() || pending_midi_open_ || midi_retirement_waiting_)) {
-            increment_counter(midi_session_recoveries_);
-            retire_midi("MIDI disconnected after global Session recovery. Apply MIDI settings to reconnect.");
+            deferred_midi_recovery_ = true;
         }
         observe_midi_retirement(candidate);
         if (std::isfinite(candidate.peak)) maximum_observed_peak_ = std::max(maximum_observed_peak_, candidate.peak);
-        if (intended_controls_ && intended_sequence_ != 0 && candidate.resolved_sequence >= intended_sequence_ &&
-            candidate.last_applied_sequence >= intended_sequence_ && candidate.controls == *intended_controls_) {
+        const auto proof = library_.view().control_basis;
+        if (intended_controls_ && intended_revision_ != 0 && intended_sequence_ != 0 &&
+            proof.phase == LibraryControlBasisPhase::Proved && proof.desired_revision == intended_revision_ &&
+            proof.submitted_sequence == intended_sequence_) {
             intended_controls_.reset();
+            intended_reason_ = "The exact post-Start control revision and sequence were proved";
+            // A queued restore may be announced only as pending. Replace that
+            // message when its exact identity is proved so the status does not
+            // keep claiming an acknowledgment is outstanding afterward.
+            if (restore_status_pending_) {
+                if (intended_origin_ == IntendedOrigin::Startup && initial_from_file_)
+                    message("Loaded saved controls. Audio is running.");
+                else if (intended_origin_ == IntendedOrigin::StoppedLoad)
+                    message("Loaded controls acknowledged. Audio is running.");
+                else if (intended_origin_ == IntendedOrigin::Restart)
+                    message("Retained controls acknowledged. Audio is running.");
+                else
+                    message("Startup controls acknowledged. Audio is running.");
+            }
         }
         constexpr std::size_t middle_c_index = 60 - kMinManualMidiNote;
         if (smoke_on_sent_ && candidate.held_keys[0][middle_c_index]) smoke_held_observed_ = true;
         if (smoke_off_sent_ && smoke_held_observed_ && !candidate.held_keys[0][middle_c_index]) smoke_release_observed_ = true;
     }
 
-    [[nodiscard]] bool dispatch(const UiActions& actions) {
+    void flush_deferred_midi_recovery() {
+        if (!deferred_midi_recovery_) return;
+        deferred_midi_recovery_ = false;
+        increment_counter(midi_session_recoveries_);
+        retire_midi("MIDI disconnected after global Session recovery. Apply MIDI settings to reconnect.");
+    }
+
+    void observe() {
+        const auto observation = fresh_library_observation();
+        // A failed read still advances the real monotonic receipt deadline.
+        library_.observe(observation, SDL_GetTicks64());
+        adopt_library_observation(observation);
+        flush_deferred_midi_recovery();
+        sync_registration_browser();
+    }
+
+    void report_library_submission(const SubmitResult& result,
+        const std::optional<LibraryControlIntent>& token = std::nullopt) {
+        increment_counter(library_submission_results_);
+        if (!result.ok()) increment_counter(submission_failures_);
+        (void)library_.submitted(result, token);
+    }
+
+    template <typename MakeActions>
+    [[nodiscard]] bool dispatch(MakeActions make_actions,
+        std::optional<LibraryControlIntent> named_control = std::nullopt, bool restoring = false) {
+        // Reconcile recovery before constructing any edit, including a possible
+        // equal-value no-op. The same observation supplies its pre-post basis;
+        // adopting an older pre-post copy after submitted would erase the new
+        // pending sequence. Named Recall already admitted its exact observation
+        // before constructing the request and carries that one issued token.
+        const auto before_actions = named_control ? LibraryObservation{} : fresh_library_observation();
+        if (!named_control) {
+            library_.observe(before_actions, SDL_GetTicks64());
+            adopt_library_observation(before_actions);
+            flush_deferred_midi_recovery();
+        }
+        const UiActions actions = make_actions();
         for (const auto& action : actions.span()) {
             if (const auto* command = std::get_if<SessionCommand>(&action)) {
                 if (std::holds_alternative<Panic>(*command)) {
                     retire_midi("MIDI disconnected by global Panic. Apply MIDI settings to reconnect.");
                 }
+                std::optional<LibraryControlIntent> control_intent;
+                if (const auto* controls = std::get_if<ControlSnapshot>(command)) {
+                    if (!restoring && audio_.is_running() && intended_controls_) {
+                        intended_controls_.reset();
+                        intended_superseded_ = true;
+                        intended_reason_ = "A newer running control intention superseded the restore";
+                        if (restore_status_pending_) message("New controls superseded the pending restore.");
+                    }
+                    if (named_control) {
+                        control_intent = std::exchange(named_control, std::nullopt);
+                    } else {
+                        increment_counter(library_control_intents_);
+                        control_intent = library_.note_control_intent(*controls, before_actions);
+                        if (!control_intent) library_.observe(before_actions, SDL_GetTicks64());
+                    }
+                    increment_counter(library_control_posts_);
+                }
                 // A stopped Session intentionally admits commands. Reject at the
                 // device gate instead of accumulating work without a consumer.
                 const SubmitResult result = commands_enabled_ ? session_.post(*command) :
                     SubmitResult{SessionStatus::NotRunning, 0};
+                report_library_submission(result, control_intent);
                 const auto recovery = ui_.submitted(*command, result);
+                if (restoring && audio_.is_running() && std::holds_alternative<ControlSnapshot>(*command)) {
+                    intended_revision_ = control_intent ? control_intent->desired_revision : 0;
+                    intended_sequence_ = result.ok() ? result.sequence : 0;
+                }
                 if (result.ok()) {
                     record_accepted(*command, result);
+                    flush_deferred_midi_recovery();
+                    sync_registration_browser();
                     continue;
                 }
                 pending_save_.reset();
@@ -1922,6 +2341,7 @@ private:
                     if (release == nullptr) continue;
                     const auto recovered = commands_enabled_ ? session_.post(*release) :
                         SubmitResult{SessionStatus::NotRunning, 0};
+                    report_library_submission(recovered);
                     const auto ignored = ui_.submitted(*release, recovered);
                     (void)ignored;
                     if (!recovered.ok()) break;
@@ -1930,6 +2350,8 @@ private:
                 if (midi_input_.active() || pending_midi_open_) {
                     retire_midi("MIDI disconnected after Session submission failure. Apply MIDI settings after recovery.");
                 }
+                flush_deferred_midi_recovery();
+                sync_registration_browser();
                 return false;
             }
             handle_request(std::get<UiAppRequest>(action));
@@ -1989,11 +2411,198 @@ private:
         if (!load_control_file(options_.state, candidate, error)) { fail("Cannot load controls: " + error); return; }
         if (!commands_enabled_) {
             intended_controls_ = candidate;
+            intended_origin_ = IntendedOrigin::StoppedLoad;
+            intended_superseded_ = false;
             intended_sequence_ = 0;
+            intended_reason_ = "Loaded controls are staged; start audio to apply and prove them";
+            const auto observation = fresh_library_observation();
+            increment_counter(library_control_intents_);
+            const auto token = library_.note_control_intent(candidate, observation);
+            if (!token) library_.observe(observation, SDL_GetTicks64());
+            intended_revision_ = token ? token->desired_revision : 0;
+            adopt_library_observation(observation);
+            flush_deferred_midi_recovery();
+            sync_registration_browser();
             message("State read. Open AUDIO settings to apply these controls.");
             return;
         }
-        if (dispatch(ui_.load_controls(candidate))) message("Loaded saved controls.");
+        if (dispatch([&] { return ui_.load_controls(candidate); })) message("Loaded saved controls.");
+    }
+
+    void update_browser_text_input() {
+        const bool active = registration_browser_.text_input_active() && window_input_active_;
+        if (active != (SDL_IsTextInputActive() == SDL_TRUE)) {
+            if (active) SDL_StartTextInput(); else SDL_StopTextInput();
+        }
+        browser_text_input_active_ = SDL_IsTextInputActive() == SDL_TRUE;
+        if (registration_browser_.is_open()) ui_.set_text_entry_active(active);
+        if (active) {
+            const auto& box = registration_browser_.layout().name;
+            SDL_Rect rectangle{static_cast<int>(box.x), static_cast<int>(box.y),
+                static_cast<int>(box.width), static_cast<int>(box.height)};
+            SDL_SetTextInputRect(&rectangle);
+        }
+    }
+
+    void sync_registration_browser() {
+        registration_browser_.observe(library_.view());
+        registration_browser_.set_context({commands_enabled_ && audio_.is_running() &&
+            snapshot_available_ && snapshot_.prepared && snapshot_.running,
+            intended_controls_.has_value(), intended_reason_,
+            library_root_resolved_ ? cli::path_text(library_root_) :
+                library_root_reason_.empty() ? "Unavailable" : "Unavailable: " + library_root_reason_});
+        if (capture_owner_ == CaptureOwner::Browser &&
+            !registration_browser_.view().scrollbar_dragging) release_capture();
+        if (registration_browser_.is_open())
+            modal_focus_ = static_cast<std::size_t>(registration_browser_.view().focus);
+        update_browser_text_input();
+        record_library_observation();
+    }
+
+    void refresh_library() {
+        const auto request = library_.request_refresh();
+        if (request) {
+            LibraryCatalog catalog;
+            if (library_root_resolved_) {
+                catalog = scan_registration_library(library_root_, request->generation);
+            } else {
+                catalog.generation = request->generation;
+                catalog.status = LibraryCatalogStatus::InvalidRoot;
+                catalog.reason = library_root_reason_.empty() ? "The library root is unavailable" : library_root_reason_;
+            }
+            (void)library_.replace_catalog(catalog);
+        }
+        sync_registration_browser();
+    }
+
+    void open_registration_browser() {
+        if (registration_browser_.is_open()) return;
+        if (overlay_ != ViewOverlay::None) close_overlay();
+        const auto return_focus = ui_.view().focus;
+        if (ui_.close_parameter_gesture() && capture_owner_ == CaptureOwner::Instrument) release_capture();
+        ui_.set_browser_input_active(true);
+        registration_browser_.open(return_focus);
+        overlay_ = ViewOverlay::Registration;
+        // Original keyboard/Space/pointer/MIDI owners continue. There is no
+        // synthetic Up, release, Panic or retirement on browser entry.
+        observe();
+        refresh_library();
+    }
+
+    void close_registration_browser() {
+        const auto focus = registration_browser_.close();
+        if (capture_owner_ == CaptureOwner::Browser) release_capture();
+        ui_.set_browser_input_active(false);
+        ui_.set_text_entry_active(false);
+        overlay_ = ViewOverlay::None;
+        if (!ui_.restore_focus(focus)) (void)ui_.restore_focus({UiControlKind::Help});
+        sync_registration_browser();
+        // Closing hides an accepted receipt; it never cancels or retries it.
+    }
+
+    void recall_library_selection() {
+        const auto selected = library_.view().selected_key;
+        LibraryEntry entry;
+        if (selected && library_root_resolved_) entry = read_registration_entry(library_root_, *selected);
+        const auto observation = fresh_library_observation();
+        const auto now = SDL_GetTicks64();
+        library_.observe(observation, now);
+        adopt_library_observation(observation);
+        // Reconcile the same fresh recovery/resolution before copying desired
+        // expression. UiModel retains a live pending CC11, but a discarded
+        // pre-recovery intention must not be resurrected by an explicit Recall.
+        const auto latest_desired = ui_.view().controls;
+        const auto result = library_.request_recall(entry, latest_desired, observation, now);
+        if (result.recall) {
+            increment_counter(library_control_intents_);
+            const auto token = result.recall->control_intent;
+            const bool posted = dispatch([&] { return ui_.recall_controls(token.expected_controls); }, token);
+            (void)posted; // The issued token and its actual result are consumed once.
+        } else message(result.reason);
+        flush_deferred_midi_recovery();
+        sync_registration_browser();
+    }
+
+    void request_named_save() {
+        observe(); // May prove the exact outstanding restore before the app gate.
+        if (intended_controls_) {
+            message(intended_reason_);
+            sync_registration_browser();
+            return;
+        }
+        const auto observation = fresh_library_observation();
+        const auto result = library_.request_save_new(observation, SDL_GetTicks64());
+        adopt_library_observation(observation);
+        message(result.reason);
+        sync_registration_browser();
+        complete_named_save();
+        flush_deferred_midi_recovery();
+    }
+
+    void complete_named_save() {
+        const auto operation = library_.view().operation;
+        if (!operation || operation->kind != LibraryOperationKind::SaveNew ||
+            (operation->phase != LibraryOperationPhase::AwaitingAcknowledgment &&
+             operation->phase != LibraryOperationPhase::ReadyToSave)) return;
+        const auto observation = fresh_library_observation();
+        const auto effect = library_.take_save_intent(observation, SDL_GetTicks64());
+        adopt_library_observation(observation);
+        sync_registration_browser();
+        if (!effect) {
+            flush_deferred_midi_recovery();
+            return;
+        }
+        increment_counter(library_save_effects_);
+        const std::array<std::filesystem::path, 5> protected_paths{
+            options_.state, options_.diagnostics, options_.screenshot, options_.input_script, options_.midi_script};
+        std::optional<LibraryObservation> final_observation;
+        const auto started = std::chrono::steady_clock::now();
+        const auto result = save_registration_entry_new(library_root_, effect->name, effect->scope,
+            effect->acknowledged_controls, protected_paths, [this, &effect, &final_observation] {
+                final_observation = fresh_library_observation();
+                auto authorization = library_.authorize_save(effect->operation_id, *final_observation, SDL_GetTicks64());
+                if (authorization.permitted) increment_counter(library_save_authorizations_);
+                return authorization;
+            });
+        // Nothing pumps events, drains MIDI, posts, or calls general observe
+        // between the true authorization and this synchronous disk completion.
+        (void)library_.complete_save(effect->operation_id, result);
+        increment_counter(library_save_completions_);
+        const auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - started).count();
+        library_last_storage_microseconds_ = microseconds > 0 ? static_cast<std::uint64_t>(microseconds) : 0;
+        library_maximum_storage_microseconds_ = std::max(library_maximum_storage_microseconds_, library_last_storage_microseconds_);
+        if (final_observation) adopt_library_observation(*final_observation);
+        const auto completed = library_.view().operation;
+        if (completed) message(completed->reason);
+        sync_registration_browser();
+        flush_deferred_midi_recovery();
+        sync_registration_browser();
+    }
+
+    void apply_browser_intent(const std::optional<RegistrationBrowserIntent>& intent) {
+        if (intent) {
+            switch (intent->kind) {
+            case RegistrationBrowserIntentKind::SelectKey: (void)library_.select(intent->key); break;
+            case RegistrationBrowserIntentKind::SelectRelative: (void)library_.select_relative(intent->relative_rows); break;
+            case RegistrationBrowserIntentKind::SetName: (void)library_.set_name(intent->name); break;
+            case RegistrationBrowserIntentKind::SetSaveScope: (void)library_.set_save_scope(intent->scope); break;
+            case RegistrationBrowserIntentKind::Refresh: refresh_library(); break;
+            case RegistrationBrowserIntentKind::Recall: recall_library_selection(); break;
+            case RegistrationBrowserIntentKind::SaveNew: request_named_save(); break;
+            case RegistrationBrowserIntentKind::Close: close_registration_browser(); break;
+            case RegistrationBrowserIntentKind::ToggleFlat:
+                if (ui_.close_parameter_gesture() && capture_owner_ == CaptureOwner::Instrument) release_capture();
+                (void)registration_browser_.close_scrollbar_drag();
+                if (capture_owner_ == CaptureOwner::Browser) release_capture();
+                (void)ui_.set_presentation(ui_.view().presentation == UiPresentation::Dimensional ?
+                    UiPresentation::Flat : UiPresentation::Dimensional);
+                break;
+            }
+        }
+        // Complete library effects and return the copied state before the next
+        // raw input, including caret-only/focus-only browser transitions.
+        sync_registration_browser();
     }
 
     void release_capture() noexcept {
@@ -2003,22 +2612,28 @@ private:
             (void)ignored;
             captured_ = false;
         }
+        capture_owner_ = CaptureOwner::None;
     }
 
     void lose_input(UiReleaseReason reason) {
-        const bool released = dispatch(ui_.release_ui(reason));
-        const bool pointer_released = dispatch(ui_.pointer({UiPointerKind::CaptureLost, {}}));
+        const bool released = dispatch([&] { return ui_.release_ui(reason); });
+        const bool pointer_released = dispatch([&] { return ui_.pointer({UiPointerKind::CaptureLost, {}}); });
         (void)released;
         (void)pointer_released;
+        (void)registration_browser_.pointer({UiPointerKind::CaptureLost, {}});
         release_capture();
+        sync_registration_browser();
     }
 
     void check_capture() {
         if (captured_ && (SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_MOUSE_CAPTURE) == 0) {
             increment_counter(pointer_capture_.losses);
             captured_ = false;
-            const bool released = dispatch(ui_.pointer({UiPointerKind::CaptureLost, {}}));
+            capture_owner_ = CaptureOwner::None;
+            const bool released = dispatch([&] { return ui_.pointer({UiPointerKind::CaptureLost, {}}); });
             (void)released;
+            (void)registration_browser_.pointer({UiPointerKind::CaptureLost, {}});
+            sync_registration_browser();
         }
     }
 
@@ -2030,13 +2645,17 @@ private:
             SDL_SetWindowSize(window_.get(), width, height);
             SDL_GetWindowSize(window_.get(), &window_width_, &window_height_);
         }
+        if (ui_.close_parameter_gesture() && capture_owner_ == CaptureOwner::Instrument) release_capture();
+        if (registration_browser_.close_scrollbar_drag() && capture_owner_ == CaptureOwner::Browser) release_capture();
         if (!ui_.resize(static_cast<float>(window_width_), static_cast<float>(window_height_)) ||
+            !registration_browser_.resize(static_cast<float>(window_width_), static_cast<float>(window_height_)) ||
             SDL_GetRendererOutputSize(renderer_.get(), &drawable_width_, &drawable_height_) != 0 ||
             drawable_width_ <= 0 || drawable_height_ <= 0 ||
             SDL_RenderSetScale(renderer_.get(), static_cast<float>(drawable_width_) / static_cast<float>(window_width_),
                 static_cast<float>(drawable_height_) / static_cast<float>(window_height_)) != 0) {
             fail(std::string("Cannot resize instrument layout: ") + SDL_GetError()); return false;
         }
+        sync_registration_browser();
         return true;
     }
 
@@ -2104,6 +2723,8 @@ private:
     }
 
     void open_overlay(ViewOverlay overlay) {
+        if (overlay == ViewOverlay::Registration) { open_registration_browser(); return; }
+        if (registration_browser_.is_open()) close_registration_browser();
         lose_input(UiReleaseReason::FocusLost);
         overlay_ = overlay;
         ui_.set_text_entry_active(true);
@@ -2165,6 +2786,7 @@ private:
     }
 
     void close_overlay() {
+        if (overlay_ == ViewOverlay::Registration) { close_registration_browser(); return; }
         if (overlay_ == ViewOverlay::Midi) midi_discovery_requested_ = false;
         overlay_ = ViewOverlay::None;
         ui_.set_text_entry_active(false);
@@ -2271,12 +2893,11 @@ private:
         pending_save_.reset();
         lose_input(UiReleaseReason::FocusLost);
         retire_midi("MIDI disconnected for audio restart. Apply MIDI settings to reconnect.");
-        audio_.close(); // Joins callbacks, then stops Session, before any prepare.
-        commands_enabled_ = false;
+        close_audio(); // Joins callbacks, then reports Stop, before any Prepare.
         observe(); // Includes every control actually applied before the join.
         selected_config_.device_name = selected_device_ == 0 ? std::string{} : audio_choices_[selected_device_];
         if (open_audio(selected_config_)) {
-            message("Audio restarted. Acknowledged controls retained; notes released and source phase reset.");
+            message_restore_pending("Audio restarted. " + intended_reason_ + ". Notes released and source phase reset.");
             close_overlay();
         }
     }
@@ -2316,15 +2937,55 @@ private:
             (modifiers & KMOD_SHIFT) != 0, (modifiers & KMOD_CTRL) != 0,
             (modifiers & KMOD_ALT) != 0, (modifiers & KMOD_GUI) != 0};
         const auto previous_overlay = overlay_;
-        const bool accepted = dispatch(ui_.key(input)); // Up precedes every modal/modifier/focus gate.
+        const auto physical = static_cast<std::size_t>(event.keysym.scancode);
+        const bool fresh = input.down && !input.repeat && physical < shortcut_keys_down_.size() &&
+            !shortcut_keys_down_[physical];
+        if (fresh && previous_overlay == ViewOverlay::None && !input.control && !input.alt && !input.meta &&
+            (input.key == UiKey::F4 || input.key == UiKey::F5 || input.key == UiKey::F6 || input.key == UiKey::F7) &&
+            ui_.close_parameter_gesture() && capture_owner_ == CaptureOwner::Instrument) release_capture();
+        const bool accepted = dispatch([&] { return ui_.key(input); }); // Up precedes every modal/modifier/focus gate.
         (void)accepted;
+        // Both physical namespaces see actual releases even after Close. A
+        // pre-held shortcut or semantic/modifier change is never a fresh Down.
+        if (physical < shortcut_keys_down_.size()) shortcut_keys_down_[physical] = input.down;
+        const RegistrationBrowserKeyInput browser_input{
+            browser_key(event.keysym.scancode, input.control || input.meta),
+            static_cast<std::uint16_t>(physical < kRegistrationBrowserPhysicalKeyCount ? physical :
+                                       kRegistrationBrowserPhysicalKeyCount),
+            input.down, input.repeat, input.shift, input.control, input.alt, input.meta};
+        std::unique_ptr<char, decltype(&SDL_free)> clipboard(nullptr, &SDL_free);
+        std::string_view paste;
+        if (fresh && previous_overlay == ViewOverlay::Registration && !input.alt &&
+            browser_input.key == RegistrationBrowserKey::Paste && registration_browser_.text_input_active()) {
+            clipboard.reset(SDL_GetClipboardText());
+            if (clipboard) {
+                // A 49-byte prefix is already an invalid whole edit. Do not
+                // scan or copy an unbounded clipboard, and never trim to fit.
+                std::size_t size = 0;
+                while (size <= kRegistrationLibraryMaxNameBytes && clipboard.get()[size] != '\0') ++size;
+                paste = std::string_view{clipboard.get(), size};
+            }
+        }
+        apply_browser_intent(registration_browser_.key(browser_input, paste));
         if (!input.down) return;
+        if (previous_overlay == ViewOverlay::Registration) {
+            if (replay_requested()) record_replay_observation(SDL_GetTicks64() - replay_started_);
+            return;
+        }
+        if (fresh && !input.alt && (input.control || input.meta) && event.keysym.scancode == SDL_SCANCODE_R &&
+            (previous_overlay == ViewOverlay::None || previous_overlay == ViewOverlay::Help)) {
+            open_registration_browser();
+            if (replay_requested()) record_replay_observation(SDL_GetTicks64() - replay_started_);
+            return; // Opening event was recorded while closed and is consumed once.
+        }
         if (previous_overlay != ViewOverlay::None) {
+            // Legacy dialogs accept each non-repeat navigation event. Their
+            // modifier policy lives in modal_key; the browser gate is above.
             modal_key(input);
             if (replay_requested()) record_replay_observation(SDL_GetTicks64() - replay_started_);
             return;
         }
-        if (input.repeat || input.alt) return;
+        if (!fresh || input.alt) return;
         if (input.control || input.meta) {
             if (event.keysym.scancode == SDL_SCANCODE_S) request_save();
             else if (event.keysym.scancode == SDL_SCANCODE_O) load_state();
@@ -2354,17 +3015,53 @@ private:
         if (event.type == SDL_KEYDOWN && event.key.windowID == SDL_GetWindowID(window_.get())) {
             handle_key(event.key); return;
         }
+        if (event.type == SDL_TEXTINPUT && event.text.windowID == SDL_GetWindowID(window_.get())) {
+            if (!browser_text_input_active_) return;
+            const auto* end = std::find(event.text.text, event.text.text + sizeof(event.text.text), '\0');
+            apply_browser_intent(registration_browser_.text_input(
+                std::string_view{event.text.text, static_cast<std::size_t>(end - event.text.text)}));
+            return;
+        }
         if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT) {
-            const bool released = dispatch(ui_.pointer({UiPointerKind::Up,
-                {static_cast<float>(event.button.x), static_cast<float>(event.button.y)}}));
+            const UiPointerInput input{UiPointerKind::Up,
+                {static_cast<float>(event.button.x), static_cast<float>(event.button.y)}};
+            const bool released = dispatch([&] { return ui_.pointer(input); }); // Original owner first, even over/after Close.
             (void)released;
+            apply_browser_intent(registration_browser_.pointer(input));
             release_capture();
             return;
         }
         if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT &&
             event.button.windowID == SDL_GetWindowID(window_.get())) {
             const UiPoint point{static_cast<float>(event.button.x), static_cast<float>(event.button.y)};
-            if (overlay_ != ViewOverlay::None) {
+            const UiPointerInput input{UiPointerKind::Down, point};
+            const auto previous_overlay = overlay_;
+            if (previous_overlay == ViewOverlay::Registration) {
+                const bool accepted = dispatch([&] { return ui_.pointer(input); }); // Records suppression; emits no note.
+                (void)accepted;
+                std::optional<std::size_t> name_byte;
+                if (drawing_ && registration_browser_.layout().name.contains(point)) {
+                    name_byte = browser_name_byte_at(*drawing_, registration_browser_.layout(),
+                        registration_browser_.view(), point.x);
+                }
+                apply_browser_intent(registration_browser_.pointer(input,
+                    (SDL_GetModState() & KMOD_SHIFT) != 0, name_byte));
+                if (registration_browser_.view().scrollbar_dragging && !captured_) {
+                    increment_counter(pointer_capture_.attempts);
+                    captured_ = SDL_CaptureMouse(SDL_TRUE) == 0;
+                    if (captured_) {
+                        increment_counter(pointer_capture_.successes);
+                        capture_owner_ = CaptureOwner::Browser;
+                    } else {
+                        const bool released = dispatch([&] { return ui_.pointer({UiPointerKind::CaptureLost, point}); });
+                        (void)released;
+                        apply_browser_intent(registration_browser_.pointer({UiPointerKind::CaptureLost, point}));
+                    }
+                }
+            } else if (previous_overlay != ViewOverlay::None) {
+                // The pre-existing Audio/MIDI/Help policy remains unchanged;
+                // the browser still records this real primary press while closed.
+                apply_browser_intent(registration_browser_.pointer(input));
                 const auto rectangles = modal_rectangles();
                 const std::size_t first = overlay_ == ViewOverlay::Help ? 5U : 0U;
                 for (std::size_t index = first; index < modal_control_count(); ++index) {
@@ -2376,16 +3073,26 @@ private:
                     }
                 }
             } else {
-                increment_counter(pointer_capture_.attempts);
-                const bool capture_succeeded = SDL_CaptureMouse(SDL_TRUE) == 0;
-                if (capture_succeeded) increment_counter(pointer_capture_.successes);
-                captured_ = capture_succeeded;
-                const bool accepted = dispatch(ui_.pointer({UiPointerKind::Down, point}));
+                // A browser press remains physically held through Close. An
+                // ignored duplicate Down must not request native capture: its
+                // refusal would invent a loss and clear that suppression.
+                const bool fresh_pointer_down = !ui_.pointer_press_active();
+                bool capture_succeeded = false;
+                if (fresh_pointer_down) {
+                    increment_counter(pointer_capture_.attempts);
+                    capture_succeeded = SDL_CaptureMouse(SDL_TRUE) == 0;
+                    if (capture_succeeded) increment_counter(pointer_capture_.successes);
+                    captured_ = capture_succeeded;
+                    capture_owner_ = captured_ ? CaptureOwner::Instrument : CaptureOwner::None;
+                }
+                const bool accepted = dispatch([&] { return ui_.pointer(input); });
                 (void)accepted;
-                if (!capture_succeeded) {
-                    const bool released = dispatch(ui_.pointer({UiPointerKind::CaptureLost, point}));
+                apply_browser_intent(registration_browser_.pointer(input));
+                if (fresh_pointer_down && !capture_succeeded) {
+                    const bool released = dispatch([&] { return ui_.pointer({UiPointerKind::CaptureLost, point}); });
                     (void)released;
-                } else if (!ui_.view().pointer_captured) release_capture();
+                    apply_browser_intent(registration_browser_.pointer({UiPointerKind::CaptureLost, point}));
+                } else if (fresh_pointer_down && !ui_.view().pointer_captured) release_capture();
             }
             // A header click can open the modal before another event in this
             // drain moves focus. Preserve that opening just like a key-down.
@@ -2395,11 +3102,30 @@ private:
             }
             return;
         }
-        if (event.type == SDL_MOUSEMOTION && overlay_ == ViewOverlay::None &&
+        if (event.type == SDL_MOUSEMOTION &&
             event.motion.windowID == SDL_GetWindowID(window_.get())) {
-            const bool accepted = dispatch(ui_.pointer({UiPointerKind::Move,
-                {static_cast<float>(event.motion.x), static_cast<float>(event.motion.y)}}));
-            (void)accepted;
+            const UiPointerInput input{UiPointerKind::Move,
+                {static_cast<float>(event.motion.x), static_cast<float>(event.motion.y)}};
+            if (overlay_ == ViewOverlay::None || overlay_ == ViewOverlay::Registration) {
+                const bool accepted = dispatch([&] { return ui_.pointer(input); });
+                (void)accepted;
+            }
+            apply_browser_intent(registration_browser_.pointer(input));
+            return;
+        }
+        if (event.type == SDL_MOUSEWHEEL && event.wheel.windowID == SDL_GetWindowID(window_.get())) {
+            int x = 0;
+            int y = 0;
+#if SDL_VERSION_ATLEAST(2, 26, 0)
+            x = event.wheel.mouseX;
+            y = event.wheel.mouseY;
+#else
+            (void)SDL_GetMouseState(&x, &y);
+#endif
+            float steps = -static_cast<float>(event.wheel.y);
+            if (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) steps = -steps;
+            registration_browser_.wheel({static_cast<float>(x), static_cast<float>(y)}, steps);
+            sync_registration_browser();
             return;
         }
         if (event.type == SDL_WINDOWEVENT && event.window.windowID == SDL_GetWindowID(window_.get())) {
@@ -2407,7 +3133,14 @@ private:
             case SDL_WINDOWEVENT_CLOSE: lose_input(UiReleaseReason::WindowClosing); running_ = false; break;
             case SDL_WINDOWEVENT_FOCUS_LOST:
             case SDL_WINDOWEVENT_HIDDEN:
-            case SDL_WINDOWEVENT_MINIMIZED: lose_input(UiReleaseReason::FocusLost); break;
+            case SDL_WINDOWEVENT_MINIMIZED:
+                window_input_active_ = false;
+                lose_input(UiReleaseReason::FocusLost);
+                break;
+            case SDL_WINDOWEVENT_FOCUS_GAINED:
+                window_input_active_ = true;
+                sync_registration_browser();
+                break;
             case SDL_WINDOWEVENT_SIZE_CHANGED:
             case SDL_WINDOWEVENT_DISPLAY_CHANGED:
                 if (!resize()) { fatal_failure_ = true; running_ = false; }
@@ -2417,8 +3150,7 @@ private:
         } else if (event.type == SDL_AUDIODEVICEREMOVED && audio_.is_removed_by(event.adevice)) {
             lose_input(UiReleaseReason::FocusLost);
             retire_midi("MIDI disconnected after audio-device removal. Apply MIDI settings after restarting audio.");
-            audio_.close();
-            commands_enabled_ = false;
+            close_audio();
             observe();
             fail("No Audio: an output device was removed. Open AUDIO settings to restart.");
         } else if (event.type == SDL_RENDER_DEVICE_RESET) {
@@ -2449,8 +3181,7 @@ private:
         handled_nonfinite_failures_ = diagnostics.nonfinite_failures;
         lose_input(UiReleaseReason::FocusLost);
         retire_midi("MIDI disconnected after audio failure. Apply MIDI settings after restarting audio.");
-        audio_.close();
-        commands_enabled_ = false;
+        close_audio();
         observe();
         fail(stalled ? "No Audio: no callback progress for two seconds. Open AUDIO settings to restart." :
             "No Audio: callback output failed validation. Open AUDIO settings to restart.");
@@ -2480,13 +3211,18 @@ private:
 
     [[nodiscard]] bool render_frame(std::uint64_t elapsed) {
         if (!drawing_) return false;
-        if (status_until_ != 0 && SDL_GetTicks64() >= status_until_) { status_.clear(); status_until_ = 0; }
+        if (status_until_ != 0 && SDL_GetTicks64() >= status_until_) {
+            status_.clear();
+            status_until_ = 0;
+            restore_status_pending_ = false;
+        }
         const auto device = audio_.info();
         const auto diagnostics = audio_.diagnostics();
         const auto midi_device = midi_.device.info();
         const std::string replay_status = midi_replay_requested() ? "Synthetic replay: " + midi_status_ : std::string{};
         InstrumentViewInfo information{device.running, device.sample_rate, device.buffer_frames,
-            device.driver, device.device_name, status_, diagnostics.overrange_samples, overlay_, audio_choices_,
+            device.driver, device.device_name, status_, diagnostics.overrange_samples,
+            overlay_ == ViewOverlay::Registration ? ViewOverlay::None : overlay_, audio_choices_,
             selected_device_, selected_config_.sample_rate, selected_config_.buffer_frames};
         information.midi_available = midi_replay_requested() || MidiDevice::backend_available();
         information.midi_open = !midi_replay_requested() && midi_.device.is_open() && midi_input_.active();
@@ -2512,7 +3248,12 @@ private:
             {snapshot_available_, snapshot_read_succeeded_});
         information.inspection = &inspection;
         paint_instrument(*drawing_, ui_, information);
-        if (overlay_ != ViewOverlay::None) drawing_->outline(modal_rectangles()[modal_focus_], kUiFocusCyan, 2.0F);
+        if (overlay_ == ViewOverlay::Registration) {
+            paint_registration_browser(*drawing_, registration_browser_.layout(),
+                registration_browser_.view(), ui_.view().presentation);
+        } else if (overlay_ != ViewOverlay::None) {
+            drawing_->outline(modal_rectangles()[modal_focus_], kUiFocusCyan, 2.0F);
+        }
         if (SDL_RenderFlush(renderer_.get()) != 0) {
             fail(std::string("Cannot render instrument: ") + SDL_GetError()); return false;
         }
@@ -2560,6 +3301,8 @@ private:
     MidiInput midi_input_;
     MidiReplayState midi_replay_;
     UiModel ui_;
+    LibraryModel library_;
+    RegistrationBrowserModel registration_browser_;
     std::unique_ptr<SDL_Window, WindowDeleter> window_;
     std::unique_ptr<SDL_Renderer, RendererDeleter> renderer_;
     std::unique_ptr<Drawing> drawing_; // Font textures precede renderer/window destruction.
@@ -2567,13 +3310,21 @@ private:
     std::vector<ReplayObservation> replay_observations_;
     std::vector<ReplayUiObservation> replay_ui_observations_;
     std::vector<PresentationObservation> presentation_observations_;
+    std::vector<LibraryDiagnosticObservation> library_observations_;
     std::optional<PresentationObservation> last_painted_;
     std::optional<PresentationObservation> screenshot_presentation_;
     std::optional<PresentationObservation> presentation_before_shutdown_;
     PointerCaptureCounters pointer_capture_{};
+    CaptureOwner capture_owner_{CaptureOwner::None};
+    std::array<bool, kRegistrationBrowserPhysicalKeyCount> shortcut_keys_down_{};
     AudioDeviceConfig config_;
     AudioDeviceConfig selected_config_;
     std::optional<ControlSnapshot> intended_controls_;
+    IntendedOrigin intended_origin_{IntendedOrigin::Startup};
+    std::string intended_reason_{"Startup controls require a fresh post-Start acknowledgment"};
+    std::filesystem::path library_root_;
+    std::string library_root_reason_;
+    std::string library_before_shutdown_;
     ControlSnapshot retained_controls_{};
     SessionSnapshot snapshot_{};
     SessionSnapshot replay_before_shutdown_{};
@@ -2618,6 +3369,19 @@ private:
     std::uint64_t replay_accepted_note_off_{0};
     std::uint64_t device_starts_{0};
     std::uint64_t intended_sequence_{0};
+    std::uint64_t intended_revision_{0};
+    std::uint64_t library_submission_results_{0};
+    std::uint64_t library_control_intents_{0};
+    std::uint64_t library_control_posts_{0};
+    std::uint64_t submission_failures_{0};
+    std::uint64_t library_prepares_{0};
+    std::uint64_t library_starts_{0};
+    std::uint64_t library_stops_{0};
+    std::uint64_t library_save_effects_{0};
+    std::uint64_t library_save_authorizations_{0};
+    std::uint64_t library_save_completions_{0};
+    std::uint64_t library_last_storage_microseconds_{0};
+    std::uint64_t library_maximum_storage_microseconds_{0};
     std::uint64_t last_callback_count_{0};
     std::uint64_t last_callback_time_{0};
     std::uint64_t handled_render_failures_{0};
@@ -2659,6 +3423,13 @@ private:
     bool midi_discovery_requested_{false};
     bool midi_discovery_pending_before_shutdown_{false};
     bool captured_{false};
+    bool library_root_resolved_{false};
+    bool library_observations_truncated_{false};
+    bool browser_text_input_active_{false};
+    bool window_input_active_{true};
+    bool intended_superseded_{false};
+    bool restore_status_pending_{false};
+    bool deferred_midi_recovery_{false};
     bool snapshot_available_{false};
     bool snapshot_read_succeeded_{false};
     bool presentation_observations_truncated_{false};
@@ -2726,6 +3497,9 @@ int run_application(int argc, char** argv) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_EVENTS) != 0) {
         std::cerr << "hammond_standalone: Cannot initialize video: " << SDL_GetError() << '\n'; return 1;
     }
+    // Desktop SDL starts text input with video. This application enables it
+    // only while the registration Name field owns focused native text entry.
+    SDL_StopTextInput();
     RuntimeProfile profile;
     std::istringstream input{std::string{vst3::kEmbeddedProfileText}};
     if (!load_runtime_profile(input, profile, error)) {

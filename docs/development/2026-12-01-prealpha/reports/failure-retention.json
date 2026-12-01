@@ -1,0 +1,2634 @@
+{
+  "kind": "prealpha-original-failure-retention-audit-v1",
+  "worker": "A088",
+  "repository": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ",
+  "head": "fa48edad313f8f888b5a256147527496589ae179",
+  "path_basis": "Artifact keys and all relative references are relative to repository root; /tmp paths are absolute. Bytes/SHA256 are freshly read from those exact paths.",
+  "scope": "Read-only retention audit of this request. No builds, product/test execution, reruns, reconstruction, spawning or publication. Outcomes and source-derived mechanisms remain separate; later qualification never erases an original failure.",
+  "recovery_inputs": [
+    "AGENTS.md",
+    "docs/PLAN.md",
+    "docs/development/2026-12-01-prealpha/SCOPE.md",
+    "docs/development/2026-12-01-prealpha/CHECKPOINT.md",
+    "docs/development/2026-12-01-prealpha/ROOT_INTEGRATION.md",
+    "docs/development/2026-12-01-prealpha/reports/local-qualification.json"
+  ],
+  "classification_counts": {
+    "setup_failure": 5,
+    "environment_failure": 1,
+    "test_schema_integration_failure": 1,
+    "product_defect": 5,
+    "source_derived_product_defect_and_deliberate_error_probe": 1,
+    "test_oracle_correction": 4,
+    "source_derived_product_defect": 1,
+    "observation_boundary_no_failed_run": 1,
+    "source_derived_product_defect_with_negative_controls": 2,
+    "deliberate_negative_control_and_summary_oracle_correction": 1,
+    "product_defect_exposed_by_deliberate_negative_control": 2,
+    "tool_contract_gap_with_deliberate_negative_control": 1,
+    "source_derived_build_contract_gap": 1,
+    "original_failed_aggregate": 1,
+    "exact_source_admission_failure": 2,
+    "qualification_boundary": 1
+  },
+  "findings": [
+    {
+      "id": "sdk-validator-missing-executable",
+      "classification": "setup_failure",
+      "original_outcome": "CTest reports validator Not Run: required build-native/bin/Release/validator did not exist; 0/1 passed, 0.02 s. This invocation executed no validator checks.",
+      "evidence": [
+        "../evidence/vst-validator-first.log"
+      ],
+      "source": {
+        "build_log": "../evidence/native-build-01.log",
+        "base_anchor": "fa48edad313f8f888b5a256147527496589ae179",
+        "exact_failed_validator_binary": null
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/vst-first.log",
+          "../evidence/vst-first.xml",
+          "../evidence/vst-mapping-expanded.log",
+          "../evidence/vst-mapping-expanded.xml"
+        ],
+        "qualification": "Explicit validator build was followed by 8/8 native VST3 gates; expanded mapping has a separate 2/2 result. These do not rewrite Not Run.",
+        "admissions": []
+      },
+      "retention_limits": [
+        "No executable existed for the initial invocation; do not assign the later validator hash to it."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "availability-target-not-configured",
+      "classification": "setup_failure",
+      "original_outcome": "The original build invocation reports gmake: No rule to make target test_standalone_library_availability. The actual retained artifact is a build-target setup refusal, despite the integration summary calling it a configure invocation.",
+      "evidence": [
+        "../evidence/library-availability-build.log"
+      ],
+      "source": {
+        "base_anchor": "fa48edad313f8f888b5a256147527496589ae179",
+        "configured_target_unavailable": true
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/library-availability-first.log",
+          "../evidence/library-availability-first.xml"
+        ],
+        "qualification": "Separate registered availability fixture passes.",
+        "admissions": []
+      },
+      "retention_limits": [
+        "No product execution is established by the failed target request."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "ctest-directory-setup",
+      "classification": "setup_failure",
+      "original_outcome": "Two separate commands could not change to their misspelled/incorrect build directories, before tests ran.",
+      "evidence": [
+        "../evidence/browser-navigation-corrected.log",
+        "../evidence/browser-capacity-path-setup-failure.log"
+      ],
+      "source": {
+        "source_identity": "No product executable ran in these invocations."
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/browser-navigation-corrected2.log",
+          "../evidence/browser-navigation-corrected2.xml",
+          "../evidence/browser-capacity-original.log",
+          "../evidence/browser-capacity-original.xml"
+        ],
+        "qualification": "Navigation subsequently passes; corrected capacity invocation reaches and preserves a genuine failing raster assertion.",
+        "admissions": []
+      },
+      "retention_limits": [],
+      "admissions": []
+    },
+    {
+      "id": "strict-local-leaks-tracing",
+      "classification": "environment_failure",
+      "original_outcome": "All six selected instrumented processes fail at LeakSanitizer shutdown with the fatal ptrace/tracing diagnostic; 0/6. This is not a clean strict sanitizer run.",
+      "evidence": [
+        "../evidence/sanitizers-foundations.log",
+        "../evidence/sanitizers-foundations.xml",
+        "docs/development/2026-12-01-prealpha/local-sanitizer-environment.json",
+        "../evidence/sanitizers-configure.log",
+        "../evidence/sanitizers-foundations-build.log"
+      ],
+      "source": {
+        "strict_policy": "detect_leaks=1:halt_on_error=1 as recorded",
+        "original_binary_hashes": null
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/address-undefined-foundations.log",
+          "../evidence/address-undefined-foundations.xml",
+          "../evidence/recovery-dispatch-address-undefined.log",
+          "../evidence/recovery-dispatch-address-undefined.xml",
+          "../evidence/final-modal-address-undefined.log",
+          "../evidence/final-modal-address-undefined.xml",
+          "../evidence/final-modal-address-undefined-config.json"
+        ],
+        "qualification": "Separate leak-disabled diagnostics pass 6/6, 9/9 and 2/2 at their stated source stages. detect_leaks=0 never qualifies leak scanning.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A084.md"
+        ]
+      },
+      "retention_limits": [
+        "Exact hashes or separate original copies of all six failed instrumented executables were not located. Configure/build logs and original test streams are retained.",
+        "Strict leak-enabled qualification stays open; hosted policy is unchanged."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "native-additive-schema-rejection",
+      "classification": "test_schema_integration_failure",
+      "original_outcome": "Original selection passes 2/5 CTests: app, calibration and MIDI replay reject the extra library member at the exact-key reader. App records 17 assertions, calibration 7, MIDI replay 33; original reader refusal remains failed.",
+      "evidence": [
+        "../evidence/browser-existing-journeys-first.log",
+        "../evidence/browser-existing-journeys-first.xml"
+      ],
+      "source": [
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "a70f521a26beefff97d4a825169d79f2d3be1828461512defa05905a30c2c234",
+          "identity_record": "../evidence/browser-existing-journeys-first.log",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/browser-existing-journeys-schema.log",
+          "../evidence/browser-existing-journeys-schema.xml",
+          "../evidence/browser-status-replay-tests.log",
+          "../evidence/browser-status-replay-tests.xml"
+        ],
+        "qualification": "Strict additive schema admission yields calibration/MIDI success; the remaining app status failure is separately retained, then the status-repaired app/replay selection passes 2/2.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A026.md"
+        ]
+      },
+      "retention_limits": [
+        "No original a70f521a executable copy or complete initial dirty-source snapshot was located; the log records its binary hash."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "proved-startup-stale-status",
+      "classification": "product_defect",
+      "original_outcome": "After schema extension, app still fails three saved-startup subcases: Loaded saved controls is absent from Audio is running; saved startup controls await acknowledgment. The unchanged startup status expectation detects a real stale message.",
+      "evidence": [
+        "../evidence/browser-existing-journeys-schema.log",
+        "../evidence/browser-existing-journeys-schema.xml"
+      ],
+      "source": [
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "a70f521a26beefff97d4a825169d79f2d3be1828461512defa05905a30c2c234",
+          "identity_record": "../evidence/browser-existing-journeys-schema.log",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/browser-status-replay-tests.log",
+          "../evidence/browser-status-replay-tests.xml",
+          "../evidence/legacy-modal-repair-native.log",
+          "../evidence/legacy-modal-repair-native.xml"
+        ],
+        "qualification": "Exact proved revision/sequence clears the pending status; separate app/replay 2/2 and later current-app acceptance remain distinct source observations.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A017.md",
+          "docs/development/2026-12-01-prealpha/notes/A026.md"
+        ]
+      },
+      "retention_limits": [
+        "Original startup child directories and a separately frozen original main source were not located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "default-startup-recovery-status",
+      "classification": "source_derived_product_defect_and_deliberate_error_probe",
+      "original_outcome": "A017 records lifetime error-count gating and missing default-Startup acknowledgment. The corrected bad-device -> AUDIO Apply probe intentionally remains nonzero/replay.passed=false because original errors survive, while audio runs with proved revision/sequence 2/2.",
+      "evidence": [
+        "../evidence/audio-restore-recovery/summary.json",
+        "../evidence/audio-restore-recovery/diagnostics.json",
+        "../evidence/audio-restore-recovery/diagnostics-capture.json",
+        "../evidence/audio-restore-recovery/apply-default.b3input",
+        "../evidence/audio-restore-recovery/run.log",
+        "../evidence/audio-restore-recovery/run-capture.log"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "37caef4fcd58a4059c67015fc82a61f5d7cc568fdff492e0d263929d9a063021",
+          "identity_record": "../evidence/audio-restore-recovery/summary.json",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/stopped-library-release-first.log",
+          "../evidence/stopped-library-release-first.xml",
+          "../evidence/legacy-modal-repair-native.log",
+          "../evidence/legacy-modal-repair-native.xml"
+        ],
+        "qualification": "Stopped/recovery journeys separately qualify the admitted behavior. The deliberate original-error probe does not become a zero-exit pass.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A017.md"
+        ]
+      },
+      "retention_limits": [
+        "The status defect was source-derived; no separate pre-correction execution is claimed.",
+        "The main37caef4f identity is recorded; original source bytes were not located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "refresh-during-pending-oracle",
+      "classification": "test_oracle_correction",
+      "original_outcome": "Original navigation/editor selection is 1/2: the new navigation test wrongly requires Refresh unavailable during a named operation. Presentation-only Refresh is allowed; Recall/Save Busy admission remains.",
+      "evidence": [
+        "../evidence/browser-navigation-editor.log",
+        "../evidence/browser-navigation-editor.xml"
+      ],
+      "source": {
+        "original_fixture_identity": "No separate original navigation-fixture hash/file located in the examined evidence.",
+        "contract_review": "docs/development/2026-12-01-prealpha/notes/A020.md"
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/browser-navigation-corrected2.log",
+          "../evidence/browser-navigation-corrected2.xml"
+        ],
+        "qualification": "Corrected Refresh intent/pending-target oracle passes 1/1; production gating is unchanged.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A020.md"
+        ]
+      },
+      "retention_limits": [
+        "Original failing output is present; original pre-correction test source was not independently located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "native-text-initial-lifetime",
+      "classification": "source_derived_product_defect",
+      "original_outcome": "A020 identifies SDL video initialization implicitly enabling native text while the application flag starts false. This finding is source-derived; no original native failure execution is asserted.",
+      "evidence": [
+        "docs/development/2026-12-01-prealpha/notes/A020.md"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "37caef4fcd58a4059c67015fc82a61f5d7cc568fdff492e0d263929d9a063021",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A020.md",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/native-browser-input-first.log",
+          "../evidence/native-browser-input-first.xml",
+          "../evidence/legacy-modal-repair-native.log",
+          "../evidence/legacy-modal-repair-native.xml"
+        ],
+        "qualification": "Explicit initial stop and SDL_IsTextInputActive synchronization have separate actual-app lifetime coverage.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A022.md",
+          "docs/development/2026-12-01-prealpha/notes/A026.md"
+        ]
+      },
+      "retention_limits": [
+        "Original faulty main bytes were not located; review hash and mechanism are retained."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "library-startup-noncontrol-baseline",
+      "classification": "test_oracle_correction",
+      "original_outcome": "The first library journey suite executes 10 methods with 13 failures: non-control submissions exceed the new startup-wide equality by two. The correction fixes a real pre-action copied baseline and retains exact later deltas; it does not excuse browser sound commands.",
+      "evidence": [
+        "../evidence/native-library-journeys-first.log",
+        "../evidence/native-library-journeys-first.xml"
+      ],
+      "source": [
+        {
+          "path_at_execution": "test_standalone_library_app.py",
+          "sha256_as_recorded": "b4768238538f927020198c635a39e2b72639b891919c63e37c5033d01bd2a5aa",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A019.md",
+          "retained_original_bytes": null
+        },
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "6ee681cc0f8737099bd42bf45a5303d9288d43acbe688e739826699281bd3000",
+          "identity_record": "../evidence/native-library-journeys-first.log",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/native-library-journeys-bootstrap.log",
+          "../evidence/native-library-journeys-bootstrap.xml",
+          "../evidence/native-library-journeys-bootstrap-LastTest.log",
+          "../evidence/native-library-journeys-summary.json"
+        ],
+        "qualification": "Separate corrected suite passes 10 methods/14 application processes at its recorded earlier source.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A026.md"
+        ]
+      },
+      "retention_limits": [
+        "The log contains diagnostic excerpts; no separate original full child directory was located.",
+        "Original b4768238 fixture and 6ee681cc executable bytes were not located separately; successor fixture is not relabeled original."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "cc11-observation-order-nonfailure",
+      "classification": "observation_boundary_no_failed_run",
+      "original_outcome": "The first retained CC11/browser suite passes 3 methods/10 processes. Equal-time cases report Registration superseded with pending CC11 false, and Performance applied with pending CC11 true. There is no located original CC11-specific failure to invent.",
+      "evidence": [
+        "../evidence/native-browser-midi-first.log",
+        "../evidence/native-browser-midi-first.xml",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/process.json",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/diagnostics.json",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/browser input.b3ui",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/MIDI input.b3midi",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/process.json",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/diagnostics.json",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/browser input.b3ui",
+        "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/MIDI input.b3midi"
+      ],
+      "source": [
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "74ae72c332b40c5664abc8e7b86908b716dd84099e2aa6b01c8db114353c4e96",
+          "identity_record": "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/process.json",
+          "retained_original_bytes": null
+        },
+        {
+          "path": "apps/standalone/native_tests/test_standalone_library_midi_app.py",
+          "qualification": "Current bytes only; not silently substituted for earlier source."
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/recovery-dispatch-release.log",
+          "../evidence/recovery-dispatch-release.xml",
+          "../evidence/legacy-modal-repair-native.log",
+          "../evidence/legacy-modal-repair-native.xml"
+        ],
+        "qualification": "Subsequent native wrappers are separate source-qualified passes. Actual pending interleaving is claimed only where observed.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A023.md"
+        ]
+      },
+      "retention_limits": [
+        "Synthetic equal timestamps cannot force a callback interleaving; no hardware/source-phase/percussion-history qualification."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "held-command-prefix-sampling",
+      "classification": "test_oracle_correction",
+      "original_outcome": "Original address/undefined selection passes 7/8; the held-physical-keys method fails Missing acknowledged command prefixes: {1}. Copied snapshots need not retain each intermediate command state. The later unchanged-script diagnostic is expressly diagnostic, not a retry-for-green acceptance.",
+      "evidence": [
+        "../evidence/address-undefined-browser-first.log",
+        "../evidence/address-undefined-browser-first.xml",
+        "../evidence/asan-held-prefix-diagnostic/summary.json",
+        "../evidence/asan-held-prefix-diagnostic/diagnostics.json",
+        "../evidence/asan-held-prefix-diagnostic/input.b3ui",
+        "../evidence/asan-held-prefix-diagnostic/legacy.b3controls",
+        "../evidence/asan-held-prefix-diagnostic/stdout.log",
+        "../evidence/asan-held-prefix-diagnostic/stderr.log"
+      ],
+      "source": [
+        {
+          "path_at_execution": "test_standalone_browser_input_app.py",
+          "sha256_as_recorded": "e89c53ccac6f5320bb3fa637deb74cb2ad5e2953479cc6bbf98f7e792b385d3f",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A032.md",
+          "retained_original_bytes": null
+        },
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "58cfb4558e56274ca63f2c424edf373cac1cc4987ef2d79a47ccf2dda4293bf3",
+          "identity_record": "../evidence/asan-held-prefix-diagnostic/summary.json",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/browser-recovery-cli-input-release.log",
+          "../evidence/browser-recovery-cli-input-release.xml",
+          "../evidence/address-undefined-browser-corrected.log",
+          "../evidence/address-undefined-browser-corrected.xml"
+        ],
+        "qualification": "Changed fixture keeps the original 2450-ms/19-action journey and adds a 1750-ms/13-action held endpoint; separate 4/4 Release and leak-disabled results pass.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A032.md"
+        ]
+      },
+      "retention_limits": [
+        "Original failure diagnostic is bounded at 65,536 characters; later full diagnostic cannot reconstruct its missing observations or exact scheduling cause.",
+        "Original e89c53cc fixture and 58cfb455 instrumented executable copies were not located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "fractional-panel-raster",
+      "classification": "product_defect",
+      "original_outcome": "Original raster fails 1672x941, scale 1.5, Dimensional exact panel confinement at pixel 474,225. Pinned SDL float-rect truncation and center-sampled Drawing disagree; no SDL malfunction is claimed.",
+      "evidence": [
+        "../evidence/browser-raster-focus-first.log",
+        "../evidence/browser-raster-focus-first.xml"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/RegistrationBrowserView.cpp",
+          "sha256_as_recorded": "cdfe82350dc9c6fdf5954f8286b7fdf2f2d7ff7b5d7699bcbc72b43de4028832",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A024.md",
+          "retained_original_bytes": null
+        },
+        {
+          "path_at_execution": "test_standalone_browser_raster.cpp",
+          "sha256_as_recorded": "85f868a6833f9334d1a9d3b78e94403bc94d863e4da94286bb7c4e8f71e0e5c4",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A048.md",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/browser-panel-raster-second.log",
+          "../evidence/browser-panel-raster-second.xml",
+          "../evidence/browser-recovery-cli-input-release.log",
+          "../evidence/browser-recovery-cli-input-release.xml"
+        ],
+        "qualification": "Radius-zero outer fill gets past original panel check; the next caret failure stays failed. Separate corrected 47-paint fixture passes.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A033.md"
+        ]
+      },
+      "retention_limits": [
+        "Separate original cdfe8235 painter and 85f868a6 fixture bytes were not located; their recorded hashes are retained.",
+        "Only first failing pixel is observed in original log; opposite missing row remains source-derived."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "fractional-name-caret-raster",
+      "classification": "product_defect",
+      "original_outcome": "After the panel-only correction, the unchanged raster fails the complete 20-unit visible caret at canonical scale 1.5. The original failed run remains 0/1.",
+      "evidence": [
+        "../evidence/browser-panel-raster-second.log",
+        "../evidence/browser-panel-raster-second.xml"
+      ],
+      "source": {
+        "original_intermediate_painter_hash": null,
+        "original_fixture_sha256_as_recorded": "85f868a6833f9334d1a9d3b78e94403bc94d863e4da94286bb7c4e8f71e0e5c4",
+        "review": "docs/development/2026-12-01-prealpha/notes/A033.md"
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/browser-recovery-cli-input-release.log",
+          "../evidence/browser-recovery-cli-input-release.xml",
+          "../evidence/browser-feedback-corrected.log",
+          "../evidence/browser-feedback-corrected.xml"
+        ],
+        "qualification": "Separate zero-radius caret/selection fill under the unchanged NameClip passes the original 47 paints and later 65-paint extension.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A033.md"
+        ]
+      },
+      "retention_limits": [
+        "No complete hash or snapshot of the panel-only intermediate painter was located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "recall-recovery-discarded-expression",
+      "classification": "source_derived_product_defect_with_negative_controls",
+      "original_outcome": "A028 identifies stale desired-expression capture before fresh recovery adoption. A029 intentionally executes two old-order controls that reapply discarded 0.75/0.875 yet obtain Applied, violating the same intended-controls oracle. They are intentional controls inside a passing fixture.",
+      "evidence": [
+        "../evidence/browser-recovery-cli-input-release.log",
+        "../evidence/browser-recovery-cli-input-release.xml",
+        "apps/standalone/tests/test_standalone_library_recovery_recall.cpp"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "30f2c0e016063ee1c70bab1fb193973880601ee5d8972e3abae844ac50a7eb06",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A028.md",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/recovery-dispatch-release.log",
+          "../evidence/recovery-dispatch-release.xml"
+        ],
+        "qualification": "Fresh adoption before desired capture is separately admitted; public-Session fixture passes 5 groups/7263 assertions/2 negative controls, then native wrappers pass.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A028.md",
+          "docs/development/2026-12-01-prealpha/notes/A029.md"
+        ]
+      },
+      "retention_limits": [
+        "Original main30f2c0e0 source bytes were not located.",
+        "The public-model negative controls do not execute original main.cpp or establish real MIDI scheduling."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "duplicate-primary-down",
+      "classification": "product_defect",
+      "original_outcome": "Original actual app reports 3 Note Ons, 3 Note Offs and 3 capture attempts versus required 2/2/1 despite generic replay.passed=true. Capture refusal after duplicate Down clears suppression.",
+      "evidence": [
+        "../evidence/duplicate-browser-down-first/summary.json",
+        "../evidence/duplicate-browser-down-first/diagnostics.json",
+        "../evidence/duplicate-browser-down-first/input.b3ui",
+        "../evidence/duplicate-browser-down-first/controls.b3controls",
+        "../evidence/duplicate-browser-down-first/stdout.txt",
+        "../evidence/duplicate-browser-down-first/stderr.txt"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "2819ea6035f31dd20d1733d38277fde294973eb637536203b1594d910724afbe",
+          "identity_record": "../evidence/duplicate-browser-down-first/summary.json",
+          "retained_original_bytes": null
+        },
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+          "identity_record": "../evidence/duplicate-browser-down-first/summary.json",
+          "retained_original_bytes": "../evidence/browser-gallery/hammond_standalone-candidate"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/duplicate-browser-down-corrected/summary.json",
+          "../evidence/duplicate-browser-down-corrected/diagnostics.json",
+          "../evidence/duplicate-browser-down-corrected/input.b3ui",
+          "../evidence/duplicate-browser-down-corrected/stdout.txt",
+          "../evidence/duplicate-browser-down-corrected/stderr.txt",
+          "../evidence/duplicate-browser-down-corrected/hammond_standalone",
+          "../evidence/duplicate-pointer-release.log",
+          "../evidence/duplicate-pointer-release.xml"
+        ],
+        "qualification": "Same direct journey at repaired main1aec1850/app25ee737e yields exactly 2/2/1; independent 3/3 selection separately passes.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A043.md",
+          "docs/development/2026-12-01-prealpha/notes/A045.md"
+        ]
+      },
+      "retention_limits": [
+        "Original binary/script/diagnostics are present; original main2819ea source bytes were not located.",
+        "Initial wrong-key extraction exception is described in the retained summary/notes; a separate raw traceback file was not located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "duplicate-down-original-binary-negative-control",
+      "classification": "deliberate_negative_control_and_summary_oracle_correction",
+      "original_outcome": "New regression intentionally fails once on retained original app: copied command prefix at 1377 ms precedes legitimate fresh Down at 1600 ms. The first summary incorrectly expected the later count assertion and records expected_failure_observed=false; amended interpretation uses the same log/hash, not a rerun.",
+      "evidence": [
+        "../evidence/duplicate-pointer-negative-control.log",
+        "../evidence/duplicate-pointer-negative-control.json",
+        "../evidence/duplicate-pointer-negative-control-admitted.json"
+      ],
+      "source": [
+        {
+          "path_at_execution": "test_standalone_browser_input_app.py",
+          "sha256_as_recorded": "836345cb88d23607b1b25a7a235b9b28b82034a3dd15b393ae5fb7e3116f5391",
+          "identity_record": "../evidence/duplicate-pointer-negative-control.json",
+          "retained_original_bytes": "../a056-browser-input-original-836345.py"
+        },
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+          "identity_record": "../evidence/duplicate-pointer-negative-control.json",
+          "retained_original_bytes": "../evidence/browser-gallery/hammond_standalone-candidate"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/duplicate-pointer-negative-control-admitted.json",
+          "../evidence/duplicate-pointer-release.log",
+          "../evidence/duplicate-pointer-release.xml"
+        ],
+        "qualification": "Corrected interpretation explicitly retains the earlier prefix guard; repaired app has separate passing acceptance.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A045.md"
+        ]
+      },
+      "retention_limits": [
+        "The false JSON summary is retained. A separate raw traceback of the root summary-helper assertion was not located; do not treat the amended JSON as those missing bytes."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "full-capacity-save-feedback",
+      "classification": "product_defect_exposed_by_deliberate_negative_control",
+      "original_outcome": "Original painter with independent 55-paint fixture fails literal glyph 42 in Save unavailable: Library has no capacity for another entry at minimum Dimensional/List. It previously showed misleading Refresh advice.",
+      "evidence": [
+        "../evidence/browser-capacity-original.log",
+        "../evidence/browser-capacity-original.xml",
+        "../evidence/browser-capacity-original-build.log",
+        "../evidence/browser-capacity-original-fixture.cpp"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/RegistrationBrowserView.cpp",
+          "sha256_as_recorded": "8db39f49a2381ec291b5bec21f0aad53dc8816266cdbee3aa95a6cfc0553083e",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A048.md",
+          "retained_original_bytes": null
+        },
+        {
+          "path_at_execution": "test_standalone_browser_raster.cpp",
+          "sha256_as_recorded": "caa1db3075cb251ee11d83fdf96293cd95bc963d7cc9a10960aeda63c041eec4",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A048.md",
+          "retained_original_bytes": "../evidence/browser-capacity-original-fixture.cpp"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/browser-unconfirmed-original.log",
+          "../evidence/browser-unconfirmed-original.xml",
+          "../evidence/browser-feedback-corrected.log",
+          "../evidence/browser-feedback-corrected.xml"
+        ],
+        "qualification": "Model-owned nonempty Save reason repair is separate; expanded fixture next exposes Unconfirmed bounds, then final 65-paint run passes.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A046.md",
+          "docs/development/2026-12-01-prealpha/notes/A048.md"
+        ]
+      },
+      "retention_limits": [
+        "Retained browser-capacity-original-fixture.cpp is fixture source, not original painter source. Original painter8db39f49 bytes were not located."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "save-unconfirmed-heading-and-footer",
+      "classification": "product_defect_exposed_by_deliberate_negative_control",
+      "original_outcome": "After capacity correction, expanded unchanged 65-paint fixture fails exact dedicated text bounds for minimum Unconfirmed/Save deadline/action/Dimensional in 1.64 s. Save wording/bounds were wrong; Recall remains separately qualified.",
+      "evidence": [
+        "../evidence/browser-unconfirmed-original.log",
+        "../evidence/browser-unconfirmed-original.xml",
+        "../evidence/browser-unconfirmed-original-build.log"
+      ],
+      "source": [
+        {
+          "path_at_execution": "test_standalone_browser_raster.cpp",
+          "sha256_as_recorded": "58752ec35259f30d6388318cd53a79e80d294e1d2a1952cad8b823430a62d297",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A052.md",
+          "retained_original_bytes": "apps/standalone/native_tests/test_standalone_browser_raster.cpp"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/browser-feedback-corrected.log",
+          "../evidence/browser-feedback-corrected.xml",
+          "../evidence/browser-feedback-address-undefined.log",
+          "../evidence/browser-feedback-address-undefined.xml"
+        ],
+        "qualification": "Final painter passes 65 paints/627537 checks/13125 glyph cells/57760112 pixel checks/65 restorations. Leak-disabled diagnostic is separate.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A052.md"
+        ]
+      },
+      "retention_limits": [
+        "Separate original capacity-only intermediate painter source/hash was not located; final painter is not substituted."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "startup-acknowledged-copy-before-300ms",
+      "classification": "test_oracle_correction",
+      "original_outcome": "Later address/undefined selection is 2/3: eight-method wrapper fails three startup helper assumptions, while duplicate Down passes. Children exit zero; library copies show Proved at 7, 305 and 332 ms. These are observation times, not callback timing.",
+      "evidence": [
+        "../evidence/duplicate-pointer-address-undefined.log",
+        "../evidence/duplicate-pointer-address-undefined.xml"
+      ],
+      "source": [
+        {
+          "path_at_execution": "test_standalone_browser_input_app.py",
+          "sha256_as_recorded": "836345cb88d23607b1b25a7a235b9b28b82034a3dd15b393ae5fb7e3116f5391",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A056.md",
+          "retained_original_bytes": "../a056-browser-input-original-836345.py"
+        },
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "1aec18508ec2f646ebf44b700997090809d117026a2afa445c4170fc96e34c57",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A056.md",
+          "retained_original_bytes": "../evidence/main-before-a059-dispatch.cpp"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/recovery-dispatch-release.log",
+          "../evidence/recovery-dispatch-release.xml",
+          "../evidence/recovery-dispatch-address-undefined.log",
+          "../evidence/recovery-dispatch-address-undefined.xml",
+          "../evidence/final-modal-address-undefined.log",
+          "../evidence/final-modal-address-undefined.xml"
+        ],
+        "qualification": "Narrow helper change keeps schedule, prefix/owner/count checks and 9/90-second guards; it uses real pre-action submissions and later exact proof/ack witness. Separate 9/9 and final 2/2 passes retain leak limitation.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A056.md",
+          "docs/development/2026-12-01-prealpha/notes/A084.md"
+        ]
+      },
+      "retention_limits": [
+        "Three unique 65536-character excerpts omit replay sections; complete original child histories are unavailable per A056."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "ordinary-dispatch-recovery-order",
+      "classification": "source_derived_product_defect_with_negative_controls",
+      "original_outcome": "A054/A055 identify action formation before recovery adoption and post/submitted before adopting an older read. A057 preserves six deliberate old-order controls, including stale unrelated fields, cleared new pending identity and equal-value lost CC11. They intentionally violate the positive oracle inside a passing fixture.",
+      "evidence": [
+        "../evidence/recovery-dispatch-release.log",
+        "../evidence/recovery-dispatch-release.xml",
+        "apps/standalone/tests/test_standalone_ui_recovery_dispatch.cpp",
+        "../evidence/main-before-a059-dispatch.cpp"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "1aec18508ec2f646ebf44b700997090809d117026a2afa445c4170fc96e34c57",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A059.md",
+          "retained_original_bytes": "../evidence/main-before-a059-dispatch.cpp"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/recovery-dispatch-address-undefined.log",
+          "../evidence/recovery-dispatch-address-undefined.xml",
+          "../evidence/main-before-legacy-modal-repair.cpp"
+        ],
+        "qualification": "Callable repair source97423a96 has separate 9/9 Release and 9/9 leak-disabled runs; A057 records 7 groups/15445 assertions/6 controls.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A054.md",
+          "docs/development/2026-12-01-prealpha/notes/A055.md",
+          "docs/development/2026-12-01-prealpha/notes/A057.md",
+          "docs/development/2026-12-01-prealpha/notes/A059.md"
+        ]
+      },
+      "retention_limits": [
+        "Fixture executes real Session/model/decoder APIs, not old main.cpp or actual native MIDI-retirement interleaving."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "checker-ancestor-replacement",
+      "classification": "tool_contract_gap_with_deliberate_negative_control",
+      "original_outcome": "A058 records a deterministic adversarial ancestor swap that lets strict validation read an external matching A100 after static lstat checks. Root narrows the checker contract to a stable trusted checkout; it does not claim hostile-namespace containment repaired.",
+      "evidence": [
+        "docs/development/2026-12-01-prealpha/notes/A058.md",
+        "/tmp/a058_checker_probes.py"
+      ],
+      "source": [
+        {
+          "path_at_execution": "check_session.py",
+          "sha256_as_recorded": "ee5c6a06d985d6445d59c40e69b55e7c577e8af3df7833d726fa4b25aa56306a",
+          "identity_record": "docs/development/2026-12-01-prealpha/notes/A058.md",
+          "retained_original_bytes": null
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "docs/development/2026-12-01-prealpha/check_session.py",
+          "docs/development/2026-12-01-prealpha/ROOT_INTEGRATION.md"
+        ],
+        "qualification": "Current documentation explicitly disclaims concurrent ancestor isolation; validation criteria stay unchanged.",
+        "admissions": []
+      },
+      "retention_limits": [
+        "Probe runner bytes are present and match the recorded hash. Separate canonical result bytes were not located; A058 records result SHA256 2c0ba9ee8c2964ef1dada0e6566961738cfc1eae9fdce21fa3ab3bdeb12ac21c.",
+        "Original pre-wording checker bytes were not located; no rerun or reconstruction was performed."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "drawing-support-link-dependency",
+      "classification": "source_derived_build_contract_gap",
+      "original_outcome": "A061 finds BrowserView support/core symbols missing from the drawing target PUBLIC dependency declaration. Existing consumers explicitly linked support, so no original linker failure is asserted.",
+      "evidence": [
+        "docs/development/2026-12-01-prealpha/notes/A061.md"
+      ],
+      "source": {
+        "original_cmake_sha256_as_recorded": "21ae6f8a308913152b61c9a528ba64a6e43e254048079679825c44b6f0fcece9",
+        "identity_record": "docs/development/2026-12-01-prealpha/notes/A061.md",
+        "retained_original_bytes": null
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/drawing-link-native-configure.log",
+          "../evidence/final-native-all-build.log",
+          "../evidence/recovery-dispatch-address-undefined.log",
+          "../evidence/recovery-dispatch-address-undefined.xml"
+        ],
+        "qualification": "PUBLIC support linkage is admitted, and separate coherent rebuild/affected execution follows.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A061.md"
+        ]
+      },
+      "retention_limits": [
+        "No original CMake snapshot was located; source-only finding is not recast as failed execution."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "gallery-helper-bytes-as-text",
+      "classification": "setup_failure",
+      "original_outcome": "Initial gallery helper raises TypeError: data must be str, not bytes while writing INITIAL_STATE, before capture execution.",
+      "evidence": [
+        "../evidence/browser-gallery/setup-failure.log"
+      ],
+      "source": {
+        "original_capture_helper_hash": null
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/browser-gallery/run.log",
+          "../evidence/browser-gallery/manifest-before-a042-metadata.json"
+        ],
+        "qualification": "Later nine-view gallery has separate retained provenance at appca6fb169.",
+        "admissions": []
+      },
+      "retention_limits": [
+        "Original faulty helper bytes were not located; current capture.py is a successor."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "original-full-native-269-of-272",
+      "classification": "original_failed_aggregate",
+      "original_outcome": "272 CTests, 269 passed/3 failed, zero skipped/disabled, 910.38 s. Independent byte comparison confirms all 703 frozen input hashes agree before/after and repository log/XML copies equal originals. This run never becomes 272/272.",
+      "evidence": [
+        "../evidence/final-native-all.log",
+        "../evidence/final-native-all.xml",
+        "docs/development/2026-12-01-prealpha/reports/full-native-original.log",
+        "docs/development/2026-12-01-prealpha/reports/full-native-original.xml",
+        "../evidence/final-source-inputs-before.json",
+        "../evidence/final-source-inputs-after-full.json"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "97423a96eee8bd6e7b2f3c2ce9088d9b04219dd12af826d8178f0e334fe90fa6",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/main-before-legacy-modal-repair.cpp"
+        },
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d",
+          "identity_record": "../evidence/final-native-all.log",
+          "retained_original_bytes": "../evidence/browser-final-gallery/hammond_standalone-candidate"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "docs/development/2026-12-01-prealpha/reports/local-qualification.json"
+        ],
+        "qualification": "Only separately admitted changed-source affected selections qualify successors; no new full-272 run is asserted.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A071.md",
+          "docs/development/2026-12-01-prealpha/notes/A080.md",
+          "docs/development/2026-12-01-prealpha/notes/A081.md"
+        ]
+      },
+      "retention_limits": [
+        "See separate MIDI child-payload gap; no full successful aggregate is inferred."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "original-full-p1-source-suite",
+      "classification": "exact_source_admission_failure",
+      "original_outcome": "CTest98 runs 56 methods, with two failures and one setUpClass error: current browser UiModel is neither exact original nor exact A26. Invalid-fixture assertions cannot reach their intended fixture guard. Original failure is retained as observed.",
+      "evidence": [
+        "../evidence/final-native-all.log",
+        "../evidence/final-native-all.xml",
+        "../evidence/a069-incoming/manifest.json"
+      ],
+      "source": [
+        {
+          "path_at_execution": "tools/compare_performance_plate.py",
+          "sha256_as_recorded": "aab3b5acb2b4e9ff8d6c9491854d81f02a70f20ba618ef7424ace56cbb9744b5",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/tools/compare_performance_plate.py"
+        },
+        {
+          "path_at_execution": "tests/test_compare_performance_plate.py",
+          "sha256_as_recorded": "edcf02e99ce66a9910e8f3173d6a66e929390321280581678e91fb277f93a4ba",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/tests/test_compare_performance_plate.py"
+        },
+        {
+          "path_at_execution": "apps/standalone/UiModel.h",
+          "sha256_as_recorded": "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/apps/standalone/UiModel.h"
+        },
+        {
+          "path_at_execution": "apps/standalone/UiModel.cpp",
+          "sha256_as_recorded": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/apps/standalone/UiModel.cpp"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/p1-browser-final.log",
+          "../evidence/p1-browser-final.xml",
+          "docs/development/2026-12-01-prealpha/reports/p1-browser-final.json"
+        ],
+        "qualification": "Separately admitted full-pair browser -> A26 -> original reversal passes 95 source methods; all original methods/oracles and source refusals retain their meaning.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A068.md",
+          "docs/development/2026-12-01-prealpha/notes/A080.md"
+        ]
+      },
+      "retention_limits": [],
+      "admissions": []
+    },
+    {
+      "id": "original-full-p1-numerical-source-refusal",
+      "classification": "exact_source_admission_failure",
+      "original_outcome": "CTest245 report remains passed=false, one setup check, zero native commands/cases/screens/artifact bytes: UiModel header recall reversal does not reconstruct original bytes. This is a source admission refusal before numerical screen execution.",
+      "evidence": [
+        "../evidence/p1-full-original-numerical/report.json",
+        "docs/development/2026-12-01-prealpha/reports/p1-original-source-refusal.json",
+        "/tmp/p1-frozen62-tf60iffv/report.json",
+        "../evidence/final-native-all.log",
+        "../evidence/final-native-all.xml"
+      ],
+      "source": [
+        {
+          "path_at_execution": "tools/compare_performance_plate.py",
+          "sha256_as_recorded": "aab3b5acb2b4e9ff8d6c9491854d81f02a70f20ba618ef7424ace56cbb9744b5",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/tools/compare_performance_plate.py"
+        },
+        {
+          "path_at_execution": "tests/test_compare_performance_plate.py",
+          "sha256_as_recorded": "edcf02e99ce66a9910e8f3173d6a66e929390321280581678e91fb277f93a4ba",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/tests/test_compare_performance_plate.py"
+        },
+        {
+          "path_at_execution": "apps/standalone/UiModel.h",
+          "sha256_as_recorded": "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/apps/standalone/UiModel.h"
+        },
+        {
+          "path_at_execution": "apps/standalone/UiModel.cpp",
+          "sha256_as_recorded": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/a069-incoming/apps/standalone/UiModel.cpp"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/p1-browser-final.log",
+          "../evidence/p1-browser-final.xml",
+          "docs/development/2026-12-01-prealpha/reports/p1-browser-final.json",
+          "../evidence/p1-browser-final-before.json",
+          "../evidence/p1-browser-final-after.json"
+        ],
+        "qualification": "Separate exact-source gate passes 191 checks and 62 frozen screens; successful guards do not increment checks, so prior possible-192 forecast is corrected without removing a criterion.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A068.md",
+          "docs/development/2026-12-01-prealpha/notes/A080.md"
+        ]
+      },
+      "retention_limits": [
+        "Original report issued no native child commands; there are no missing original screen payloads to invent."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "original-full-legacy-midi-maximum-history",
+      "classification": "product_defect",
+      "original_outcome": "CTest261 ordinary-Tab maximum subcase retains three entries versus 256: MIDI0, MIDI1, none1. Original 23-method/159-process wrapper fails after child completion; physical freshness prevented 253 of 254 non-repeat Tab Downs reaching legacy modal_key. The exact 256-event and Ctrl-Tab histories remain required.",
+      "evidence": [
+        "../evidence/final-native-all.log",
+        "../evidence/final-native-all.xml",
+        "docs/development/2026-12-01-prealpha/notes/A071.md",
+        "docs/reviews/REPLAY_UI_HISTORY_ADMISSION.md"
+      ],
+      "source": [
+        {
+          "path_at_execution": "apps/standalone/main.cpp",
+          "sha256_as_recorded": "97423a96eee8bd6e7b2f3c2ce9088d9b04219dd12af826d8178f0e334fe90fa6",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "../evidence/main-before-legacy-modal-repair.cpp"
+        },
+        {
+          "path_at_execution": "hammond_standalone",
+          "sha256_as_recorded": "3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d",
+          "identity_record": "../evidence/final-native-all.log",
+          "retained_original_bytes": "../evidence/browser-final-gallery/hammond_standalone-candidate"
+        },
+        {
+          "path_at_execution": "test_standalone_midi_cli.py",
+          "sha256_as_recorded": "37ecb6bd48017cee656629e3cac51bc5fa3a1979f1bc2c58d8228113debdf18f",
+          "identity_record": "../evidence/final-source-inputs-before.json",
+          "retained_original_bytes": "apps/standalone/native_tests/test_standalone_midi_cli.py"
+        }
+      ],
+      "successor": {
+        "evidence": [
+          "../evidence/legacy-modal-repair-native.log",
+          "../evidence/legacy-modal-repair-native.xml",
+          "../evidence/legacy-modal-consumer-final.log",
+          "../evidence/legacy-modal-consumer-final.xml",
+          "../evidence/final-modal-address-undefined.log",
+          "../evidence/final-modal-address-undefined.xml"
+        ],
+        "qualification": "Final mainf886b186 restores unconditional legacy modal dispatch. Eight current-app gates in the first 9/9 plus three rebuilt-consumer gates qualify eleven distinct affected gates; the first old calibration probe observation remains separately labeled. Final 2/2 diagnostic remains leak-disabled.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A071.md",
+          "docs/development/2026-12-01-prealpha/notes/A081.md",
+          "docs/development/2026-12-01-prealpha/notes/A084.md"
+        ]
+      },
+      "retention_limits": [
+        "A071 limitation remains explicit: complete original failed-child diagnostics, script, stdout and stderr were not retained; TemporaryDirectory cleanup and assertion outside diagnostic wrapper prevent recovery.",
+        "No matching original failed-child directory/payload was located. Current fixture can describe inputs but cannot recreate original runtime observations."
+      ],
+      "admissions": [],
+      "historical_oracle": "Existing admission explicitly retains 256 ordered ordinary-Tab entries and two Ctrl-Tab entries. This current failure is distinct from that older musical-snapshot observation issue; its current test SHA256 equals the historical admitted fixture."
+    },
+    {
+      "id": "old-calibration-probe-in-first-repair-selection",
+      "classification": "qualification_boundary",
+      "original_outcome": "Initial legacy-modal repair selection is 9/9, but native_calibration used old included-main probe00492537; that member does not qualify final main. It is a scope limitation, not a failed CTest.",
+      "evidence": [
+        "../evidence/legacy-modal-repair-native.log",
+        "../evidence/legacy-modal-repair-native.xml",
+        "docs/development/2026-12-01-prealpha/notes/A081.md"
+      ],
+      "source": {
+        "source_record": "docs/development/2026-12-01-prealpha/notes/A081.md",
+        "old_probe_identity_prefix": "00492537",
+        "old_probe_original_bytes": null
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/legacy-modal-calibration-build.log",
+          "../evidence/legacy-modal-consumer-final.log",
+          "../evidence/legacy-modal-consumer-final.xml"
+        ],
+        "qualification": "Separate rebuilt-probe/native-MIDI/workspace selection passes 3/3 at final consumer source.",
+        "admissions": [
+          "docs/development/2026-12-01-prealpha/notes/A081.md"
+        ]
+      },
+      "retention_limits": [
+        "Only current/rebuilt-consumer success is used for final calibration; no silent reuse of the older member."
+      ],
+      "admissions": []
+    },
+    {
+      "id": "installation-configured-doc-identity",
+      "classification": "setup_failure",
+      "original_outcome": "Two distinct installation preflight refusals preserve configured notice/identity mismatch for docs/STANDALONE_APP.md and empty stdout. First: changed documentation against stale configured identity. Second: root attempted install before reconfiguration completed despite its after-reconfigure filename. Neither executes the application; root records the sequencing mistake in the separate terminal receipt.",
+      "evidence": [
+        "../evidence/installed-guide-metadata-final/install.stderr",
+        "../evidence/installed-guide-metadata-final/install.stdout",
+        "../evidence/installed-guide-metadata-final/install-after-reconfigure.stderr",
+        "../evidence/installed-guide-metadata-final/install-after-reconfigure.stdout"
+      ],
+      "source": {
+        "identity_input": "docs/STANDALONE_APP.md",
+        "before_configuration": "../evidence/installed-guide-metadata-final/configure-inputs-before.json",
+        "reconfigure_log": "../evidence/installed-guide-metadata-final/reconfigure.log",
+        "original_outcome_admission": "../evidence/installed-guide-metadata-final/summary.json"
+      },
+      "successor": {
+        "evidence": [
+          "../evidence/installed-guide-metadata-final/summary.json",
+          "docs/development/2026-12-01-prealpha/reports/installed-metadata-final.json",
+          "../evidence/installed-guide-metadata-final/install-after-complete.stdout",
+          "../evidence/installed-guide-metadata-final/install-after-complete.stderr"
+        ],
+        "qualification": "Distinct third copy-only install after observed configure completion returns zero and records exact 17-file relocated payload. Only STANDALONE_APP.md differs from prior executed install; original binary/scripts and 70 compared build/generated/configuration inputs remain stable according to receipt. No application rerun. All eight referenced stream hashes/lengths and the repository summary copy were independently checked by A088.",
+        "admissions": []
+      },
+      "retention_limits": [
+        "Successful third copy-only installation is separate from prior actual installed-script execution; it does not rewrite either setup refusal or claim a new application run."
+      ],
+      "admissions": []
+    }
+  ],
+  "artifacts": {
+    "../a056-browser-input-original-836345.py": {
+      "bytes": 31948,
+      "sha256": "836345cb88d23607b1b25a7a235b9b28b82034a3dd15b393ae5fb7e3116f5391",
+      "roles": [
+        "source"
+      ]
+    },
+    "../evidence/a069-incoming/apps/standalone/UiModel.cpp": {
+      "bytes": 85204,
+      "sha256": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2",
+      "roles": [
+        "source"
+      ]
+    },
+    "../evidence/a069-incoming/apps/standalone/UiModel.h": {
+      "bytes": 20219,
+      "sha256": "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638",
+      "roles": [
+        "source"
+      ]
+    },
+    "../evidence/a069-incoming/manifest.json": {
+      "bytes": 734,
+      "sha256": "45e1bcd41adc6a7724e3c85f2c261a73b3b5f095fd34b154975b9baec9c4cc2c",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/a069-incoming/tests/test_compare_performance_plate.py": {
+      "bytes": 57901,
+      "sha256": "edcf02e99ce66a9910e8f3173d6a66e929390321280581678e91fb277f93a4ba",
+      "roles": [
+        "source"
+      ]
+    },
+    "../evidence/a069-incoming/tools/compare_performance_plate.py": {
+      "bytes": 91308,
+      "sha256": "aab3b5acb2b4e9ff8d6c9491854d81f02a70f20ba618ef7424ace56cbb9744b5",
+      "roles": [
+        "source"
+      ]
+    },
+    "../evidence/address-undefined-browser-corrected.log": {
+      "bytes": 7044,
+      "sha256": "11525b06d831055ed149159edc78ed062d5e7d99ae7c52d93f654cc21db0a0a2",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/address-undefined-browser-corrected.xml": {
+      "bytes": 3801,
+      "sha256": "bbd513855a83f39a4b5733db4323eb01001ac60ee2a953638e6a13ba80355b28",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/address-undefined-browser-first.log": {
+      "bytes": 80984,
+      "sha256": "3932fef9309ae7b1af4a4bb23ab1b142b0a9052775ad885cb4e7557870582f0d",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/address-undefined-browser-first.xml": {
+      "bytes": 75751,
+      "sha256": "c7c88cd123e5c0f5a1378caa086c0de3acbd5539d622478834883456d40d5359",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/address-undefined-foundations.log": {
+      "bytes": 1117,
+      "sha256": "58fafec2b9ec8e17f069ca012c76d5f7f945f23670a1d43bbdd7b2619086b796",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/address-undefined-foundations.xml": {
+      "bytes": 3170,
+      "sha256": "80c4c1c15e5ca03d9465b9214c473cfbdb7ea53ee4b1da2d006e948fc363e66a",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/asan-held-prefix-diagnostic/diagnostics.json": {
+      "bytes": 81529,
+      "sha256": "ce3b4b570f33c9866c443cc810f71f8cd9ba1bb6c2af457bfd57cc5fd1191c57",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/asan-held-prefix-diagnostic/input.b3ui": {
+      "bytes": 462,
+      "sha256": "b51dcd3ea13afe9693f3b56a76284b67e7a988a5937d764038a844829dfa3363",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/asan-held-prefix-diagnostic/legacy.b3controls": {
+      "bytes": 310,
+      "sha256": "3208bb113d4579aae120eac9d4b1de01c8451e0eec96d8702792493841cfeb07",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/asan-held-prefix-diagnostic/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/asan-held-prefix-diagnostic/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/asan-held-prefix-diagnostic/summary.json": {
+      "bytes": 1100,
+      "sha256": "461fc322763f0598b265b3620ce6bb4287a3162159c78e9b2722bb070eb51b31",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/audio-restore-recovery/apply-default.b3input": {
+      "bytes": 303,
+      "sha256": "f1f3de5c3cf831ffd986cd09c299c033b4c11da3fa78a6b5309aa94ac08407d0",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/audio-restore-recovery/diagnostics-capture.json": {
+      "bytes": 57842,
+      "sha256": "38dbf9f4b7d8e4890ffe2907c286cc67974f11e8208a9ea30e2233777c04091d",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/audio-restore-recovery/diagnostics.json": {
+      "bytes": 57070,
+      "sha256": "5340e3e9f73d50cc3f67cd87f53c10935525ee40b7a22823007287a0d08bf641",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/audio-restore-recovery/run-capture.log": {
+      "bytes": 169,
+      "sha256": "7d248c8b6f36694a71baf8cb45879418640e8a41af50079d66f966653429f742",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/audio-restore-recovery/run.log": {
+      "bytes": 169,
+      "sha256": "7d248c8b6f36694a71baf8cb45879418640e8a41af50079d66f966653429f742",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/audio-restore-recovery/summary.json": {
+      "bytes": 927,
+      "sha256": "4e015a11e63c6519ed58da93b41974e932bbf8a3b46d4f13c11e118225e6ac92",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/browser-capacity-original-build.log": {
+      "bytes": 582,
+      "sha256": "cb0059062b40a26c4192600c894b203a38b1fd735038702ead147898f09cca26",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-capacity-original-fixture.cpp": {
+      "bytes": 46165,
+      "sha256": "caa1db3075cb251ee11d83fdf96293cd95bc963d7cc9a10960aeda63c041eec4",
+      "roles": [
+        "evidence",
+        "source"
+      ]
+    },
+    "../evidence/browser-capacity-original.log": {
+      "bytes": 1840,
+      "sha256": "ec3ea02e72e6cc08f528b035db9a4ab0b2f0b47814174ebbce536f20cf29ca30",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-capacity-original.xml": {
+      "bytes": 676,
+      "sha256": "aabbb4b55597eb6383de05cf0e5703f52b34bfd8f95e660fb1dc65a8a4c840bd",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-capacity-path-setup-failure.log": {
+      "bytes": 200,
+      "sha256": "7c0c8ec4f9f88bf8f866d792013bb5667cb2d728d9edb3b5c4d892bc425b405f",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-existing-journeys-first.log": {
+      "bytes": 2322372,
+      "sha256": "4b8464a8b2626c610a991cfbe00ad723577a6043a0ba80e255c8674ab50ec98a",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/browser-existing-journeys-first.xml": {
+      "bytes": 345267,
+      "sha256": "a20a9f86f754ef498f1964ac5e4aa90d00c39527051e1941d59d1debf5dda795",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-existing-journeys-schema.log": {
+      "bytes": 7024,
+      "sha256": "40368ba9370f483a0a91699efc9decad240e4ff0f89936670cf6d6d63c9e0085",
+      "roles": [
+        "successor_evidence",
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/browser-existing-journeys-schema.xml": {
+      "bytes": 9397,
+      "sha256": "822c68cfa3e113374938b3e5c1934981b198578914718d2574b3dfed67bc32ae",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-feedback-address-undefined.log": {
+      "bytes": 1631,
+      "sha256": "9cceefeec5a0124c96b62c2d6c17710f839bde2a9ccb7faecf207e0fe6711735",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-feedback-address-undefined.xml": {
+      "bytes": 660,
+      "sha256": "25a39ea45e34adfeee34f7b55969c4c6282d16f68ba3df8ce4fae60970f45a9a",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-feedback-corrected.log": {
+      "bytes": 1599,
+      "sha256": "b430d1546c4e2b9c7995366e9bc2f260bf84919e7908c0519fd86822cf40323a",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-feedback-corrected.xml": {
+      "bytes": 661,
+      "sha256": "0e18e5b9f5147edfa4cdfca2dd7dcf088d827fe37e6a592f907e630d4386a110",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-final-gallery/hammond_standalone-candidate": {
+      "bytes": 4530064,
+      "sha256": "3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d",
+      "roles": [
+        "binary"
+      ]
+    },
+    "../evidence/browser-gallery/hammond_standalone-candidate": {
+      "bytes": 4487072,
+      "sha256": "ca6fb169668a138c6d78e811d0181dc7d5c36bda2cc944277b97ade621c9ef29",
+      "roles": [
+        "binary"
+      ]
+    },
+    "../evidence/browser-gallery/manifest-before-a042-metadata.json": {
+      "bytes": 105931,
+      "sha256": "d3eba5d5c570d245a73b9fd97dc9d16427df8d8ec93d4722d1223096b7205db4",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-gallery/run.log": {
+      "bytes": 931,
+      "sha256": "90cfb9da2bb84ecd6bc06903885c0c6176758f2969184d7bb3b75c8f7a4c23eb",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-gallery/setup-failure.log": {
+      "bytes": 399,
+      "sha256": "18791396b55b1dcef92c016f020b0c8ca580250b91d90db6c7f538d78e169947",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-navigation-corrected.log": {
+      "bytes": 232,
+      "sha256": "39334aa30816422bd496526443f4a3d7242de4051fbcb21a96ea291474b07bdb",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-navigation-corrected2.log": {
+      "bytes": 349,
+      "sha256": "5d8eba2c38edee1afc7031a63e74d484c1c77a3b35f51f332a3efdc082c8b16e",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-navigation-corrected2.xml": {
+      "bytes": 910,
+      "sha256": "0fe3c18c8cb40f0c5b27856e095e0a0987f3bad2b3a4d2b296bb8a2f989e6a1b",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-navigation-editor.log": {
+      "bytes": 672,
+      "sha256": "f9839ae7272fda04a7f2a1215f44f23260122499f8f9ae9a23d9f5202e716987",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-navigation-editor.xml": {
+      "bytes": 1171,
+      "sha256": "3810f1226b2a47ea1ba764371250432282d1d82e9c3e27f01e4c658beb0cf82e",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-panel-raster-second.log": {
+      "bytes": 1656,
+      "sha256": "46e10aa73a798039cbe5c44d4532561d98f6864989ee92f0644aeee4d8a618fc",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-panel-raster-second.xml": {
+      "bytes": 585,
+      "sha256": "22e51690cf3707eeb1d120c9a65dbba2168ce3978a2845da34e1af23e3b1c77c",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-raster-focus-first.log": {
+      "bytes": 2527,
+      "sha256": "72d6857615d263b2ff28771c774b93b4aa7582bbca5f9983024b4319ecc118ea",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-raster-focus-first.xml": {
+      "bytes": 1049,
+      "sha256": "f8fa9b815842d308fa1e524f0fbc54eaf38e1988bb19447947a291ed345e0f76",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-recovery-cli-input-release.log": {
+      "bytes": 6988,
+      "sha256": "4da3b3006f98e8666d185e785920473caa3fdd6a6fbe9ae28716c21987e41b32",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-recovery-cli-input-release.xml": {
+      "bytes": 3804,
+      "sha256": "e6cae604afec02f51a163b757e819693331997fbf22da1a9844a479ac3514575",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-status-replay-tests.log": {
+      "bytes": 548,
+      "sha256": "7b70780ccd4857fa376b8d6b9e163e0dc1eb862a2bcda2e64865836f9662e1f1",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-status-replay-tests.xml": {
+      "bytes": 1994,
+      "sha256": "bdb0777140b759e680f09da656293bac2d9ea1598df118c8a182d8c1b57d02db",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/browser-unconfirmed-original-build.log": {
+      "bytes": 763,
+      "sha256": "7426ddc6e318a56db90b89d628789b82883e04f32c07dec0803ff99325d13916",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/browser-unconfirmed-original.log": {
+      "bytes": 1796,
+      "sha256": "a9b79bb3a5e25c5a0c2c3d09c574801c1a4633a650c5263cab9833630acff9fb",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/browser-unconfirmed-original.xml": {
+      "bytes": 619,
+      "sha256": "5c6484b5bfb87879d65d93514038af6af5c46add51bfd16d65f67ecbc7c50e6b",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/drawing-link-native-configure.log": {
+      "bytes": 9658,
+      "sha256": "2a7df4bfdd5502e534ff3cdcdcdaf928e7a4fea781e7046a96e559a12ba6f366",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-corrected/diagnostics.json": {
+      "bytes": 78605,
+      "sha256": "6c692139415a2119d3da9469115853a6eecb3bb5abb380f04587a7c8abed2002",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-corrected/hammond_standalone": {
+      "bytes": 4487064,
+      "sha256": "25ee737e343137f7c8e118f7c5cd463ad817b37c25ff073a0746011a983b1777",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-corrected/input.b3ui": {
+      "bytes": 298,
+      "sha256": "d0ce64f78b734b639359d26a5f3cefd322d21cccd0e8854ffeb6e0d4a9999fb2",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-corrected/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-corrected/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-corrected/summary.json": {
+      "bytes": 1145,
+      "sha256": "d959415f1873ab6d756d7c034a282cd1c72236caa4f426a5ed611d714a8fdf26",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-first/controls.b3controls": {
+      "bytes": 310,
+      "sha256": "3208bb113d4579aae120eac9d4b1de01c8451e0eec96d8702792493841cfeb07",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-first/diagnostics.json": {
+      "bytes": 86477,
+      "sha256": "9d2d299f047d29ac50f539c2183f6259fa49418859a3e45a46e4443f37d9e861",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-first/input.b3ui": {
+      "bytes": 298,
+      "sha256": "d0ce64f78b734b639359d26a5f3cefd322d21cccd0e8854ffeb6e0d4a9999fb2",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-first/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-first/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-browser-down-first/summary.json": {
+      "bytes": 776,
+      "sha256": "1024a8b533c04fa29b65322e0d254f2ed54eb5904c1de5fbe7d1ac05691343ae",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/duplicate-pointer-address-undefined.log": {
+      "bytes": 411461,
+      "sha256": "70873de6769346f73d4fef4ebaaccd5a4c823146b8adbc2430ef12b101dcd9e3",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-pointer-address-undefined.xml": {
+      "bytes": 205620,
+      "sha256": "4c755aa68901871be0092d2f383ebe6e49ace9bee1e983788e3b40d678bd356b",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-pointer-negative-control-admitted.json": {
+      "bytes": 1114,
+      "sha256": "f645475947613058cdd219f550116dfc569bb3bc6858502910bf50c3ecddb709",
+      "roles": [
+        "evidence",
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-pointer-negative-control.json": {
+      "bytes": 527,
+      "sha256": "7df91f4185f19783a9ab49758abcb71e70a85ea6b50e87d6f95fc114f6fbd3ab",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/duplicate-pointer-negative-control.log": {
+      "bytes": 68109,
+      "sha256": "fedbce03632b7dc0937c2d23393f1800344806318955142389f7811800640d7a",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/duplicate-pointer-release.log": {
+      "bytes": 5757,
+      "sha256": "bdb02ce532b332e0acce1f91d6b057c827cfc97f25b2203f213869dcdc2d7151",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/duplicate-pointer-release.xml": {
+      "bytes": 3275,
+      "sha256": "9826ab2e015d7fcdbf44f73381b428b64b4e7395c23c60721c69ced0e2769796",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/final-modal-address-undefined-config.json": {
+      "bytes": 834,
+      "sha256": "44c6ef7a5a93a435096a5b90a407dabb2359eb04196f3f926f0beeadf9f61577",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/final-modal-address-undefined.log": {
+      "bytes": 8402,
+      "sha256": "fef42ea7fc47a586923c3b6842dea28a9e8dab966b86f4cfec1dcc5dbe15d1b0",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/final-modal-address-undefined.xml": {
+      "bytes": 2959,
+      "sha256": "77701f0c740fecb9e4bfd568432beb19e2aeed53f467958c91754c073e997271",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/final-native-all-build.log": {
+      "bytes": 21304,
+      "sha256": "f0e01ba921f0abf3d1e559bb5a025deacc945e4326cca591a415f11c93938b6b",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/final-native-all.log": {
+      "bytes": 609958,
+      "sha256": "af105d1bdb5f3cd6c921e642f49f8582dedabc232cb51df774c97aa3e069f919",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/final-native-all.xml": {
+      "bytes": 167284,
+      "sha256": "2354e96a50f90c05483f2d3e688fd7c49099de1c0f84dac4d7e3efbd2623d23c",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/final-source-inputs-after-full.json": {
+      "bytes": 82307,
+      "sha256": "3c15f592547bd8c10695e4ae8beb19c8ac71f310e85c96c43345b7338010b3da",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/final-source-inputs-before.json": {
+      "bytes": 82177,
+      "sha256": "7af5925ea3a787d32747e3b1ae8ecdde1926d6d0571b795af31d79984f6c9670",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/configure-inputs-before.json": {
+      "bytes": 15623,
+      "sha256": "def3608effe84d9c9cbc6ad294716a67e30760353026fe8c147db4eb517f6989",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/install-after-complete.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/install-after-complete.stdout": {
+      "bytes": 2774,
+      "sha256": "0f9831dd969526fca6f8792eb38ac3a7bb04904298b4817f222ebfca523c4519",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/install-after-reconfigure.stderr": {
+      "bytes": 275,
+      "sha256": "da027554332f44103030eb78840712f038c79b2757a91932a6fa0379b6499ec3",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/install-after-reconfigure.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/install.stderr": {
+      "bytes": 275,
+      "sha256": "da027554332f44103030eb78840712f038c79b2757a91932a6fa0379b6499ec3",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/install.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/reconfigure.log": {
+      "bytes": 9658,
+      "sha256": "9b4cbcee966d08fe83bc461b4950ab8c1e037c307fa37d4e5fc2f7bf7d4c0b20",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/installed-guide-metadata-final/summary.json": {
+      "bytes": 5438,
+      "sha256": "22b1183a73d1c6761b8affeb9041a1630c0418a24db12c5339137db3022f5952",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/legacy-modal-calibration-build.log": {
+      "bytes": 725,
+      "sha256": "c51b68609ab7e0db0b27304cb80b757017b108010d5ef2baddc76ef5773c59b7",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/legacy-modal-consumer-final.log": {
+      "bytes": 11581,
+      "sha256": "c3b14d0975f919d06e7340948676a10326afb171e0ab26aceddbaa45aae7f94f",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/legacy-modal-consumer-final.xml": {
+      "bytes": 4358,
+      "sha256": "d1ed347b70c652c4a73e1675c1e22addf7f732032c4ed7b68d5465f42e2dc69f",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/legacy-modal-repair-native.log": {
+      "bytes": 27329,
+      "sha256": "90e3f7e8698a15498f99f385994412332f72b4eacb67b4f9405094eb874a2943",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/legacy-modal-repair-native.xml": {
+      "bytes": 12169,
+      "sha256": "01c9a7824d3b41d61ee6093ccf7638b7b04576c3ed17582d03d0bc7f63fb4092",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/library-availability-build.log": {
+      "bytes": 81,
+      "sha256": "e4e73992dfcdd2b5701b3537609f526d36b30fbe5ac7ceee35e0c8c4fd9147a3",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/library-availability-first.log": {
+      "bytes": 353,
+      "sha256": "e5416c3ac7c60b36e449c27b37fa3ec34f003a5bea8d4b53ae97c39dee3f1bf3",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/library-availability-first.xml": {
+      "bytes": 463,
+      "sha256": "e78ce61f668ac5a53090696b19671f8cee0bf0c6ca2a0db4d9617ae799a429a5",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/main-before-a059-dispatch.cpp": {
+      "bytes": 193035,
+      "sha256": "1aec18508ec2f646ebf44b700997090809d117026a2afa445c4170fc96e34c57",
+      "roles": [
+        "source",
+        "evidence"
+      ]
+    },
+    "../evidence/main-before-legacy-modal-repair.cpp": {
+      "bytes": 194185,
+      "sha256": "97423a96eee8bd6e7b2f3c2ce9088d9b04219dd12af826d8178f0e334fe90fa6",
+      "roles": [
+        "successor_evidence",
+        "source"
+      ]
+    },
+    "../evidence/native-browser-input-first.log": {
+      "bytes": 6367,
+      "sha256": "58de050e1af28b801c7a234a385725b9dee77690117fec8e9bbc8319c78ce27a",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/native-browser-input-first.xml": {
+      "bytes": 3812,
+      "sha256": "94819c1076cc76ca0b38bb966325aa3b19af9345edb99c92795ed22aab84491d",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first.log": {
+      "bytes": 2756,
+      "sha256": "85279a9f8944160da8d96110faaa1528da2959167c54edc2301732015f007c29",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first.xml": {
+      "bytes": 1473,
+      "sha256": "c70ad710913e0d66d334c30f128235c488a9524522525bec62c16c559dd9972a",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/MIDI input.b3midi": {
+      "bytes": 156,
+      "sha256": "3e899a5865af57871e483a52caad1e0e01502d77c2c04897776d3d2b0518807f",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/browser input.b3ui": {
+      "bytes": 420,
+      "sha256": "9af4ace84e72e9f14c8dc3e725e6bf0c3a257d5a744d58de258e4a5c56546dcb",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/diagnostics.json": {
+      "bytes": 156031,
+      "sha256": "8a89b68821b29e740a5951c83977bdd20f331756aba35630f66ec7cee7fe879d",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-1/process.json": {
+      "bytes": 869,
+      "sha256": "337786755d2b65795051aaf858ec6fd077b3f5560806f4e64de0a5eb8645c0b6",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/MIDI input.b3midi": {
+      "bytes": 156,
+      "sha256": "3e899a5865af57871e483a52caad1e0e01502d77c2c04897776d3d2b0518807f",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/browser input.b3ui": {
+      "bytes": 420,
+      "sha256": "9af4ace84e72e9f14c8dc3e725e6bf0c3a257d5a744d58de258e4a5c56546dcb",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/diagnostics.json": {
+      "bytes": 158634,
+      "sha256": "b5c597a3ede12c80fdc1169f7e9b86c8d59bb8b687a5059a4adacbe87d51e199",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-browser-midi-first/test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order-2/process.json": {
+      "bytes": 868,
+      "sha256": "eeac9115450ca568b1871e283dc12719b1b840edaf937e92dfe62303fed5a02b",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-build-01.log": {
+      "bytes": 70540,
+      "sha256": "72cebb249807e721d668487985c85e857a8353aa9528ae142ea27f6b21b3562a",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-library-journeys-bootstrap-LastTest.log": {
+      "bytes": 3340,
+      "sha256": "dc232de8e0047fc76ed8db5b0148d7063c54b974d507c8175416aa502944e87d",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/native-library-journeys-bootstrap.log": {
+      "bytes": 482,
+      "sha256": "64ecc8eec72e2aa2a7d4caae25e7386d5526339471c12d84ae117fca713b6dd2",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/native-library-journeys-bootstrap.xml": {
+      "bytes": 1576,
+      "sha256": "7058c6496fc8a242795f762bbec8d557169b7c0c662bf1b84e387a7ac7e21b03",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/native-library-journeys-first.log": {
+      "bytes": 856651,
+      "sha256": "d2b2cac95434d5d58a4239f632aeb4627ed128678bcf7f4d97475ef932edb3bd",
+      "roles": [
+        "evidence",
+        "identity_record"
+      ]
+    },
+    "../evidence/native-library-journeys-first.xml": {
+      "bytes": 308227,
+      "sha256": "3632ab642c1426b1092b2a0c84fdafeb984426d1b1b3f593e143637400b2c53d",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/native-library-journeys-summary.json": {
+      "bytes": 1253,
+      "sha256": "5d0254b1e685666033ea1e4afb477b4de6cf058ab0f610598f96a013a006086f",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/p1-browser-final-after.json": {
+      "bytes": 83166,
+      "sha256": "201adeb24d954529aeb8afa04dfa4261151d6d476058833d43818ec8f40f6bcc",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/p1-browser-final-before.json": {
+      "bytes": 85079,
+      "sha256": "793c950adf5f46e467611c7966855ce56f13475d1537baeb7650e16c6372123b",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/p1-browser-final.log": {
+      "bytes": 10259,
+      "sha256": "ef79329b795320f7bf604a2f66774bca103a1b9bb42805359967fd2099afc9fe",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/p1-browser-final.xml": {
+      "bytes": 2023,
+      "sha256": "45a790c5506c3a00ea9f7f5bac2360bec20d3e175dc0bbd061730a86ba14c5b6",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/p1-full-original-numerical/report.json": {
+      "bytes": 5522,
+      "sha256": "a5c233f64d47b4b66718fb9422727608386deec689077df6ad24901058572413",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/recovery-dispatch-address-undefined.log": {
+      "bytes": 15866,
+      "sha256": "680f4b787b01d97df813d7bd6eef962f60368fe650d6d8689711c9880938c32e",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/recovery-dispatch-address-undefined.xml": {
+      "bytes": 9146,
+      "sha256": "e312e46ab860fc53b9bf04221e36ee20126493688bd6a30c663a2efa420b52e4",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/recovery-dispatch-release.log": {
+      "bytes": 15774,
+      "sha256": "00715d6c185acab894c9a55b55735256a500378d11b6938f3c77982f98b3ff67",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/recovery-dispatch-release.xml": {
+      "bytes": 9154,
+      "sha256": "af870f5566e4151b06a6a9e7e52813f961cd1be1deb97cb16b85e5d155edc499",
+      "roles": [
+        "successor_evidence",
+        "evidence"
+      ]
+    },
+    "../evidence/sanitizers-configure.log": {
+      "bytes": 23031,
+      "sha256": "fffd5ab8aed4f2ca1a85ca853b94dda7943afff651609384e4356192c1987a62",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/sanitizers-foundations-build.log": {
+      "bytes": 26159,
+      "sha256": "c1339aecf5a197828c2c6d00e8086eb0fda31e9ab59d6306067fe3b97b5951b5",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/sanitizers-foundations.log": {
+      "bytes": 2822,
+      "sha256": "080e0c9653b39114977cccefaff2e7ebfa470ecc2498efd9ccfad48b586d92c2",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/sanitizers-foundations.xml": {
+      "bytes": 2880,
+      "sha256": "77ccb7eb00879ad0c103db50d4a579fb24dad6b0b3f3040ea0fe7ee7e4bab977",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "../evidence/stopped-library-release-first.log": {
+      "bytes": 2578,
+      "sha256": "1f091a6db25f805082d371ef233de982acfb94171d7c73fa3be97e8757389215",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/stopped-library-release-first.xml": {
+      "bytes": 1300,
+      "sha256": "ab8145d255b8a8b72bc4544853e1afacf6e2f2019eff2d61812496a236544038",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/vst-first.log": {
+      "bytes": 1083,
+      "sha256": "5429c1a0ca3c2d3645def5e0bca47d2a3d2a64f015bc50f18aec67f3eaa54aee",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/vst-first.xml": {
+      "bytes": 6644,
+      "sha256": "a53f8256a0136c6e3b3410f4cd964d32a2853357ca80e7ebe47b366ab2a027eb",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/vst-mapping-expanded.log": {
+      "bytes": 435,
+      "sha256": "1022494ee1e06f1ef518ad1b5fc9417e814ad1da3883018cb4f8331f31152f9c",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/vst-mapping-expanded.xml": {
+      "bytes": 1045,
+      "sha256": "1fee92b81dc9dc8e370df96b0d624eaa79e5f21002fe901925ea431b3292597b",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "../evidence/vst-validator-first.log": {
+      "bytes": 2760,
+      "sha256": "2e6d37d7a484cd1e759d3e9209cca21847e55fe8b6b18e0b2a7343373909219e",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "/tmp/a058_checker_probes.py": {
+      "bytes": 9504,
+      "sha256": "714fe41110578633d6b0e701d1a8df0c27716cd637f967ccef427b885b768d72",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "/tmp/p1-frozen62-tf60iffv/report.json": {
+      "bytes": 5522,
+      "sha256": "a5c233f64d47b4b66718fb9422727608386deec689077df6ad24901058572413",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "AGENTS.md": {
+      "bytes": 45308,
+      "sha256": "0dbf35ced83f6fc15fd700908e945bb983b6502951f679d70c0486a9f0217ca6",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "apps/standalone/native_tests/test_standalone_browser_raster.cpp": {
+      "bytes": 64175,
+      "sha256": "58752ec35259f30d6388318cd53a79e80d294e1d2a1952cad8b823430a62d297",
+      "roles": [
+        "source"
+      ]
+    },
+    "apps/standalone/native_tests/test_standalone_library_midi_app.py": {
+      "bytes": 37463,
+      "sha256": "fcc39f90a804ac4f6165574eecdd8e164ffd9ad91d23f87cc30ed9e6662e15b7",
+      "roles": [
+        "current_source"
+      ]
+    },
+    "apps/standalone/native_tests/test_standalone_midi_cli.py": {
+      "bytes": 41122,
+      "sha256": "37ecb6bd48017cee656629e3cac51bc5fa3a1979f1bc2c58d8228113debdf18f",
+      "roles": [
+        "source"
+      ]
+    },
+    "apps/standalone/tests/test_standalone_library_recovery_recall.cpp": {
+      "bytes": 31108,
+      "sha256": "739ae381dee10092c34d0e8a92182eba26acfba394576c527aa3ee631c12c30e",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "apps/standalone/tests/test_standalone_ui_recovery_dispatch.cpp": {
+      "bytes": 28601,
+      "sha256": "e19df78ec9df02fc53f12662b513c3f3ccceaf3d16f81b6c92b35f0279cd2f21",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/PLAN.md": {
+      "bytes": 68896,
+      "sha256": "395f8ae4652d778ad3174e7ca64a18b1369309f2addc7f1147e0dc542f4d6bc2",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/development/2026-11-16-console-completion/reports/A59-concurrent-timeout-admission.json": {
+      "bytes": 50978,
+      "sha256": "cef9a8f76afd2ea962de47caf2c12922b735c6ecca6a88fc3bb246a60c9db6e1",
+      "roles": [
+        "immutable_historical_receipt"
+      ]
+    },
+    "docs/development/2026-11-16-console-completion/reports/final-closure-concurrent-ci.json": {
+      "bytes": 41230,
+      "sha256": "7d7ba1b07bafcf579b5ecfb37f66ca366899cb5988ec59bdd53537364c834580",
+      "roles": [
+        "immutable_historical_receipt"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/CHECKPOINT.md": {
+      "bytes": 16974,
+      "sha256": "9f8e2dc68eabbe3df087acc3f97589cc76532070d7d97cf845abcc6b0ce82145",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/ROOT_INTEGRATION.md": {
+      "bytes": 21973,
+      "sha256": "36b01bf5570248ede6f6f09ef8c5962d4d911016b5cd73f142b47c02c34ab133",
+      "roles": [
+        "evidence",
+        "successor_evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/SCOPE.md": {
+      "bytes": 2794,
+      "sha256": "e0e84aa5806f6056d570b01d9b8bd1864f0993034178772bee87345288c96c6a",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/check_session.py": {
+      "bytes": 9387,
+      "sha256": "baffea448d421622362ce1ff05a84d2232a0e5ae2163c228cea44e201dc8e509",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/local-sanitizer-environment.json": {
+      "bytes": 735,
+      "sha256": "dd0c1f7244ab6ae821bf4e07d60edd4deec355b3cd05979b5cb41b3b1da94f99",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A017.md": {
+      "bytes": 4111,
+      "sha256": "a37f82dc1bdb8cbbe28bfcd884f1e8d78d87ab899bd808b20ce97fc1badfbd62",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A019.md": {
+      "bytes": 3829,
+      "sha256": "5def6bc379cbc39f6feaa4fcc277314f1e77f0ccc9eb2ceba0316af3ce5787ff",
+      "roles": [
+        "identity_record"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A020.md": {
+      "bytes": 3525,
+      "sha256": "4332738a25e9a6073b4e3ba72b8f3fee01d2aae8ec510e66fd53322033b40288",
+      "roles": [
+        "admission_or_source_review",
+        "identity_record"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A022.md": {
+      "bytes": 4061,
+      "sha256": "b5491c4f954e42067553fe09d9b56c78e8004000959de76cc412a152d248d351",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A023.md": {
+      "bytes": 3968,
+      "sha256": "e0faab486bce048ad54a035b80d6fb95afdb10162927c329883a3fadab03ac12",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A024.md": {
+      "bytes": 3756,
+      "sha256": "bf32e5e6c6b002911d996f45f165c012baa712bce882975dde852c3cb948764b",
+      "roles": [
+        "identity_record"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A026.md": {
+      "bytes": 4456,
+      "sha256": "ffb5c925f4849378cff77ea64ab4e76d2ae35bc270381a861d443afa3cc3ba42",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A028.md": {
+      "bytes": 4688,
+      "sha256": "8ea380ea523b0aa1173e3a4b9378d4cb81cdee43041d72b11c3f6228eaf26a0a",
+      "roles": [
+        "identity_record",
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A029.md": {
+      "bytes": 3809,
+      "sha256": "db1e00db0b53f15b871583900e664a9419848692747d8949b2720bba23b6dd1b",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A032.md": {
+      "bytes": 3817,
+      "sha256": "91706a5f4b3b25d8b1f6f5c98271bafd3902dba80a7045861967646d9f682321",
+      "roles": [
+        "identity_record",
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A033.md": {
+      "bytes": 3824,
+      "sha256": "bb3a723dace56f06d2612a18fdcc6a576f6d416f34bd5cf805bb72994dc7899c",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A043.md": {
+      "bytes": 3526,
+      "sha256": "c70b6f870645af3f66b9d63fd355bcb91bce002e116b6299a429f0b8efe85299",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A045.md": {
+      "bytes": 3232,
+      "sha256": "454a0a8af812b1fb2e693c61cec235b79577bc5dbcd07132578cad504ad20d74",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A046.md": {
+      "bytes": 3931,
+      "sha256": "2e0223357eeaecd130c59d8e03f1aaed2b4dd40539ef05706782121066c26386",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A048.md": {
+      "bytes": 3194,
+      "sha256": "b0be9da511bc546578860327c0f605d99e808a28662917d57d5a746a12776c5b",
+      "roles": [
+        "identity_record",
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A052.md": {
+      "bytes": 3422,
+      "sha256": "962468eef38c217b5aef3b2d89aa51a3cb76f150d66e15a06505af74c059648f",
+      "roles": [
+        "identity_record",
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A054.md": {
+      "bytes": 4347,
+      "sha256": "85160b05646db04502577af6bd435a1a51b2ba2b3caa8d2824bf1e0383f5c225",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A055.md": {
+      "bytes": 4629,
+      "sha256": "6ba2cddf7b5271035390fb5d461107ca8282d34fe4b32e23c69206045b293437",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A056.md": {
+      "bytes": 4393,
+      "sha256": "230af7f5a222546c474ae4b81fe08cbd39fdfa1b3547bd19ea39064354846871",
+      "roles": [
+        "identity_record",
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A057.md": {
+      "bytes": 4177,
+      "sha256": "b19f2c80c7d735bf90e1809642046eceef26e5f7ff233644fbe5ed8b1fb8a3b7",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A058.md": {
+      "bytes": 3495,
+      "sha256": "de5c4c74830af42b6a8da2bca851596d8658658351d315176e53d15396585471",
+      "roles": [
+        "admission_or_source_review",
+        "identity_record"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A059.md": {
+      "bytes": 4408,
+      "sha256": "21bdc4e3c47d62dd265ce19f78594d161d6a8bf2f5ccee62a81205e3c6284555",
+      "roles": [
+        "identity_record",
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A061.md": {
+      "bytes": 4564,
+      "sha256": "4fa736d0138bf84eb93095f94c009fae48485d7536110459c993fc909d6420e8",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A068.md": {
+      "bytes": 4447,
+      "sha256": "7a25505e4da126eb1a4e70ccba8a1036d88e26da2dd66454b5a5be6970901702",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A071.md": {
+      "bytes": 4609,
+      "sha256": "90f733a38f34b05b61e13e36e89b6cd62dc7ee1abd2362f347b67dd952a70f4d",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A080.md": {
+      "bytes": 4742,
+      "sha256": "9ce77fa9e3f863e91ce215a4b3a906814c52dbe611b76a0fc3a6525e0c1ef307",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A081.md": {
+      "bytes": 4065,
+      "sha256": "0e6f2be72b2212d2d4156295d75c0d3e2674e0b76d54d47fb639b724f16cb74e",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/notes/A084.md": {
+      "bytes": 3958,
+      "sha256": "9daa66176092f54123b919267d0b4b0fa2ff082cad21b29e640b43af6c272f13",
+      "roles": [
+        "admission_or_source_review"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/reports/full-native-original.log": {
+      "bytes": 609958,
+      "sha256": "af105d1bdb5f3cd6c921e642f49f8582dedabc232cb51df774c97aa3e069f919",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/reports/full-native-original.xml": {
+      "bytes": 167284,
+      "sha256": "2354e96a50f90c05483f2d3e688fd7c49099de1c0f84dac4d7e3efbd2623d23c",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/reports/installed-metadata-final.json": {
+      "bytes": 5438,
+      "sha256": "22b1183a73d1c6761b8affeb9041a1630c0418a24db12c5339137db3022f5952",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/reports/local-qualification.json": {
+      "bytes": 179158,
+      "sha256": "a39692d8a47702b59eba6cb47a952899b6869b04f1aba31654dc7a999b959bb6",
+      "roles": [
+        "evidence",
+        "successor_evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/reports/p1-browser-final.json": {
+      "bytes": 54368,
+      "sha256": "7eb4edb1b9e5af479c606a201f68c6cf92cb879a1ab127e621a2023edebb7ee5",
+      "roles": [
+        "successor_evidence"
+      ]
+    },
+    "docs/development/2026-12-01-prealpha/reports/p1-original-source-refusal.json": {
+      "bytes": 5522,
+      "sha256": "a5c233f64d47b4b66718fb9422727608386deec689077df6ad24901058572413",
+      "roles": [
+        "evidence"
+      ]
+    },
+    "docs/reviews/PRESET_FINAL_HOSTED_ADMISSION.md": {
+      "bytes": 6876,
+      "sha256": "913a5afcaf1e16f1ac418ac90382c06530071294d5abf45d748d6ee48b5c3075",
+      "roles": [
+        "immutable_historical_receipt"
+      ]
+    },
+    "docs/reviews/REPLAY_UI_HISTORY_ADMISSION.md": {
+      "bytes": 11604,
+      "sha256": "77d10f9a2275fd7217f8fcfeef594140d12a0c6572f1d9a8d815a923dc04b1b6",
+      "roles": [
+        "immutable_historical_oracle_admission"
+      ]
+    }
+  },
+  "integrity_observations": {
+    "original_frozen_input_count": 703,
+    "original_before_after_equal": true,
+    "original_full_ctest": {
+      "name": "Linux-c++",
+      "tests": "272",
+      "failures": "3",
+      "disabled": "0",
+      "skipped": "0",
+      "hostname": "855e89abfb82",
+      "time": "910",
+      "timestamp": "2026-12-01T08:27:01"
+    },
+    "original_failed_cases": [
+      "python_test_compare_performance_plate",
+      "test_standalone_performance_plate_numerical",
+      "test_standalone_midi_cli"
+    ],
+    "repository_full_log_xml_copies_equal_originals": true,
+    "three_original_p1_report_copies_equal": true
+  },
+  "historical_references": {
+    "receipts": [
+      {
+        "path": "docs/development/2026-11-16-console-completion/reports/final-closure-concurrent-ci.json",
+        "matches_base_git_bytes": true
+      },
+      {
+        "path": "docs/development/2026-11-16-console-completion/reports/A59-concurrent-timeout-admission.json",
+        "matches_base_git_bytes": true
+      },
+      {
+        "path": "docs/reviews/PRESET_FINAL_HOSTED_ADMISSION.md",
+        "matches_base_git_bytes": true
+      }
+    ],
+    "intel": "Source f3829f50192bcf8fef8bafe72ac43c09d1f4c72c: original macOS Intel preset-raster 30.07 s under unchanged 30 s guard; 77/78 native tests. Remains open historical observation, not a new failure or repaired timing claim.",
+    "apple": "Source cc6be852d616ec5887485e3fccc39ddb1db22006: three macOS jobs cancelled with runner0 and no steps; no execution or cancellation cause established.",
+    "method": "Only the three named timeout/cancellation receipts and the existing MIDI-history oracle admission were read/hashed against base Git bytes; no historical raw-archive rescan."
+  },
+  "unresolved_retention_limits": [
+    {
+      "id": "L1",
+      "finding": "original-full-legacy-midi-maximum-history",
+      "limit": "Unavailable original MIDI failed-child payload remains the A071 limitation; no re-created bytes or rerun can fill it."
+    },
+    {
+      "id": "L2",
+      "finding": "startup-acknowledged-copy-before-300ms",
+      "limit": "Only bounded startup diagnostic excerpts remain; no complete original replay histories."
+    },
+    {
+      "id": "L3",
+      "finding": "held-command-prefix-sampling",
+      "limit": "Original excerpt is truncated; later unchanged diagnostic is separate evidence, not original missing copies."
+    },
+    {
+      "id": "L4",
+      "limit": "Early main source hashes 2819ea6035f31dd20d1733d38277fde294973eb637536203b1594d910724afbe, 30f2c0e016063ee1c70bab1fb193973880601ee5d8972e3abae844ac50a7eb06 and 37caef4fcd58a4059c67015fc82a61f5d7cc568fdff492e0d263929d9a063021, and original painter hashes cdfe82350dc9c6fdf5954f8286b7fdf2f2d7ff7b5d7699bcbc72b43de4028832 and 8db39f49a2381ec291b5bec21f0aad53dc8816266cdbee3aa95a6cfc0553083e are recorded in notes/manifests; separate original source bytes were not located in the examined session paths. The retained capacity file is test source."
+    },
+    {
+      "id": "L5",
+      "limit": "No separately retained original early a70f521a/6ee681cc/58cfb455/74ae72c3 executable copy, early b4768238/e89c53cc/navigation fixture, or panel-only/capacity-only painter snapshot was located. Recorded hashes are not original byte retention."
+    },
+    {
+      "id": "L6",
+      "finding": "duplicate-down-original-binary-negative-control",
+      "limit": "Initial false helper JSON is retained; separate raw helper tracebacks were not located."
+    },
+    {
+      "id": "L7",
+      "finding": "checker-ancestor-replacement",
+      "limit": "A058 probe runner and note are retained; separate original canonical output bytes were not located. Its recorded result hash is not a substitute."
+    },
+    {
+      "id": "L8",
+      "limit": "Most ../evidence and /tmp artifacts are currently session-local. Root owns durable archival of the listed originals; A088 made no original-source/evidence edits or copies."
+    }
+  ],
+  "claim_limits": [
+    "No full272/272 successor or full216-test SDK-free run is inferred.",
+    "Leak-disabled local diagnostics do not qualify strict leaks.",
+    "Negative-control violations remain intentional demonstrations, not failed corrected production executions.",
+    "Source-only defects and qualification boundaries are not fabricated runtime failures.",
+    "No hardware, DAW, native display/accessibility, OS callback retirement, deadline, measured fidelity or signed-release acceptance."
+  ],
+  "artifact_path_count": 196,
+  "finding_count": 30
+}

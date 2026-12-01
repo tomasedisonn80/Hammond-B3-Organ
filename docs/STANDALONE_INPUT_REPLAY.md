@@ -29,15 +29,27 @@ Negative coordinates are allowed; negative time, duration and sizes fail.
 | `mouse_up X Y` | Left-button release, including outside the window. |
 | `resize W H` | Request actual SDL window size; W=960..8192, H=700..8192. |
 | `focus_lost` | Queue this window's `SDL_WINDOWEVENT_FOCUS_LOST`. |
+| `focus_gained` | Queue this window's `SDL_WINDOWEVENT_FOCUS_GAINED`. |
 | `quit` | Queue `SDL_QUIT` through the ordinary shutdown path. |
+| `text_hex HEX` | Queue one `SDL_TEXTINPUT` event containing 1–31 printable ASCII bytes, encoded as 2–62 hexadecimal digits. |
 
 Coordinates X and Y each range from -8192 through 16384. KEY is case-sensitive:
-`A W S E D F T G Y H U J K O L P M Semicolon Tab Left Right Up Down Home End
-Space Return Escape LeftBracket RightBracket F1 F2 F3 F4 F5 F6 F7 Comma Slash`.
+`A W S E D F T G Y H U J K O L P M R V Semicolon Tab Left Right Up Down Home End
+Space Return Escape Backspace Delete PageUp PageDown LeftBracket RightBracket
+F1 F2 F3 F4 F5 F6 F7 Comma Slash`.
 MODIFIERS is `none` or `+`-joined `shift`, `ctrl`, `alt`, `meta` in any order,
 without duplicates or empty components. The adapter sets canonical left-side
 modifier bits and consistent physical scancodes/unshifted US keycodes. It does
 not send modifier-key events, OS keystrokes, or change global SDL key state.
+
+Text events are independent of key events and use the application's ordinary
+text-input handler. For example, `250 text_hex 53756e646179207761726d` delivers
+the exact text `Sunday warm`, including its space. Hex digits may use either
+case; odd lengths, nonhex bytes, NUL, nonprintable/non-ASCII decoded bytes and
+payloads over SDL's 31-byte text limit reject the complete script. Longer names
+use separate events. This does not bypass the browser's own whole-edit draft
+validation or create a second key-to-character path. Existing event identities,
+file/event limits, time ordering and delivery markers retain their meanings.
 
 F4/F5/F6 select Play/Rotary/Service, and F7 toggles Dimensional/Flat. These
 presentation shortcuts have the same repeat, physical-release, modifier and

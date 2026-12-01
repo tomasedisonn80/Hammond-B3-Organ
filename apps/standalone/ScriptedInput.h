@@ -19,6 +19,7 @@ inline constexpr std::uint32_t kScriptedInputMaximumDurationMs = 10000;
 
 enum class ScriptedInputKind : std::uint8_t {
     KeyDown, KeyUp, MouseDown, MouseMove, MouseUp, Resize, FocusLost, Quit,
+    TextInput, FocusGained,
 };
 
 struct ScriptedInputEvent {
@@ -29,6 +30,9 @@ struct ScriptedInputEvent {
     bool repeat{false};
     int x{0}, y{0};
     int width{0}, height{0};
+    // One real SDL_TEXTINPUT payload, 1..31 printable ASCII bytes plus NUL.
+    // The replay file represents it as text_hex HEX to retain literal spaces.
+    std::array<char, SDL_TEXTINPUTEVENT_TEXT_SIZE> text{};
 };
 
 // Value-owned plan. Parsing and initialization validate every active record;

@@ -35,6 +35,22 @@ enum class LibraryOutcome : std::uint8_t {
     Exhausted, Applied, Saved, SavedWithWarning, SaveFailed, StaleResult,
     ProtocolError
 };
+enum class LibraryControlBasisPhase : std::uint8_t {
+    None, Unsubmitted, AwaitingAcknowledgment, Proved, Invalid
+};
+
+struct LibraryControlBasisView {
+    LibraryControlBasisPhase phase{LibraryControlBasisPhase::None};
+    std::uint64_t desired_revision{};
+    std::uint64_t submitted_sequence{};
+};
+
+struct LibrarySaveAvailability {
+    bool available{false};
+    LibraryOutcome outcome{LibraryOutcome::None};
+    std::string reason;
+};
+
 enum class LibraryReferenceOrigin : std::uint8_t { Recall, AcknowledgedSave };
 enum class LibraryAudioTransition : std::uint8_t { Stop, Start, Prepare };
 
@@ -122,6 +138,9 @@ struct LibraryView {
     bool mutations_exhausted{false};
     LibraryOutcome action_outcome{LibraryOutcome::None};
     std::string action_reason;
+    LibraryControlBasisView control_basis;
+    // Advisory non-time request admission, never storage or commit permission.
+    LibrarySaveAvailability save_new_availability;
 };
 
 class LibraryModel {

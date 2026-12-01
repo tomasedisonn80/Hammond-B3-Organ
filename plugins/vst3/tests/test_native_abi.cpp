@@ -6,6 +6,7 @@
 #include "hammond/ParameterBridge.h"
 #include "hammond/Profile.h"
 #include "pluginterfaces/gui/iplugview.h"
+#include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/vst/ivstunits.h"
 
 #include <algorithm>
@@ -35,6 +36,9 @@ struct Counts {
     std::uint64_t rejected_calls{0};
     std::uint64_t state_round_trips{0};
     std::uint64_t lifecycle_sequences{0};
+    std::uint64_t interface_queries{0};
+    std::uint64_t midi_assignments{0};
+    std::uint64_t midi_rejections{0};
     std::uint64_t compared_frames{0};
     std::uint64_t audible_frames{0};
     std::uint64_t float_hash{14695981039346656037ULL};
@@ -181,6 +185,256 @@ void factory_and_parameters(const std::string& bundle) {
     reject(plugin.controller->getParameterInfo(47, sentinel), "out-of-range parameter index accepted");
     check(sentinel.id == 0xabcdefU, "failed parameter query changed destination");
     reject(plugin.controller->setParamNormalized(0xffffffffU, 0.5), "unknown parameter accepted");
+}
+
+// A borrowed host/peer records every edit, restart and message. Its lifetime
+// encloses the separately created native controller, including failure cleanup.
+class MappingObserver final : public sv::IComponentHandler, public sv::IConnectionPoint {
+public:
+    Steinberg::uint32 references{1};
+    std::uint64_t edit_calls{0};
+    std::uint64_t messages{0};
+    std::uint64_t connections{0};
+    std::uint64_t disconnections{0};
+
+    Steinberg::tresult PLUGIN_API queryInterface(
+        const Steinberg::TUID requested_iid, void** object) override {
+        if (object == nullptr) return Steinberg::kInvalidArgument;
+        *object = nullptr;
+        if (Steinberg::FUnknownPrivate::iidEqual(requested_iid, sv::IComponentHandler::iid) ||
+            Steinberg::FUnknownPrivate::iidEqual(requested_iid, Steinberg::FUnknown::iid)) {
+            *object = static_cast<sv::IComponentHandler*>(this);
+        } else if (Steinberg::FUnknownPrivate::iidEqual(requested_iid, sv::IConnectionPoint::iid)) {
+            *object = static_cast<sv::IConnectionPoint*>(this);
+        } else {
+            return Steinberg::kNoInterface;
+        }
+        addRef();
+        return Steinberg::kResultOk;
+    }
+    Steinberg::uint32 PLUGIN_API addRef() override { return ++references; }
+    Steinberg::uint32 PLUGIN_API release() override { return --references; }
+    Steinberg::tresult PLUGIN_API beginEdit(sv::ParamID) override {
+        ++edit_calls;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API performEdit(sv::ParamID, sv::ParamValue) override {
+        ++edit_calls;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API endEdit(sv::ParamID) override {
+        ++edit_calls;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API restartComponent(Steinberg::int32) override {
+        ++edit_calls;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API connect(sv::IConnectionPoint*) override {
+        ++connections;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API disconnect(sv::IConnectionPoint*) override {
+        ++disconnections;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API notify(sv::IMessage*) override {
+        ++messages;
+        return Steinberg::kResultOk;
+    }
+};
+
+Steinberg::uint32 reference_count(Steinberg::FUnknown& object) {
+    const auto incremented = object.addRef();
+    const auto restored = object.release();
+    check(incremented > 1 && restored == incremented - 1,
+          "native interface addRef/release is not balanced");
+    return restored;
+}
+
+template <typename Interface>
+Steinberg::IPtr<Interface> controller_interface(Steinberg::FUnknown& source) {
+    const auto before = reference_count(source);
+    void* object = nullptr;
+    const auto result = source.queryInterface(Interface::iid.toTUID(), &object);
+    auto queried = Steinberg::owned(static_cast<Interface*>(object));
+    check(result == Steinberg::kResultOk && queried.get() != nullptr,
+          "native controller inherited/mapping interface is missing");
+    ++counts.interface_queries;
+    check(reference_count(source) == before + 1 &&
+          reference_count(*queried.get()) == before + 1,
+          "native interface query does not share one retained reference count");
+    return queried;
+}
+
+void native_midi_assignment(sv::IMidiMapping& mapping, Steinberg::int32 bus,
+                            Steinberg::int16 channel, sv::CtrlNumber number, bool accepted) {
+    constexpr sv::ParamID sentinel = 0xfedcba98U;
+    sv::ParamID id = sentinel;
+    check(mapping.getMidiControllerAssignment(bus, channel, number, id) ==
+              (accepted ? Steinberg::kResultTrue : Steinberg::kResultFalse),
+          "native MIDI assignment returned the wrong exact result");
+    check(id == (accepted ? 0x2000U : sentinel),
+          "native MIDI assignment changed the expression ID or rejected output sentinel");
+    if (accepted) ++counts.midi_assignments;
+    else {
+        ++counts.midi_rejections;
+        ++counts.rejected_calls;
+    }
+}
+
+void native_midi_lifecycle(sv::IMidiMapping& mapping, bool initialized) {
+    for (Steinberg::int32 bus = 0; bus < 3; ++bus) {
+        for (Steinberg::int16 channel = 0; channel < 16; ++channel) {
+            native_midi_assignment(mapping, bus, channel, 11, initialized);
+        }
+    }
+}
+
+void midi_mapping_interfaces(const std::string& bundle) {
+    NativePlugin plugin(bundle);
+    ++counts.instances;
+    MappingObserver observer;
+    auto host = Steinberg::owned(new sv::HostApplication());
+
+    // Create the optional interface through the actual bundle's factory, then
+    // query it from every inherited controller interface as a host would.
+    auto mapping = plugin.module().getFactory().createInstance<sv::IMidiMapping>(
+        VST3::UID(expected_controller_id().toTUID()));
+    check(mapping.get() != nullptr, "native factory did not expose IMidiMapping");
+    ++counts.instances;
+    check(reference_count(*mapping.get()) == 1, "native factory mapping reference was not owned once");
+    auto controller = controller_interface<sv::IEditController>(*mapping.get());
+    auto controller2 = controller_interface<sv::IEditController2>(*mapping.get());
+    auto base = controller_interface<Steinberg::IPluginBase>(*mapping.get());
+    auto connection = controller_interface<sv::IConnectionPoint>(*mapping.get());
+    auto identity = controller_interface<Steinberg::FUnknown>(*mapping.get());
+    const auto retained = reference_count(*mapping.get());
+    for (auto* view : std::array<Steinberg::FUnknown*, 6>{
+            mapping.get(), controller.get(), controller2.get(), base.get(),
+            connection.get(), identity.get()}) {
+        {
+            auto same_identity = controller_interface<Steinberg::FUnknown>(*view);
+            auto same_mapping = controller_interface<sv::IMidiMapping>(*view);
+            auto same_controller = controller_interface<sv::IEditController>(*view);
+            check(same_identity.get() == identity.get(), "native FUnknown identity changed by interface");
+            check(same_mapping.get() == mapping.get(), "native MIDI interface pointer did not round-trip");
+            check(same_controller.get() == controller.get(), "native controller pointer did not round-trip");
+        }
+        check(reference_count(*mapping.get()) == retained, "native queried interface release leaked a reference");
+    }
+    const auto unknown = Steinberg::FUID(0x77777777, 0x55555555, 0x33333333, 0x11111111);
+    void* unexpected = controller.get();
+    check(mapping->queryInterface(unknown.toTUID(), &unexpected) == Steinberg::kNoInterface,
+          "native mapping accepted an unknown interface");
+    check(unexpected == nullptr && reference_count(*mapping.get()) == retained,
+          "failed native mapping interface query changed output or references");
+    for (auto* view : std::array<Steinberg::FUnknown*, 2>{plugin.component.get(), plugin.processor.get()}) {
+        unexpected = controller.get();
+        check(view->queryInterface(sv::IMidiMapping::iid.toTUID(), &unexpected) == Steinberg::kNoInterface,
+              "native processor unexpectedly advertised the controller's MIDI mapping");
+        check(unexpected == nullptr, "processor MIDI interface refusal did not clear output");
+    }
+
+    check(controller->getParameterCount() == 0, "uninitialized mapped controller exposes parameters");
+    native_midi_lifecycle(*mapping.get(), false);
+    require_ok(base->initialize(host.get()), "mapping controller initialize through IPluginBase");
+    require_ok(controller->setComponentHandler(&observer), "mapping controller host handler");
+    require_ok(connection->connect(&observer), "mapping controller peer connection");
+    check(observer.references == 3, "mapping observer handler/peer references were not retained");
+
+    std::array<sv::ParameterInfo, 47> descriptors{};
+    std::array<double, 47> values{};
+    check(controller->getParameterCount() == static_cast<Steinberg::int32>(descriptors.size()),
+          "mapping added or removed a native parameter");
+    for (std::size_t index = 0; index < descriptors.size(); ++index) {
+        require_ok(controller->getParameterInfo(static_cast<Steinberg::int32>(index), descriptors[index]),
+                   "mapping descriptor snapshot");
+        values[index] = descriptors[index].id == 0x2000U ? -0.0 : static_cast<double>(index + 1) / 64.0;
+        require_ok(controller->setParamNormalized(descriptors[index].id, values[index]),
+                   "mapping cache sentinel setup");
+    }
+    const auto query = [&](Steinberg::int32 bus, Steinberg::int16 channel,
+                           sv::CtrlNumber number, bool accepted) {
+        native_midi_assignment(*mapping.get(), bus, channel, number, accepted);
+        for (std::size_t index = 0; index < descriptors.size(); ++index) {
+            check(std::bit_cast<std::uint64_t>(controller->getParamNormalized(descriptors[index].id)) ==
+                      std::bit_cast<std::uint64_t>(values[index]),
+                  "native MIDI mapping changed a cached parameter");
+        }
+        check(observer.edit_calls == 0 && observer.messages == 0 && observer.connections == 0 &&
+              observer.disconnections == 0 && observer.references == 3,
+              "native MIDI query emitted a gesture/restart/message or changed host ownership");
+    };
+    for (Steinberg::int32 bus = 0; bus < 3; ++bus) {
+        for (Steinberg::int16 channel = 0; channel < 16; ++channel) {
+            for (sv::CtrlNumber number = 0; number <= 140; ++number) {
+                query(bus, channel, number, number == 11);
+            }
+            for (const auto number : std::array<sv::CtrlNumber, 5>{
+                    std::numeric_limits<sv::CtrlNumber>::min(), -1, 141, 267,
+                    std::numeric_limits<sv::CtrlNumber>::max()}) {
+                query(bus, channel, number, false);
+            }
+        }
+    }
+    for (const auto bus : std::array<Steinberg::int32, 4>{
+            std::numeric_limits<Steinberg::int32>::min(), -1, 3,
+            std::numeric_limits<Steinberg::int32>::max()}) {
+        for (Steinberg::int16 channel = 0; channel < 16; ++channel) query(bus, channel, 11, false);
+    }
+    for (Steinberg::int32 bus = 0; bus < 3; ++bus) {
+        for (const auto channel : std::array<Steinberg::int16, 4>{
+                std::numeric_limits<Steinberg::int16>::min(), -1, 16,
+                std::numeric_limits<Steinberg::int16>::max()}) {
+            query(bus, channel, 11, false);
+        }
+    }
+    check(controller->getParameterCount() == static_cast<Steinberg::int32>(descriptors.size()),
+          "native MIDI queries changed parameter cardinality");
+    for (std::size_t index = 0; index < descriptors.size(); ++index) {
+        sv::ParameterInfo after{};
+        require_ok(controller->getParameterInfo(static_cast<Steinberg::int32>(index), after),
+                   "mapping descriptor verification");
+        const auto& before = descriptors[index];
+        check(after.id == before.id && after.stepCount == before.stepCount &&
+              after.flags == before.flags && after.unitId == before.unitId &&
+              std::bit_cast<std::uint64_t>(after.defaultNormalizedValue) ==
+                  std::bit_cast<std::uint64_t>(before.defaultNormalizedValue) &&
+              std::equal(after.title, after.title + 128, before.title) &&
+              std::equal(after.shortTitle, after.shortTitle + 128, before.shortTitle) &&
+              std::equal(after.units, after.units + 128, before.units),
+              "native MIDI queries changed a parameter descriptor");
+    }
+
+    require_ok(base->terminate(), "mapping controller terminate through IPluginBase");
+    check(controller->getParameterCount() == 0, "terminated mapped controller exposes parameters");
+    native_midi_lifecycle(*mapping.get(), false);
+    check(observer.references == 1 && observer.disconnections == 1 &&
+          observer.edit_calls == 0 && observer.messages == 0 && observer.connections == 0,
+          "mapped controller teardown did not release its quiet host/peer");
+
+    identity = nullptr;
+    connection = nullptr;
+    base = nullptr;
+    controller2 = nullptr;
+    controller = nullptr;
+    check(reference_count(*mapping.get()) == 1, "MIDI mapping did not retain the controller alone");
+    auto recovered = controller_interface<sv::IEditController>(*mapping.get());
+    require_ok(recovered->initialize(host.get()), "mapping-only retained controller reinitialize");
+    require_ok(recovered->setComponentHandler(&observer), "mapping reinitialized host handler");
+    check(recovered->getParameterCount() == 47 && recovered->getParamNormalized(0x2000U) == 1.0,
+          "mapping-only lifetime changed the reinitialized controller defaults");
+    native_midi_lifecycle(*mapping.get(), true);
+    check(observer.edit_calls == 0 && observer.messages == 0 && observer.references == 2,
+          "reinitialized MIDI mapping changed the host");
+    require_ok(recovered->terminate(), "mapping reinitialized controller terminate");
+    native_midi_lifecycle(*mapping.get(), false);
+    check(observer.references == 1 && observer.edit_calls == 0 && observer.messages == 0,
+          "terminated MIDI mapping changed the released host");
+    recovered = nullptr;
+    check(reference_count(*mapping.get()) == 1, "recovered controller leaked a reference");
+    check(mapping.take()->release() == 0, "last MIDI mapping release did not destroy the native controller");
 }
 
 void buses_and_lifecycle(const std::string& bundle) {
@@ -588,6 +842,7 @@ int main(int argc, char** argv) {
                 "test profile could not be loaded: " + error);
         const std::string bundle(argv[1]);
         factory_and_parameters(bundle);
+        midi_mapping_interfaces(bundle);
         buses_and_lifecycle(bundle);
         native_state(bundle);
         audible_native(bundle, profile);
@@ -601,6 +856,9 @@ int main(int argc, char** argv) {
                   << ",\"rejected_calls\":" << counts.rejected_calls
                   << ",\"state_round_trips\":" << counts.state_round_trips
                   << ",\"lifecycle_sequences\":" << counts.lifecycle_sequences
+                  << ",\"interface_queries\":" << counts.interface_queries
+                  << ",\"midi_assignments\":" << counts.midi_assignments
+                  << ",\"midi_rejections\":" << counts.midi_rejections
                   << ",\"compared_frames\":" << counts.compared_frames
                   << ",\"audible_frames\":" << counts.audible_frames
                   << ",\"maximum_audio_error\":" << counts.maximum_audio_error

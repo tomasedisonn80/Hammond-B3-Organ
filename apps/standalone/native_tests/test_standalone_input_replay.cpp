@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <string>
@@ -55,7 +56,7 @@ void check(bool condition, std::string_view expression, int line,
     return left.at_ms == right.at_ms && left.kind == right.kind &&
         left.scancode == right.scancode && left.modifiers == right.modifiers &&
         left.repeat == right.repeat && left.x == right.x && left.y == right.y &&
-        left.width == right.width && left.height == right.height;
+        left.width == right.width && left.height == right.height && left.text == right.text;
 }
 
 void same_plan(const ScriptedInputPlan& left, const ScriptedInputPlan& right) {
@@ -81,6 +82,7 @@ void same_plan(const ScriptedInputPlan& left, const ScriptedInputPlan& right) {
         event.y = 83;
         event.width = 1234;
         event.height = 789;
+        event.text.fill(static_cast<char>('A' + index % 26));
     }
     return plan;
 }
@@ -126,6 +128,7 @@ constexpr std::array kKeys{
     KeyCase{"K", SDL_SCANCODE_K, SDLK_k}, KeyCase{"O", SDL_SCANCODE_O, SDLK_o},
     KeyCase{"L", SDL_SCANCODE_L, SDLK_l}, KeyCase{"P", SDL_SCANCODE_P, SDLK_p},
     KeyCase{"M", SDL_SCANCODE_M, SDLK_m},
+    KeyCase{"R", SDL_SCANCODE_R, SDLK_r}, KeyCase{"V", SDL_SCANCODE_V, SDLK_v},
     KeyCase{"Semicolon", SDL_SCANCODE_SEMICOLON, SDLK_SEMICOLON},
     KeyCase{"Tab", SDL_SCANCODE_TAB, SDLK_TAB},
     KeyCase{"Left", SDL_SCANCODE_LEFT, SDLK_LEFT},
@@ -137,6 +140,10 @@ constexpr std::array kKeys{
     KeyCase{"Space", SDL_SCANCODE_SPACE, SDLK_SPACE},
     KeyCase{"Return", SDL_SCANCODE_RETURN, SDLK_RETURN},
     KeyCase{"Escape", SDL_SCANCODE_ESCAPE, SDLK_ESCAPE},
+    KeyCase{"Backspace", SDL_SCANCODE_BACKSPACE, SDLK_BACKSPACE},
+    KeyCase{"Delete", SDL_SCANCODE_DELETE, SDLK_DELETE},
+    KeyCase{"PageUp", SDL_SCANCODE_PAGEUP, SDLK_PAGEUP},
+    KeyCase{"PageDown", SDL_SCANCODE_PAGEDOWN, SDLK_PAGEDOWN},
     KeyCase{"LeftBracket", SDL_SCANCODE_LEFTBRACKET, SDLK_LEFTBRACKET},
     KeyCase{"RightBracket", SDL_SCANCODE_RIGHTBRACKET, SDLK_RIGHTBRACKET},
     KeyCase{"F1", SDL_SCANCODE_F1, SDLK_F1},
@@ -253,7 +260,8 @@ void test_parser_payloads() {
         }
     }
     for (const auto* name : {"a", "m", "Q", "Z", "Enter", "KP_ENTER", "SDL_SCANCODE_A",
-                            "SDL_SCANCODE_M", ";", "F8"}) {
+                            "SDL_SCANCODE_M", ";", "F8", "r", "v", "BackSpace", "delete",
+                            "Pageup", "Pagedown", "Page Up", "Page Down", "SDL_SCANCODE_R"}) {
         rejected(script(std::string{"0 key_down "} + name + " none 0\n"));
     }
     for (const auto* modifier : {"None", "Shift", "0", "super", "none+shift", "shift+none",
@@ -289,6 +297,95 @@ void test_parser_payloads() {
                            "+960 700", "960.0 700", "960 nan", "960 inf", "960 700x",
                            "4294967296 700", "960 4294967296", "960", "960 700 extra"}) {
         rejected(script(std::string{"0 resize "} + bad + '\n'));
+    }
+}
+
+constexpr std::string_view kText31 = "0123456789 abcdefghijklmnopqrst";
+constexpr std::string_view kText31Hex =
+    "30313233343536373839206162636465666768696a6b6c6d6e6f7071727374";
+static_assert(kText31.size() == 31 && kText31Hex.size() == 62);
+
+template <class Buffer>
+void check_text_bytes(const Buffer& actual, std::string_view expected) {
+    CHECK(expected.size() >= 1 && expected.size() <= 31);
+    CHECK(std::size(actual) == 32);
+    for (std::size_t index = 0; index < std::size(actual); ++index) {
+        CHECK(actual[index] == (index < expected.size() ? expected[index] : '\0'));
+    }
+}
+
+void test_text_parser() {
+    struct TextCase { std::string_view hex, expected; };
+    constexpr std::array cases{
+        TextCase{"20", " "}, TextCase{"7E", "~"}, TextCase{"7e", "~"},
+        TextCase{"53756e646179207761726d", "Sunday warm"},
+        TextCase{"53756E646179207761726D", "Sunday warm"},
+        TextCase{"4A4B4C4D4E4F6a6b6c6d6e6f", "JKLMNOjklmno"},
+        TextCase{"202123225c7e20", " !#\"\\~ "}, TextCase{kText31Hex, kText31},
+    };
+    for (const auto& item : cases) {
+        const auto plan = parsed(script("0 text_hex " + std::string{item.hex}));
+        CHECK(plan.event_count == 1 && plan.events[0].at_ms == 0);
+        CHECK(plan.events[0].kind == ScriptedInputKind::TextInput);
+        check_text_bytes(plan.events[0].text, item.expected);
+    }
+    const auto whitespace = parsed("B3UIREPLAY1\r\n\tduration_ms\t250\r\n"
+        " \t000\ttext_hex\t2020 \t\r\n249 text_hex 7e\r\n");
+    CHECK(whitespace.event_count == 2);
+    check_text_bytes(whitespace.events[0].text, "  ");
+    CHECK(whitespace.events[1].at_ms == 249);
+    check_text_bytes(whitespace.events[1].text, "~");
+    std::string spaces;
+    for (unsigned index = 0; index < 31; ++index) spaces += "20";
+    check_text_bytes(parsed(script("0 text_hex " + spaces)).events[0].text,
+                     std::string(31, ' '));
+
+    // Each refusal follows valid decoded text: no prefix, payload byte or
+    // inactive destination record may leak through a failed parse.
+    const std::string prefix = "0 text_hex 4F4B207E\n";
+    for (const auto* record : {"1 text_hex", "1 text_hex ", "1 text_hex 4",
+                               "1 text_hex 414", "1 text_hex GG", "1 text_hex 4g",
+                               "1 text_hex g4", "1 text_hex 0x41", "1 text_hex +41",
+                               "1 text_hex -41", "1 text_hex 41 42", "1 text_hex 41 none",
+                               "1 text_hex 41 # inline", "1 text_hex 41 a b c d",
+                               "1 Text_hex 41", "1 text_hex 00", "1 text_hex 410042",
+                               "1 text_hex 01", "1 text_hex 09", "1 text_hex 0A",
+                               "1 text_hex 0d", "1 text_hex 1f", "1 text_hex 7f",
+                               "1 text_hex 80", "1 text_hex ff", "1 text_hex c3a9",
+                               "250 text_hex 41", "-1 text_hex 41", "+1 text_hex 41"}) {
+        rejected(script(prefix + record + '\n'));
+    }
+    rejected(script(prefix + "1 text_hex " + std::string{kText31Hex} + "41\n"));
+    rejected(script(prefix + "1 text_hex " + std::string(63, '4') + '\n'));
+    rejected(script("1 text_hex 41\n0 text_hex 42\n"));
+    rejected(script(prefix + "1 quit extra\n"));
+
+    std::string maximum = script("");
+    for (unsigned index = 0; index < 256; ++index) maximum += "0 text_hex 20\n";
+    const auto plan = parsed(maximum);
+    CHECK(plan.event_count == 256);
+    for (const auto& event : plan.events) {
+        CHECK(event.kind == ScriptedInputKind::TextInput);
+        check_text_bytes(event.text, " ");
+    }
+    rejected(maximum + "0 text_hex 20\n");
+    std::string bytes = script("0 text_hex " + std::string{kText31Hex} + "\n#");
+    bytes.append(65536 - bytes.size(), 'x');
+    CHECK(bytes.size() == 65536);
+    const auto byte_limit = parsed(bytes);
+    CHECK(byte_limit.event_count == 1);
+    check_text_bytes(byte_limit.events[0].text, kText31);
+    rejected(bytes + 'x');
+}
+
+void test_focus_gained_parser_rejections() {
+    // Reject the whole mixed prefix, including all inactive destination bytes.
+    const std::string prefix = "1 focus_lost\n1 focus_gained\n1 text_hex 4F4B\n";
+    for (const auto* record : {"2 focus_gained extra", "2 focus_gained 0",
+                               "2 focus_gained # inline", "2 focus_gained a b c d e",
+                               "focus_gained", "2 Focus_gained", "+2 focus_gained",
+                               "250 focus_gained", "0 focus_gained"}) {
+        rejected(script(prefix + record + '\n'));
     }
 }
 
@@ -371,6 +468,16 @@ void test_files() {
     fs::resize_file(sparse, 64U * 1024U * 1024U);
     load_rejected(sparse);
 
+    const auto text_file = temporary.path() / "text.b3replay";
+    const auto text_source = script("0 text_hex 53756e646179207761726d\n249 text_hex 7E\n");
+    write(text_file, text_source);
+    CHECK_DETAIL(load_scripted_input(text_file, destination, error), error);
+    CHECK(error.empty());
+    same_plan(destination, parsed(text_source));
+    ++totals.loaded;
+    write(text_file, script("0 text_hex 41\n1 text_hex 410042\n"));
+    load_rejected(text_file);
+
     const auto link = temporary.path() / "final-link.b3replay";
     std::error_code symlink_error;
     fs::create_symlink(regular, link, symlink_error);
@@ -425,6 +532,7 @@ void flush_events() { SDL_PumpEvents(); SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LAST
 
 [[nodiscard]] bool is_input(const SDL_Event& event) {
     return event.type == SDL_KEYDOWN || event.type == SDL_KEYUP ||
+        event.type == SDL_TEXTINPUT ||
         event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP ||
         event.type == SDL_MOUSEMOTION || event.type == SDL_QUIT;
 }
@@ -548,6 +656,84 @@ void check_key(const SDL_Event& event, const KeyCase& key, SDL_Keymod modifier,
     ++totals.queued;
 }
 
+void check_text(const SDL_Event& event, std::string_view expected, Uint32 window_id) {
+    CHECK(event.type == SDL_TEXTINPUT);
+    CHECK(event.text.windowID == window_id);
+    check_text_bytes(event.text.text, expected);
+    ++totals.queued;
+}
+
+void check_focus(const SDL_Event& event, Uint8 expected, Uint32 window_id) {
+    CHECK(event.type == SDL_WINDOWEVENT);
+    CHECK(event.window.windowID == window_id && event.window.event == expected);
+    CHECK(event.window.data1 == 0 && event.window.data2 == 0);
+    ++totals.queued;
+}
+
+void test_text_admission(SDL_Window* window) {
+    // Construct directly: admission must defend against callers that never
+    // passed through the file parser, including an invalid later record.
+    ScriptedInputPlan valid;
+    valid.duration_ms = 250;
+    valid.event_count = 2;
+    valid.events[0].kind = ScriptedInputKind::TextInput;
+    valid.events[0].at_ms = 10;
+    valid.events[0].text[0] = 'A';
+    valid.events[1] = valid.events[0];
+    for (std::size_t index = 0; index < kText31.size(); ++index) {
+        valid.events[1].text[index] = kText31[index];
+    }
+    const auto refuse = [&](const ScriptedInputPlan& plan) {
+        ScriptedInput input;
+        std::string error;
+        CHECK(!input.initialize(plan, window, error));
+        CHECK(!error.empty());
+        CHECK(input.scheduled_count() == 0 && input.duration_ms() == 0);
+        CHECK(input.pushed_count() == 0 && !input.delivered() && !input.failed());
+        CHECK(poll_events().empty());
+        ++totals.plan_rejections;
+    };
+    { auto plan = valid; plan.events[1].text.fill('\0'); refuse(plan); }
+    { auto plan = valid; plan.events[1].text.fill('A'); refuse(plan); }
+    { auto plan = valid; plan.events[1].text[0] = '\0'; refuse(plan); }
+    { auto plan = valid; plan.events[1].text[15] = '\0'; refuse(plan); }
+    for (const std::size_t position : {std::size_t{2}, std::size_t{31}}) {
+        auto plan = valid;
+        plan.events[1].text.fill('\0');
+        plan.events[1].text[0] = 'A';
+        plan.events[1].text[position] = 'B';
+        refuse(plan); // Nonzero bytes after the first NUL are not a payload.
+    }
+    for (const auto byte : {0x01U, 0x09U, 0x1FU, 0x7FU, 0x80U, 0xFFU}) {
+        for (const std::size_t position : {std::size_t{0}, std::size_t{30}}) {
+            auto plan = valid;
+            plan.events[1].text[position] = static_cast<char>(byte);
+            refuse(plan);
+        }
+    }
+    { auto plan = valid; plan.events[1].at_ms = 250; refuse(plan); }
+    { auto plan = valid; plan.events[1].at_ms = 9; refuse(plan); }
+
+    ScriptedInput retry;
+    auto invalid = valid;
+    invalid.events[1].text.fill('A');
+    std::string error;
+    CHECK(!retry.initialize(invalid, window, error));
+    CHECK(!error.empty());
+    ++totals.plan_rejections;
+    initialized(retry, valid, window);
+    pump(retry, 10);
+    const auto events = poll_events();
+    CHECK(events.size() == 3 && retry.pushed_count() == 2);
+    check_text(events[0], "A", SDL_GetWindowID(window));
+    check_text(events[1], kText31, SDL_GetWindowID(window));
+    CHECK(!retry.acknowledge(events[0]) && !retry.acknowledge(events[1]));
+    CHECK(!retry.delivered());
+    CHECK(retry.acknowledge(events[2]));
+    ++totals.markers;
+    CHECK(retry.delivered() && retry.completed(250));
+}
+
 void test_key_queue(SDL_Window* window) {
     std::string body;
     for (const auto& key : kKeys) {
@@ -570,10 +756,10 @@ void test_key_queue(SDL_Window* window) {
     CHECK(poll_events().empty());
     CHECK(input.pushed_count() == 0 && !input.delivered());
     pump(input, 5);
-    CHECK(input.pushed_count() == 110);
+    CHECK(input.pushed_count() == 122);
     CHECK(!input.delivered() && !input.completed(250));
     const auto events = poll_events();
-    CHECK(events.size() == 111);
+    CHECK(events.size() == 123);
     std::size_t index = 0;
     const auto window_id = SDL_GetWindowID(window);
     for (const auto& key : kKeys) {
@@ -597,7 +783,176 @@ void test_key_queue(SDL_Window* window) {
     pump(input, 250);
     pump(input, std::numeric_limits<std::uint64_t>::max());
     CHECK(input.completed(std::numeric_limits<std::uint64_t>::max()));
-    CHECK(input.pushed_count() == 110 && poll_events().empty());
+    CHECK(input.pushed_count() == 122 && poll_events().empty());
+}
+
+void test_text_queue(SDL_Window* window) {
+    auto plan = parsed(script("5 key_down R ctrl 0\n"
+        "5 text_hex 53756e646179207761726d\n5 key_up R ctrl\n5 text_hex 20\n"
+        "6 text_hex " + std::string{kText31Hex} + '\n'));
+    ScriptedInput input;
+    initialized(input, plan, window);
+    for (auto& event : plan.events) event.text.fill('X');
+    plan.event_count = 0;
+    plan.duration_ms = 9999;
+    std::string error;
+    CHECK(!input.initialize(plan, window, error));
+    CHECK(!error.empty() && !input.failed());
+    CHECK(input.scheduled_count() == 5 && input.duration_ms() == 250);
+    pump(input, 4);
+    pump(input, 4);
+    CHECK(input.pushed_count() == 0 && poll_events().empty());
+    pump(input, 5);
+    CHECK(input.pushed_count() == 4 && !input.delivered());
+    const auto prefix = poll_events();
+    CHECK(prefix.size() == 4);
+    const auto window_id = SDL_GetWindowID(window);
+    const KeyCase key{"R", SDL_SCANCODE_R, SDLK_r};
+    check_key(prefix[0], key, KMOD_LCTRL, true, false, window_id);
+    check_text(prefix[1], "Sunday warm", window_id);
+    check_key(prefix[2], key, KMOD_LCTRL, false, false, window_id);
+    check_text(prefix[3], " ", window_id);
+    for (const auto& event : prefix) CHECK(!input.acknowledge(event));
+    pump(input, 5);
+    CHECK(input.pushed_count() == 4 && poll_events().empty());
+    pump(input, 6);
+    CHECK(input.pushed_count() == 5 && !input.delivered() && !input.completed(250));
+    const auto tail = poll_events();
+    CHECK(tail.size() == 2);
+    check_text(tail[0], kText31, window_id);
+    CHECK(!input.acknowledge(tail[0]));
+    CHECK(tail[1].type >= SDL_USEREVENT && tail[1].user.windowID == window_id);
+    CHECK(tail[1].user.code == 5 && tail[1].user.data1 == &input);
+    CHECK(tail[1].user.data2 == nullptr);
+    auto wrong_count = tail[1];
+    ++wrong_count.user.code;
+    CHECK(!input.acknowledge(wrong_count));
+    auto wrong_data = tail[1];
+    wrong_data.user.data2 = &input;
+    CHECK(!input.acknowledge(wrong_data));
+    CHECK(!input.delivered());
+    CHECK(input.acknowledge(tail[1]));
+    ++totals.markers;
+    CHECK(!input.acknowledge(tail[1]));
+    CHECK(input.delivered() && !input.completed(249) && input.completed(250));
+    pump(input, 6);
+    pump(input, 250);
+    CHECK(input.pushed_count() == 5 && poll_events().empty());
+}
+
+void test_focus_gained_queue(SDL_Window* other_window) {
+    const auto window = make_window();
+    const auto window_id = SDL_GetWindowID(window.get());
+    CHECK(window_id != SDL_GetWindowID(other_window));
+    flush_events();
+    const auto plan = parsed(script("5 focus_lost\n5 text_hex 6265666f7265\n"
+        " \t5\tfocus_gained \t\r\n5 text_hex 6166746572\n6 focus_lost\n6 focus_gained"));
+    CHECK(plan.event_count == 6);
+    ScriptedInput input;
+    initialized(input, plan, window.get());
+    pump(input, 4);
+    CHECK(input.pushed_count() == 0 && poll_events().empty());
+    pump(input, 5);
+    CHECK(input.pushed_count() == 4 && !input.delivered());
+    const auto prefix = poll_events();
+    CHECK(prefix.size() == 4);
+    check_focus(prefix[0], SDL_WINDOWEVENT_FOCUS_LOST, window_id);
+    check_text(prefix[1], "before", window_id);
+    check_focus(prefix[2], SDL_WINDOWEVENT_FOCUS_GAINED, window_id);
+    check_text(prefix[3], "after", window_id);
+    for (const auto& event : prefix) CHECK(!input.acknowledge(event));
+    pump(input, 5);
+    CHECK(input.pushed_count() == 4 && poll_events().empty());
+
+    pump(input, 6);
+    CHECK(input.pushed_count() == 6 && !input.delivered() && !input.completed(250));
+    const auto tail = poll_events();
+    CHECK(tail.size() == 3);
+    check_focus(tail[0], SDL_WINDOWEVENT_FOCUS_LOST, window_id);
+    check_focus(tail[1], SDL_WINDOWEVENT_FOCUS_GAINED, window_id);
+    CHECK(!input.acknowledge(tail[0]) && !input.acknowledge(tail[1]));
+    CHECK(tail[2].type >= SDL_USEREVENT && tail[2].user.windowID == window_id);
+    CHECK(tail[2].user.code == 6 && tail[2].user.data1 == &input);
+    CHECK(tail[2].user.data2 == nullptr);
+    auto wrong_window = tail[2];
+    wrong_window.user.windowID = SDL_GetWindowID(other_window);
+    CHECK(!input.acknowledge(wrong_window) && !input.delivered());
+    CHECK(input.acknowledge(tail[2]));
+    ++totals.markers;
+    CHECK(!input.acknowledge(tail[2]));
+    CHECK(input.delivered() && !input.completed(249) && input.completed(250));
+    pump(input, 250);
+    CHECK(input.pushed_count() == 6 && poll_events().empty());
+}
+
+void test_focus_gained_plan_pointer(SDL_Window* window) {
+    // Caller-built focus records deliberately carry unrelated coordinates.
+    // Only real mouse records may establish or update synthetic pointer state.
+    const auto action = [](ScriptedInputKind kind, int x = 0, int y = 0) {
+        ScriptedInputEvent event;
+        event.at_ms = 10;
+        event.kind = kind;
+        event.x = x;
+        event.y = y;
+        return event;
+    };
+    ScriptedInputPlan plan;
+    plan.duration_ms = 250;
+    plan.event_count = 8;
+    plan.events[0] = action(ScriptedInputKind::FocusGained, 900, -700);
+    plan.events[1] = action(ScriptedInputKind::MouseMove, 73, -19);
+    plan.events[2] = action(ScriptedInputKind::MouseDown, 10, 20);
+    plan.events[3] = action(ScriptedInputKind::FocusGained, -80, 120);
+    plan.events[4] = action(ScriptedInputKind::MouseMove, 30, 50);
+    plan.events[5] = action(ScriptedInputKind::FocusLost);
+    plan.events[6] = action(ScriptedInputKind::FocusGained, 500, 600);
+    plan.events[7] = action(ScriptedInputKind::MouseMove, 40, 70);
+    ScriptedInput input;
+    for (const auto timestamp : {9U, 250U}) {
+        auto invalid = plan;
+        invalid.events[6].at_ms = timestamp;
+        std::string error;
+        CHECK(!input.initialize(invalid, window, error));
+        CHECK(!error.empty());
+        CHECK(input.scheduled_count() == 0 && input.duration_ms() == 0);
+        CHECK(input.pushed_count() == 0 && !input.delivered() && !input.failed());
+        CHECK(poll_events().empty());
+        ++totals.plan_rejections;
+    }
+    initialized(input, plan, window); // Neither refusal publishes a partial plan.
+    pump(input, 10);
+    CHECK(input.pushed_count() == 8 && !input.delivered());
+    const auto events = poll_events();
+    CHECK(events.size() == 9);
+    const auto window_id = SDL_GetWindowID(window);
+    check_focus(events[0], SDL_WINDOWEVENT_FOCUS_GAINED, window_id);
+    check_focus(events[3], SDL_WINDOWEVENT_FOCUS_GAINED, window_id);
+    check_focus(events[5], SDL_WINDOWEVENT_FOCUS_LOST, window_id);
+    check_focus(events[6], SDL_WINDOWEVENT_FOCUS_GAINED, window_id);
+    CHECK(events[2].type == SDL_MOUSEBUTTONDOWN && events[2].button.windowID == window_id);
+    CHECK(events[2].button.button == SDL_BUTTON_LEFT && events[2].button.state == SDL_PRESSED);
+    CHECK(events[2].button.clicks == 1 && events[2].button.x == 10 && events[2].button.y == 20);
+    ++totals.queued;
+    const auto motion = [&](std::size_t index, int x, int y, int xrel, int yrel, Uint32 state) {
+        const auto& event = events[index];
+        CHECK(event.type == SDL_MOUSEMOTION && event.motion.windowID == window_id);
+        CHECK(event.motion.x == x && event.motion.y == y);
+        CHECK(event.motion.xrel == xrel && event.motion.yrel == yrel);
+        CHECK(event.motion.state == state);
+        ++totals.queued;
+    };
+    motion(1, 73, -19, 0, 0, 0U); // Gain cannot invent a prior position or press.
+    motion(4, 30, 50, 20, 30, SDL_BUTTON_LMASK); // Gain preserves an existing drag.
+    motion(7, 40, 70, 10, 20, 0U); // Loss releases; gain cannot restore the press.
+    for (std::size_t index = 0; index < 8; ++index) CHECK(!input.acknowledge(events[index]));
+    CHECK(events[8].type >= SDL_USEREVENT && events[8].user.windowID == window_id);
+    CHECK(events[8].user.code == 8 && events[8].user.data1 == &input);
+    CHECK(events[8].user.data2 == nullptr && !input.delivered());
+    CHECK(input.acknowledge(events[8]));
+    ++totals.markers;
+    CHECK(input.delivered() && !input.completed(249) && input.completed(250));
+    pump(input, 250);
+    CHECK(input.pushed_count() == 8 && poll_events().empty());
 }
 
 void test_midi_shortcut_queue(SDL_Window* window) {
@@ -741,6 +1096,65 @@ void test_resize_order(SDL_Window* window) {
     totals.markers += barrier_count;
 }
 
+void test_text_resize_order(SDL_Window* window) {
+    const auto plan = parsed(script("0 text_hex 6265666f7265\n0 resize 1100 760\n"
+                                    "0 text_hex 6166746572\n"));
+    ScriptedInput input;
+    initialized(input, plan, window);
+    int original_width = 0, original_height = 0;
+    SDL_GetWindowSize(window, &original_width, &original_height);
+    const auto window_id = SDL_GetWindowID(window);
+
+    pump(input, 0);
+    CHECK(input.pushed_count() == 1 && !input.delivered());
+    const auto before = poll_events();
+    CHECK(before.size() == 2);
+    check_text(before[0], "before", window_id);
+    CHECK(!input.acknowledge(before[0]));
+    int width = 0, height = 0;
+    SDL_GetWindowSize(window, &width, &height);
+    CHECK(width == original_width && height == original_height);
+    pump(input, 0); // A polled but unacknowledged text prefix still blocks resize.
+    CHECK(input.pushed_count() == 1 && poll_events().empty());
+    CHECK(input.acknowledge(before[1]) && !input.delivered());
+    ++totals.markers;
+
+    pump(input, 0);
+    CHECK(input.pushed_count() == 2 && !input.delivered());
+    SDL_GetWindowSize(window, &width, &height);
+    CHECK(width == 1100 && height == 760);
+    const auto resized = poll_events();
+    CHECK(resized.size() >= 2);
+    std::size_t resize_events = 0, resize_markers = 0;
+    for (const auto& event : resized) {
+        if (input.acknowledge(event)) {
+            ++resize_markers;
+            CHECK(resize_events > 0 && !input.delivered());
+        } else {
+            CHECK(event.type == SDL_WINDOWEVENT && event.window.windowID == window_id);
+            CHECK(event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+                  event.window.event == SDL_WINDOWEVENT_RESIZED);
+            CHECK(event.window.data1 == width && event.window.data2 == height);
+            ++resize_events;
+        }
+    }
+    CHECK(resize_events >= 1 && resize_markers == 1);
+    ++totals.queued;
+    totals.markers += resize_markers;
+
+    pump(input, 0);
+    CHECK(input.pushed_count() == 3 && !input.delivered());
+    const auto after = poll_events();
+    CHECK(after.size() == 2);
+    check_text(after[0], "after", window_id);
+    CHECK(!input.acknowledge(after[0]));
+    CHECK(input.acknowledge(after[1]));
+    ++totals.markers;
+    CHECK(input.delivered() && !input.completed(249) && input.completed(250));
+    pump(input, 250);
+    CHECK(poll_events().empty());
+}
+
 void test_marker_identity(SDL_Window* window) {
     const auto plan = parsed(script("0 focus_lost\n"));
     ScriptedInput first, second;
@@ -771,6 +1185,10 @@ void test_marker_identity(SDL_Window* window) {
 }
 
 int SDLCALL reject_key_up(void*, SDL_Event* event) { return event->type == SDL_KEYUP ? 0 : 1; }
+int SDLCALL reject_text(void*, SDL_Event* event) { return event->type == SDL_TEXTINPUT ? 0 : 1; }
+int SDLCALL reject_focus_gained(void*, SDL_Event* event) {
+    return event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED ? 0 : 1;
+}
 int SDLCALL reject_user_event(void*, SDL_Event* event) { return event->type >= SDL_USEREVENT ? 0 : 1; }
 
 class EventFilter {
@@ -827,9 +1245,9 @@ void test_failures(SDL_Window* window) {
         CHECK(!input.delivered() && poll_events().empty());
         ++totals.expected_failures;
     }
-    {
+    for (const auto* record : {"0 quit\n", "0 text_hex 41\n"}) {
         ScriptedInput input;
-        initialized(input, parsed(script("0 quit\n")), window);
+        initialized(input, parsed(script(record)), window);
         const auto filler_type = SDL_RegisterEvents(1);
         CHECK(filler_type != std::numeric_limits<Uint32>::max());
         SDL_Event filler{};
@@ -843,6 +1261,111 @@ void test_failures(SDL_Window* window) {
         SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
         CHECK(!input.pump(250, error)); // Freeing queue space never retries a failed run.
         CHECK(poll_events().empty());
+        ++totals.expected_failures;
+    }
+}
+
+void test_text_failures(SDL_Window* window) {
+    std::string error;
+    {
+        ScriptedInput input;
+        initialized(input, parsed(script("0 key_down A none 0\n0 text_hex 41\n"
+                                         "0 key_up A none\n")), window);
+        std::vector<SDL_Event> events;
+        {
+            const EventFilter filter{reject_text};
+            CHECK(!input.pump(0, error));
+            events = poll_events();
+        }
+        CHECK(!error.empty() && input.failed());
+        const auto first_error = error;
+        CHECK(input.pushed_count() == 1 && !input.delivered() && !input.completed(250));
+        CHECK(events.size() == 1);
+        check_key(events[0], kKeys.front(), KMOD_NONE, true, false, SDL_GetWindowID(window));
+        CHECK(!input.acknowledge(events[0]));
+        CHECK(!input.pump(250, error)); // Removing the filter cannot retry the text or suffix.
+        CHECK(error == first_error && input.pushed_count() == 1 && poll_events().empty());
+        ++totals.expected_failures;
+    }
+    {
+        ScriptedInput input;
+        initialized(input, parsed(script("0 text_hex 412042\n")), window);
+        std::vector<SDL_Event> events;
+        {
+            const EventFilter filter{reject_user_event};
+            CHECK(!input.pump(0, error));
+            events = poll_events();
+        }
+        CHECK(!error.empty() && input.failed());
+        const auto first_error = error;
+        CHECK(input.pushed_count() == 1 && !input.delivered() && !input.completed(250));
+        CHECK(events.size() == 1);
+        check_text(events[0], "A B", SDL_GetWindowID(window));
+        CHECK(!input.acknowledge(events[0]));
+        CHECK(!input.pump(250, error));
+        CHECK(error == first_error && input.pushed_count() == 1 && poll_events().empty());
+        ++totals.expected_failures;
+    }
+    {
+        ScriptedInput input;
+        initialized(input, parsed(script("5 text_hex 41\n6 text_hex 42\n")), window);
+        pump(input, 5);
+        CHECK(input.pushed_count() == 1 && !input.delivered());
+        CHECK(!input.pump(4, error));
+        CHECK(!error.empty() && input.failed());
+        const auto first_error = error;
+        const auto events = poll_events();
+        CHECK(events.size() == 1);
+        check_text(events[0], "A", SDL_GetWindowID(window));
+        CHECK(!input.acknowledge(events[0]));
+        CHECK(!input.pump(250, error));
+        CHECK(error == first_error && input.pushed_count() == 1);
+        CHECK(!input.delivered() && !input.completed(250) && poll_events().empty());
+        ++totals.expected_failures;
+    }
+}
+
+void test_focus_gained_failures(SDL_Window* window) {
+    const auto window_id = SDL_GetWindowID(window);
+    std::string error;
+    {
+        ScriptedInput input;
+        initialized(input, parsed(script("0 focus_lost\n0 text_hex 6265666f7265\n"
+                                         "0 focus_gained\n0 text_hex 6166746572\n")), window);
+        std::vector<SDL_Event> events;
+        {
+            const EventFilter filter{reject_focus_gained};
+            CHECK(!input.pump(0, error));
+            events = poll_events();
+        }
+        CHECK(!error.empty() && input.failed());
+        const auto first_error = error;
+        CHECK(input.pushed_count() == 2 && !input.delivered() && !input.completed(250));
+        CHECK(events.size() == 2);
+        check_focus(events[0], SDL_WINDOWEVENT_FOCUS_LOST, window_id);
+        check_text(events[1], "before", window_id);
+        CHECK(!input.acknowledge(events[0]) && !input.acknowledge(events[1]));
+        CHECK(!input.pump(250, error)); // Removing the filter cannot retry gain or text.
+        CHECK(error == first_error && input.pushed_count() == 2 && poll_events().empty());
+        ++totals.expected_failures;
+    }
+    {
+        ScriptedInput input;
+        initialized(input, parsed(script("0 focus_gained\n")), window);
+        std::vector<SDL_Event> events;
+        {
+            const EventFilter filter{reject_user_event};
+            CHECK(!input.pump(0, error));
+            events = poll_events();
+        }
+        CHECK(!error.empty() && input.failed());
+        const auto first_error = error;
+        CHECK(input.pushed_count() == 1 && !input.delivered() && !input.completed(250));
+        CHECK(events.size() == 1);
+        check_focus(events[0], SDL_WINDOWEVENT_FOCUS_GAINED, window_id);
+        CHECK(!input.acknowledge(events[0]));
+        CHECK(!input.pump(250, error));
+        CHECK(error == first_error && input.pushed_count() == 1 && poll_events().empty());
         ++totals.expected_failures;
     }
 }
@@ -881,6 +1404,8 @@ int main() {
     CHECK(driver != nullptr && std::string_view{driver} == "dummy");
     test_parser_boundaries();
     test_parser_payloads();
+    test_text_parser();
+    test_focus_gained_parser_rejections();
     test_files();
     CHECK_DETAIL(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) == 0, SDL_GetError());
     CHECK(std::string_view{SDL_GetCurrentVideoDriver()} == "dummy");
@@ -890,11 +1415,19 @@ int main() {
         test_empty_and_admission(window.get());
         flush_events();
         test_key_queue(window.get());
+        test_text_admission(window.get());
+        test_text_queue(window.get());
+        test_focus_gained_queue(window.get());
+        flush_events();
+        test_focus_gained_plan_pointer(window.get());
         test_midi_shortcut_queue(window.get());
         test_pointer_queue(window.get());
         test_resize_order(window.get());
+        test_text_resize_order(window.get());
         test_marker_identity(window.get());
         test_failures(window.get());
+        test_text_failures(window.get());
+        test_focus_gained_failures(window.get());
         test_lifetimes();
     }
     SDL_Quit();

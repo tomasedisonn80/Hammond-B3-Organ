@@ -58,11 +58,17 @@ jobs:
           set -euo pipefail
           mkdir -p native-ci-logs native-artifacts
           python - <<'PY'
-          import json, os, pathlib, platform, shutil, subprocess
+          import hashlib, json, os, pathlib, platform, shutil, subprocess
           git = lambda *args: subprocess.check_output(["git", *args], text=True).strip()
           revision = git("rev-parse", "HEAD")
           assert revision == os.environ["GITHUB_SHA"], "checkout differs from the event revision"
           subprocess.run(["git", "diff", "--exit-code", "--quiet", "HEAD", "--"], check=True)
+          sources = (".github/workflows/native-vst3.yml", "CMakeLists.txt",
+                     "plugins/vst3/CMakeLists.txt", "plugins/vst3/Controller.cpp",
+                     "plugins/vst3/Controller.h", "plugins/vst3/tests/test_native_controller.cpp",
+                     "plugins/vst3/tests/test_native_abi.cpp", "tools/acquire_vst3_sdk.py",
+                     "cmake/VerifyVst3Sdk.cmake", "data/dependencies/vst3-sdk-lock.json")
+          assert all(pathlib.Path(name).is_file() and not pathlib.Path(name).is_symlink() for name in sources)
           record = {
               "source_commit": revision,
               "source_tree": git("rev-parse", "HEAD^{tree}"),
@@ -76,6 +82,8 @@ jobs:
               "machine": platform.machine(),
               "python": platform.python_version(),
               "configuration": "Release",
+              "source_sha256": {name: hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()
+                                for name in sources},
           }
           pathlib.Path("native-ci-logs/provenance.json").write_text(
               json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
@@ -132,10 +140,68 @@ jobs:
       - name: Validate the actual module and run the native tests
         run: |
           set -euo pipefail
+          ctest --test-dir build-native -C Release --show-only=json-v1 --no-tests=error \
+            -R '^(hammond_vst3_validator|test_native_)' > native-ci-logs/ctest-discovered.json
+          python - <<'PY'
+          import json, os, pathlib
+          discovered = json.loads(pathlib.Path("native-ci-logs/ctest-discovered.json").read_text())["tests"]
+          tests = {test["name"]: test for test in discovered}
+          assert len(tests) == len(discovered), "Duplicate native CTest names"
+          required = {"hammond_vst3_validator", "test_native_controller", "test_native_abi",
+                      "test_native_behavior", "test_native_automation", "test_native_concurrency",
+                      "test_native_install"}
+          if os.environ["RUNNER_OS"] == "Linux":
+              required.add("test_native_realtime")
+          else:
+              assert "test_native_realtime" not in tests, "ELF allocation qualification is Linux-only"
+          assert required <= tests.keys(), "Missing native acceptance: " + ", ".join(sorted(required - tests.keys()))
+          bundle = pathlib.Path(pathlib.Path("build-native/hammond-vst3-path-Release.txt").read_text().strip()).resolve(strict=True)
+          profile = pathlib.Path("build-native/nominal.b3p").resolve(strict=True)
+          assert bundle.is_dir() and profile.is_file()
+          for name in sorted(required):
+              test = tests[name]
+              command = test.get("command", [])
+              properties = {item["name"]: item["value"] for item in test.get("properties", [])}
+              assert command and pathlib.Path(command[0]).is_file() and not properties.get("DISABLED", False), name
+              if name == "test_native_install":
+                  assert len(command) == 2 and pathlib.Path(command[1]).resolve(strict=True) == pathlib.Path(
+                      "plugins/vst3/tests/test_native_install.py").resolve(strict=True), command
+                  assert properties.get("TIMEOUT") == 240, properties
+              elif name == "hammond_vst3_validator":
+                  assert len(command) == 2 and pathlib.Path(command[1]).resolve(strict=True) == bundle, command
+                  assert properties.get("TIMEOUT") == 180, properties
+              elif name == "test_native_controller":
+                  assert len(command) == 1 and pathlib.Path(command[0]).stem == name, command
+              else:
+                  assert len(command) == 3 and pathlib.Path(command[0]).stem == name, command
+                  assert pathlib.Path(command[1]).resolve(strict=True) == bundle, command
+                  assert pathlib.Path(command[2]).resolve(strict=True) == profile, command
+                  assert properties.get("TIMEOUT") == (240 if name == "test_native_concurrency" else 180), properties
+          print("Discovered", len(tests), "native tests, including all", len(required), "required platform gates.", flush=True)
+          PY
           ctest --test-dir build-native -C Release -V --no-tests=error --timeout 300 \
             -R '^(hammond_vst3_validator|test_native_)' \
             --output-junit "$GITHUB_WORKSPACE/native-ci-logs/ctest.xml" \
             2>&1 | tee native-ci-logs/ctest.log
+
+      - name: Reverify source and locked SDK after acceptance
+        run: |
+          set -euo pipefail
+          git diff --exit-code --quiet HEAD --
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          provenance = json.loads(pathlib.Path("native-ci-logs/provenance.json").read_text())
+          revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          assert revision == os.environ["GITHUB_SHA"] == provenance["source_commit"]
+          assert tree == provenance["source_tree"]
+          for name, expected in provenance["source_sha256"].items():
+              path = pathlib.Path(name)
+              assert path.is_file() and not path.is_symlink(), name
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == expected, name
+          PY
+          python tools/acquire_vst3_sdk.py --verify-existing "$RUNNER_TEMP/hammond-vst3-sdk" \
+            2>&1 | tee native-ci-logs/sdk-final-verification.log
 
       - name: Inventory and archive the validated native bundle
         run: |

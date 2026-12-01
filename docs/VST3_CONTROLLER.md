@@ -8,6 +8,13 @@ nominal sound model, create a custom editor or supply physical calibration.
 The [native contract](VST3_SPIKE_CONTRACT.md) defines the wider processor,
 automation, state and qualification requirements.
 
+Use the [build guide](VST3_BUILD.md) and [local installation guide](VST3_LOCAL_INSTALL.md)
+to build and stage the module. The [standalone application](STANDALONE_APP.md)
+has a separate SDL interface and named Registration/Performance browser; neither
+is embedded in this plugin. The current
+[developer pre-alpha scope](development/2026-12-01-prealpha/SCOPE.md) adds the
+CC11 mapping below while retaining the existing generic host controls.
+
 ## Factory and interface ownership
 
 `plugins/vst3/Factory.cpp` registers exactly two classes using the SDK factory
@@ -24,8 +31,9 @@ sample UUIDs. The processor is classified `Instrument|Synth`; the controller is
 the separate component-controller class. FUID conversion belongs to the SDK,
 including its platform-dependent byte representation.
 
-`Controller` derives from the actual SDK `EditController` and implements the
-complete native parameter interface directly over a fixed array of 47 doubles.
+`Controller` derives from the actual SDK `EditController`, additionally exposes
+`IMidiMapping`, and implements the complete native parameter interface directly
+over a fixed array of 47 doubles.
 It creates no SDK `RangeParameter` objects, whose general conversion law is
 not the repository's exact discrete law. It also creates no custom view or
 parameter-observer graph. `createView` returns null so a host can present its
@@ -38,6 +46,43 @@ The controller has no Engine pointer and does not access processing-thread
 history. Repeated initialize without terminate rejects, including with a null
 headless context. A later valid reinitialization restores the descriptor
 defaults. Factory creation catches allocation failure and returns null.
+
+## MIDI expression mapping
+
+After successful controller initialization, a host can query `IMidiMapping` and
+call `getMidiControllerAssignment` to map **CC11 (Expression)** to the existing
+`global.expression` parameter, **ParamID `0x2000` (8192)**. Every admitted bus and
+channel addresses that same shared parameter:
+
+| Event bus index | Processor bus | Admitted channel indices |
+| ---: | --- | --- |
+| 0 | Upper | 0–15 (MIDI channels 1–16) |
+| 1 | Lower | 0–15 (MIDI channels 1–16) |
+| 2 | Pedals | 0–15 (MIDI channels 1–16) |
+
+Successful assignment returns `kResultTrue`. A call before initialization or
+after termination, an invalid bus/channel, or any controller number other than
+11 returns `kResultFalse` and leaves the output parameter ID untouched. Interface
+discovery itself is available over the controller's lifetime; its assignment
+operation obeys the initialized-state requirement. The added interface shares
+the SDK base object's reference count and inherited interface identity. The
+processor does not expose `IMidiMapping`.
+
+The query declares a mapping; it changes no parameter value and emits no edit
+gesture, message, MIDI echo or restart notification. The host delivers mapped
+values through its ordinary parameter-change queue, using the existing finite
+normalized 0–1 expression gain. No MIDI-learn setting, per-manual expression,
+new parameter, saved configuration or alternate processor event path is added.
+As with other controller methods, mapping queries belong on the host's
+serialized UI/control thread.
+
+The source change and independent direct-controller/loaded-module coverage are
+described in [A005](development/2026-12-01-prealpha/notes/A005.md) and
+[A007](development/2026-12-01-prealpha/notes/A007.md). Current-source integration
+and execution status belongs to the
+[pre-alpha checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md).
+These records make no real-DAW or physical-pedal qualification claim; the older
+selector and 45-parameter results below keep their original source boundaries.
 
 ## Native parameter contract
 

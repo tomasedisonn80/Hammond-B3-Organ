@@ -2,12 +2,14 @@
 
 The implemented `LibraryModel` owns main-thread copied state and named-operation
 receipts. `UiModel::recall_controls` publishes its validated control effect.
-**Native browser and `main.cpp` integration are absent.** Current user-facing
-named-file workflows remain the CLI and generic Load described in the
-[registration guide](REGISTRATION_GUIDE.md). Generic Load restores the complete
-file, including expression, regardless of suffix. The native `--library` option,
-browser input routing and startup receipt hooks remain
-[next implementation work](design/LIBRARY_NATIVE_INTEGRATION_NEXT.md).
+The [developer pre-alpha increment](development/2026-12-01-prealpha/SCOPE.md)
+now integrates these with the standalone named browser, `--library`, input routing,
+lifecycle hooks and fresh post-Start proof. See [native operation](STANDALONE_APP.md#named-registration-and-performance-library)
+and the [current checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md).
+The CLI and legacy complete-state Load in the [registration guide](REGISTRATION_GUIDE.md)
+remain available. Generic Load restores the complete file, including expression,
+regardless of suffix. The [integration plan](design/LIBRARY_NATIVE_INTEGRATION_NEXT.md)
+retains the independently reviewed contracts; the atlas header name/arrows are deferred.
 
 Use the [frozen API](../apps/standalone/LibraryModel.h),
 [implementation](../apps/standalone/LibraryModel.cpp),
@@ -74,6 +76,14 @@ same desired revision with exact desired/actual controls. A larger unrelated
 sequence cannot repair discarded proof. UiModel's resolved Pending flag is
 weaker than LibraryModel's Applied receipt.
 
+For ordinary controls, reconcile the fresh LibraryModel/UiModel observation and
+any deferred MIDI retirement **before constructing the action**, even when the
+edit may become an equal-value no-op. For each resulting whole-control action, register its intent using that same
+pre-post observation; an empty factory produces no intent, post or invented result. Do not adopt the older snapshot after `UiModel::submitted`, which
+would erase the newly pending sequence. Native `dispatch` therefore accepts an
+action factory. Named Recall already reconciles its observation and supplies its
+one issued token; it does not register another ordinary intent.
+
 Every observation comes from that call site's just-completed
 `Session::read_snapshot`; failure is `nullopt`, never cached display. Pass
 monotonic milliseconds to timed calls. At the 2,000-ms deadline, Unconfirmed
@@ -89,11 +99,16 @@ proof: startup needs a new properly observed intention.
 
 ## One Recall journey
 
-This is adapter pseudocode, not existing native wiring. Assume lifecycle hooks,
-resolved root, a complete refreshed catalog and explicit selection. `gate` is
-the actual dispatch gate; `now()` is monotonic milliseconds; `show` means caller
-presentation. The [roundtrip harness](../apps/standalone/tests/test_standalone_library_roundtrip.cpp)
-contains concrete existing examples.
+This pseudocode shows the model/UiModel/Session portion of an explicit Recall.
+Assume lifecycle hooks, a resolved root, a complete refreshed catalog and explicit
+selection. `gate` is the actual dispatch gate; `now()` is monotonic milliseconds;
+`show` means caller presentation. The actual `recall_library_selection` and
+`adopt_library_observation` in [main.cpp](../apps/standalone/main.cpp) also own retained
+status and MIDI-retirement bookkeeping. Deferred MIDI recovery is flushed after
+the named request/submission, including the refused-request return path, as in
+that implementation. The
+[roundtrip harness](../apps/standalone/tests/test_standalone_library_roundtrip.cpp)
+contains additional concrete model examples.
 
 ```text
 fresh():
@@ -103,8 +118,11 @@ fresh():
 
 entry = read_registration_entry(root, *library.view().selected_key)
 o = fresh()
-r = library.request_recall(entry, ui.view().controls, o, now())
+time = now()
+library.observe(o, time)
 if o.snapshot and library.view().observation_fresh: ui.observe(*o.snapshot)
+latest_desired = ui.view().controls         # preserve live pending CC11; discard recovered intent
+r = library.request_recall(entry, latest_desired, o, time)
 if not r.recall: show(r.outcome, r.reason); return
 token = r.recall->control_intent
 actions = ui.recall_controls(token.expected_controls)
@@ -128,8 +146,9 @@ show(library.view(), ui.view())             # receipt, actual controls and pendi
 
 The [UI helper](../apps/standalone/UiModel.cpp) rejects invalid snapshots atomically
 and emits one complete action even for equal controls. It preserves presentation,
-held owners and the legacy saved baseline; gesture closure remains separate
-future browser work. Named Save never calls `mark_saved`. Consequently legacy
+held owners and the legacy saved baseline. Native browser entry separately closes
+only the parameter gesture and preserves original note owners and real releases.
+Named Save never calls `mark_saved`. Consequently legacy
 `controls_dirty` can remain true after named Save, independently of scoped
 reference `modified`.
 
@@ -199,8 +218,10 @@ report-link integrity failure retained; the combined source then passed 78/78
 affected tests. Separate documentary qualification, publication and exact-source
 hosted outcomes remain in the
 [live checkpoint](development/2026-11-16-console-completion/CHECKPOINT.md).
-Root owns final acceptance/publication. Next, independently admit the
-[native integration plan](design/LIBRARY_NATIVE_INTEGRATION_NEXT.md), including
-model-owned Save availability, post-Start proof and modal input/gesture hooks,
-before implementation and actual native journeys. These harnesses close no
-device, accessibility, physical-fidelity or whole-interface 1:1 gate.
+Those receipts qualify the earlier foundation source. Current native integration,
+model-owned Save availability, post-Start proof and modal input/gesture journeys
+have their own [local qualification](development/2026-12-01-prealpha/reports/local-qualification.json)
+and [checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md). Root owns final
+acceptance/publication and source-specific hosted observation. Deferred header
+controls and real device/accessibility journeys remain next inputs. These
+harnesses close no physical-fidelity or whole-interface 1:1 gate.
