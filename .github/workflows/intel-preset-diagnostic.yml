@@ -1,0 +1,80 @@
+name: Intel preset raster diagnostic
+
+on:
+  push:
+    branches: [developer/prealpha-intel-preset-diagnostic]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intel-preset-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  HAMMOND_CI_MIDI: "ON"
+  HAMMOND_CI_MIDI_BACKEND: CoreMIDI
+  SDL_AUDIODRIVER: dummy
+  SDL_VIDEODRIVER: dummy
+
+jobs:
+  investigate:
+    name: One Intel preset raster observation (investigation only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/developer/prealpha-intel-preset-diagnostic'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - name: Check out the diagnostic commit and its immutable parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        id: python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Bind source, tools and sampler syntax before any fixture execution
+        run: python tools/diagnostics/intel_preset_sample.py prepare
+
+      - name: Acquire and verify the existing locked SDL2 and RtMidi
+        run: python tools/diagnostics/intel_preset_sample.py acquire
+
+      - name: Configure unchanged native Release inputs
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.python.outputs.python-path }}
+        run: python tools/diagnostics/intel_preset_sample.py configure
+
+      - name: Build only the existing preset raster target and its dependencies
+        run: python tools/diagnostics/intel_preset_sample.py build
+
+      - name: Observe exactly one CTest execution with external sampling
+        run: python tools/diagnostics/intel_preset_sample.py observe
+
+      - name: Reverify and preserve evidence even after diagnostic failure
+        if: ${{ always() }}
+        run: python tools/diagnostics/intel_preset_sample.py finalize
+
+      - name: Retain original logs, source identities, profile and actual binary
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: intel-preset-investigation-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            intel-preset-diagnostic-evidence/
+            build-standalone/CMakeCache.txt
+            build-standalone/CMakeFiles/CMakeConfigureLog.yaml
+            build-standalone/compile_commands.json
+            build-standalone/Testing/Temporary/LastTest.log
+            build-standalone/Testing/Temporary/LastTestsFailed.log
+            build-standalone/apps/standalone/test_standalone_preset_raster
