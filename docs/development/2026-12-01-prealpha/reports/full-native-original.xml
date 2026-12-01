@@ -1,0 +1,2563 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="272"
+	failures="3"
+	disabled="0"
+	skipped="0"
+	hostname="855e89abfb82"
+	time="910"
+	timestamp="2026-12-01T08:27:01"
+	>
+	<testcase name="test_causal_contact_grid" classname="test_causal_contact_grid" time="0.0305865" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>causal contact grid: independent native known-answer checks passed
+</system-out>
+	</testcase>
+	<testcase name="test_causal_contact_grid_lifecycle" classname="test_causal_contact_grid_lifecycle" time="0.00404787" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>causal contact grid lifecycle and transaction tests passed
+</system-out>
+	</testcase>
+	<testcase name="test_causal_contact_grid_resources" classname="test_causal_contact_grid_resources" time="0.0133151" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>{"schema_version":1,"model":"causal-contact-grid-v1","passed":true,"work_instrumented":false,"semantic_hash_fnv1a64":"653c948373cd8d8d","calibrations":6,"calibration_allocations_each":12,"calibration_deallocations_each":12,"edge_assertions":14040,"snapshot_assertions":36,"sizes":{"object_bytes":113056,"snapshot_bytes":800,"edge_bytes":24,"staged_edges_bytes":110592,"interval_edges_bytes":864,"embedded_scratch_payload_bytes":112256,"object_minus_live_snapshot_bytes":112256,"fixture_heap_bytes":342496},"api_counts":{"construct":3,"prepare":36,"process":63,"snapshot":36,"close_observation":33,"reset":18,"destroy":3},"calls":[{"scenario":"placement_construct","rate":44100,"api":"construct","configured_keys":0,"supplied_commands":0,"status":0,"edges_written":0,"required_edges":0,"allocations":0,"deallocations":0,"work":null},{"scenario":"unprepared_snapshot","rate":44100,"api":"snapshot","configured_keys":0,"supplied_commands":0,"status":0,"edges_written":0,"required_edges":0,"allocations":0,"deallocations":0,"wor...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_console_engine" classname="test_console_engine" time="0.356175" status="run">
+		<properties/>
+		<system-out>Console engine passed: 1179 source/audio oracles, 318 closed-form readiness checks, 42 partition/disconnected comparisons, 16 failure-preservation cases.
+</system-out>
+	</testcase>
+	<testcase name="test_contact_bank" classname="test_contact_bank" time="0.0656363" status="run">
+		<properties/>
+		<system-out>Contact bank: 1098 one-hot identities, three-rate analytic edges, hysteresis, reversal, endpoints and atomic failures passed.
+</system-out>
+	</testcase>
+	<testcase name="test_contact_rate" classname="test_contact_rate" time="0.106446" status="run">
+		<properties/>
+		<system-out>contact rate lifecycle: 71 tracked migrations, 115 rejected migrations, 12288 same-rate no-ops, 456298 position and 4116402 contact comparisons, 14028 exact future frames, 18630 threshold samples; maximum position error=1.59459034518305564632e-16
+</system-out>
+	</testcase>
+	<testcase name="test_control_file_input" classname="test_control_file_input" time="0.00757376" status="run">
+		<properties>
+			<property name="cmake_labels" value="filesystem;registration"/>
+		</properties>
+		<system-out>control_file_input checks=107 link_unavailable=0
+</system-out>
+	</testcase>
+	<testcase name="test_control_io" classname="test_control_io" time="0.253971" status="run">
+		<properties/>
+		<system-out>Control persistence tests passed; 2240 malformed inputs preserved destination semantics.
+</system-out>
+	</testcase>
+	<testcase name="test_controls" classname="test_controls" time="0.1757" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="test_core_robustness" classname="test_core_robustness" time="0.00577219" status="run">
+		<properties/>
+		<system-out>Core robustness: 9 original-exception rejection/recovery cases passed.
+</system-out>
+	</testcase>
+	<testcase name="test_decimal" classname="test_decimal" time="0.0313896" status="run">
+		<properties/>
+		<system-out>decimal: 16547 exact values/round trips; 106 rejected tokens with unchanged destinations
+</system-out>
+	</testcase>
+	<testcase name="test_engine" classname="test_engine" time="0.19043" status="run">
+		<properties/>
+		<system-out>Engine: independent sine/routing, musical state, atomic rejection, and 3-rate/6-partition timelines passed.
+</system-out>
+	</testcase>
+	<testcase name="test_engine_rate" classname="test_engine_rate" time="0.864517" status="run">
+		<properties/>
+		<system-out>rate_pair_scenarios=36 rejected_changes=81 same_rate_calls=6144 complete_snapshots=13776 phase_checks=12740 position_checks=17080 contact_bit_checks=153720 readiness_checks=140 sample_oracles=140 exact_audio_frames=32603 mixed_segments=14 ownership_cases=6 detector_edge_scenarios=36
+max_phase_error_turns=5.5595068479408205e-14 max_position_error=1.5943192946399343e-16 max_readiness_error=5.5177433802566789e-14 max_sample_error=2.7298798391023251e-08
+</system-out>
+	</testcase>
+	<testcase name="test_factory_runtime" classname="test_factory_runtime" time="0.34365" status="run">
+		<properties/>
+		<system-out>wrong-route probe rejected: mismatched_frames=128 peak_error=0.0497971664381
+muted-source probe rejected: mismatched_frames=128 peak_error=0.0299972152215
+factory runtime: 1098 routes at 48000 Hz; 32 boundary routes each at 44100/96000 Hz; 6 coherent cases; 8 manual addition/Cancel stages; 2 rejected probes
+matched_audio_frames=150528 probe_frames=256 checked_silent_frames=19907 total_engine_frames=170691 peak_nominal_error=1.41557759958e-08
+CSV source coverage: all 79 tone IDs 13..91; no manual reference to IDs 1..12. Nominal source/mix software only; no pedal audio or physical-fidelity claim.
+</system-out>
+	</testcase>
+	<testcase name="test_fixed_registration_data" classname="test_fixed_registration_data" time="0.00592832" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="test_fixed_registration_engine" classname="test_fixed_registration_engine" time="1.13581" status="run">
+		<properties/>
+		<system-out>fixed registration engine: 108 literal-row/rate/contact audio cases, 532 rejected calls with future-audio continuation; passed
+</system-out>
+	</testcase>
+	<testcase name="test_fixed_registration_lifecycle" classname="test_fixed_registration_lifecycle" time="0.750039" status="run">
+		<properties/>
+		<system-out>fixed registration lifecycle: 72 rate/route/contact scenarios, 288 preserved rate boundaries, 740 live restores, 308 state4 round trips, 72 cold loads, 100 rejected rates, 84 rejected restores, 80256 exact audio frames; 32760 phase, 43920 position, 395280 contact-bit and 360 readiness oracles; 5412 full snapshots; passed
+</system-out>
+	</testcase>
+	<testcase name="test_host_timeline" classname="test_host_timeline" time="0.472362" status="run">
+		<properties/>
+		<system-out>host timeline: accepted=7486, oracle_frames=9216, phase_values=17199, exact_samples=27937, rejections=51, future_probes=47, threshold_cases=999, partitions=63, max_audio_error=0, max_curve_error=0, sizeof(HostTimeline)=443000
+</system-out>
+	</testcase>
+	<testcase name="test_input_processor" classname="test_input_processor" time="1.03119" status="run">
+		<properties/>
+		<system-out>input processor: 66072 calls; 44 atomic rejections; 44 future probes; 814 complete state comparisons; 816 hand-authored reference events; 66 partition variants; 459896 bit-exact sample comparisons
+</system-out>
+	</testcase>
+	<testcase name="test_leslie_crossover" classname="test_leslie_crossover" time="3.22827" status="run">
+		<properties/>
+		<system-out>Leslie crossover author checks passed: responses=2480 max_response_error=2.090955353578198e-13 max_response_residual=1.7554167342883506e-16 max_processed_sine_error=5.4219364318596328e-15 max_midpoint_energy_residual=1.5034834813763831e-20
+</system-out>
+	</testcase>
+	<testcase name="test_leslie_crossover_allocation" classname="test_leslie_crossover_allocation" time="0.0178358" status="run">
+		<properties/>
+		<system-out>{"status":"passed","observer":"current-thread-global-C++-allocation-calls","fixtures":12,"calibrations":26,"positive_control_allocations":312,"positive_control_deallocations":312,"scalar_frames":1550,"block_frames":473952,"intervals":{"scalar":{"calls":1550,"allocations":0,"deallocations":0},"block":{"calls":492,"allocations":0,"deallocations":0},"empty":{"calls":24,"allocations":0,"deallocations":0},"observe":{"calls":120,"allocations":0,"deallocations":0},"rejection":{"calls":158,"allocations":0,"deallocations":0},"offline_prepare":{"calls":25,"allocations":0,"deallocations":0},"offline_restore":{"calls":37,"allocations":0,"deallocations":0},"offline_rate_change":{"calls":24,"allocations":0,"deallocations":0},"offline_response":{"calls":48,"allocations":0,"deallocations":0}}}
+</system-out>
+	</testcase>
+	<testcase name="test_leslie_crossover_lifecycle" classname="test_leslie_crossover_lifecycle" time="0.0116737" status="run">
+		<properties/>
+		<system-out>Independent crossover lifecycle passed: rate_load_transitions=112 physical_intervals=30240 rejected_transactions=53 exact_boundary_checkpoints=10 overlapping_members=6 max_integral_KCL_or_flux_error=1.1713406869342906e-18 max_midpoint_energy_error=7.1091475263053427e-18 max_independent_port_error=3.5410042953376575e-16
+</system-out>
+	</testcase>
+	<testcase name="test_note_ownership" classname="test_note_ownership" time="0.0272973" status="run">
+		<properties/>
+		<system-out>note ownership: 2127 accepted calls, 2264 atomic rejections with future checks, 5226 expected physical events, 541 retained owner rows, 16 partition/flush cases
+</system-out>
+	</testcase>
+	<testcase name="test_numerics" classname="test_numerics" time="1.10802" status="run">
+		<properties/>
+		<system-out>nominal 44100 Hz, tone 1: maximum checked phase error 4.37381793109981042988e-12 turns, sample error 2.71935487653986911541e-11
+nominal 44100 Hz, tone 91: maximum checked phase error 1.62222692961025427572e-12 turns, sample error 1.00781642349534981962e-11
+nominal 48000 Hz, tone 1: maximum checked phase error 2.94995560097544018419e-12 turns, sample error 1.81957633427434913552e-11
+nominal 48000 Hz, tone 91: maximum checked phase error 1.08684795104702081048e-12 turns, sample error 6.65298986556170021678e-12
+nominal 96000 Hz, tone 1: maximum checked phase error 5.44049039759991748255e-12 turns, sample error 3.36449091650021722688e-11
+nominal 96000 Hz, tone 91: maximum checked phase error 7.72218156390100385345e-12 turns, sample error 4.79478160175333912793e-11
+phase budget at 262144 frames: 3.6379788938278867505e-11 turns; long-double significand bits: 64
+maximum mix 44100 Hz: 1098, -1098; finite bound including one float ULP: 1098.0001220703125
+maximum mix 48000 Hz: 1098, -1098; finite bound including one fl...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_owned_lifecycle" classname="test_owned_lifecycle" time="0.242487" status="run">
+		<properties/>
+		<system-out>owned lifecycle: 12 mixed-rate runs, 156 preserved rate boundaries, 14 rejected rates, 42 rejected input blocks, 50 future probes, 10086 exact state comparisons, 2408812 exact sample comparisons
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_bridge" classname="test_parameter_bridge" time="0.0078154" status="run">
+		<properties/>
+		<system-out>parameter bridge: 6327 independent conversions, 42666 atomic conversion rejections; 47 live Engine targets; all four rounding modes passed
+</system-out>
+	</testcase>
+	<testcase name="test_partial_key" classname="test_partial_key" time="0.228129" status="run">
+		<properties/>
+		<system-out>partial-key acceptance: 234 exact state pairs, 51513 exact audio samples, 768 isolated current-phase samples, 51 rejected calls; max audio error=9.29094e-10
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_controls" classname="test_pedal_controls" time="0.00670573" status="run">
+		<properties/>
+		<system-out>Pedal controls passed: 105 round trips, 243 legacy migrations, 134 rejected documents, 494 rejected snapshots; all failures preserve destinations.
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_engine" classname="test_pedal_engine" time="0.0118272" status="run">
+		<properties/>
+		<system-out>Pedal Engine passed: 1442 exact audio comparisons, 11921 exact phase comparisons, 19 event rejection cases.
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_integration" classname="test_pedal_integration" time="0.0745013" status="run">
+		<properties/>
+		<system-out>Pedal Engine integration: both 200-cell CSV maps; 2203 independent oracle frames; 32600 contact checks; 200837 bitwise source-phase checks; 17676 bitwise partition samples; 10 late-invalid transactions.
+Peak absolute bus/voice/audio error: 7.64666108210576567e-15 / 3.40005801291454191e-15 / 1.08423013451923456e-07
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_note_ownership" classname="test_pedal_note_ownership" time="0.00515022" status="run">
+		<properties/>
+		<system-out>pedal ownership: 74 accepted calls, 59 atomic rejection/future checks, 1454 exact event comparisons, 1073 owner rows, 7 partitions; sizeof=2112
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_realtime" classname="test_pedal_realtime" time="0.00435415" status="run">
+		<properties/>
+		<system-out>Pedal maximum-occupancy observation: 4096 frames, checksum 199680, elapsed 0.001220123 seconds (not a device deadline claim).
+Pedal allocation observations: 4130 measured regions, 4111 accepted and 8 rejected status calls; 4102 rendered frames, 1000 accepted contact edits; zero observed C++ allocations/deallocations.
+Observed fixed storage: kernel=2808 bytes, source frame=728, bus frame=32, 200-edit batch=600; architecture-specific sizes.
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_reference" classname="test_pedal_reference" time="0.034632" status="run">
+		<properties/>
+		<system-out>independent pedal reference passed: csv_cells=400; isolated_contacts=200; exact_frames=37026; ordinary_frames=3072; repeated_pairs=7; disconnected_positions=5; oracle_counterexamples=3; fixed_tolerance=2.2204460492503624e-12; peak_ordinary_error=2.6645352591003757e-15
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_routing" classname="test_pedal_routing" time="0.00414846" status="run">
+		<properties/>
+		<system-out>pedal routing: six focused admission, atomicity, branch and bound groups passed
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_sources" classname="test_pedal_sources" time="0.140194" status="run">
+		<properties/>
+		<system-out>pedal source harness passed: source_frames=30414, phase_values=3188913, coherent_frames=24141, nonzero_frames=22534, discarded_pedal_frames=495, zero_time_edit_batches=228, rate_changes=57, partition_runs=12, max_coherence_error=3.81639164714897561e-16, fixed_tolerance=1.1368683772161603e-13
+</system-out>
+	</testcase>
+	<testcase name="test_pedal_voice" classname="test_pedal_voice" time="0.00688099" status="run">
+		<properties/>
+		<system-out>pedal_voice_groups=5 exact_frames=3240 floating_frames=83268 rejected_frames=1073 maximum_error=3.27515792264421179425e-14 absolute_tolerance=7.10542735760100185871e-13
+</system-out>
+	</testcase>
+	<testcase name="test_percussion" classname="test_percussion" time="0.0119246" status="run">
+		<properties/>
+		<system-out>Percussion checks passed: 103 closed-form comparisons, 41 invalid profiles, 762 invalid enum settings; maximum absolute q error=1.1582061807e-12
+</system-out>
+	</testcase>
+	<testcase name="test_percussion_controls" classname="test_percussion_controls" time="0.0304747" status="run">
+		<properties/>
+		<system-out>Percussion control/history migration tests passed.
+</system-out>
+	</testcase>
+	<testcase name="test_percussion_rate" classname="test_percussion_rate" time="0.00872488" status="run">
+		<properties/>
+		<system-out>Percussion rate lifecycle passed: 234 tracked migrations, 250 rejected changes, 20736 exact same-rate calls, 1305 analytic comparisons, 7488 instantaneous gain checks, 152544 exact future frames; max q error 6.3501070721172503e-14
+</system-out>
+	</testcase>
+	<testcase name="test_performance_acceptance" classname="test_performance_acceptance" time="0.567827" status="run">
+		<properties/>
+		<system-out>performance acceptance: accepted=12660 atomic_rejections=41 rejected_future_probes=39 bitwise_audio_samples=68102 partition_audio_samples=49152 bitwise_phase_values=1162434 complete_state_pairs=12778 explicit_owner_rows=1035 partition_runs=24
+</system-out>
+	</testcase>
+	<testcase name="test_performance_input" classname="test_performance_input" time="0.0813211" status="run">
+		<properties/>
+		<system-out>performance input: 3891 accepted calls, 67 atomic rejection/future checks, 26986 bitwise audio samples, 12922 bitwise source phase comparisons, 42 partition cases
+</system-out>
+	</testcase>
+	<testcase name="test_preset_parameter_boundaries" classname="test_preset_parameter_boundaries" time="0.00381971" status="run">
+		<properties/>
+		<system-out>688 integer-oracle conversions, 296 atomic conversion rejections, 84 unchanged unknown-ID descriptors; four rounding modes passed
+</system-out>
+	</testcase>
+	<testcase name="test_preset_realtime" classname="test_preset_realtime" time="0.0864685" status="run">
+		<properties/>
+		<system-out>preset realtime: calibration=12/12, compared_samples=6968, audible_samples=12800, preserved_histories=152, future_probes=104
+lookup calls=57 accepted=51 rejected=6 frames=0 records=0 new=0 delete=0
+control calls=156 accepted=150 rejected=6 frames=0 records=0 new=0 delete=0
+engine calls=482 accepted=398 rejected=84 frames=17600 records=6348 new=0 delete=0
+combined calls=6 accepted=4 rejected=2 frames=128 records=20 new=0 delete=0
+timeline calls=60 accepted=48 rejected=12 frames=1920 records=6210 new=0 delete=0
+</system-out>
+	</testcase>
+	<testcase name="test_profile" classname="test_profile" time="0.28345" status="run">
+		<properties/>
+		<system-out>Profile boundary tests passed; 2601 malformed inputs preserved every destination field.
+</system-out>
+	</testcase>
+	<testcase name="test_realtime" classname="test_realtime" time="0.417641" status="run">
+		<properties/>
+		<system-out>Prepared process observations: 63 accepted, 33 rejected; 216255 frames, 23919 consumed events; zero observed C++ allocations/deallocations.
+</system-out>
+	</testcase>
+	<testcase name="test_realtime_console" classname="test_realtime_console" time="0.963629" status="run">
+		<properties/>
+		<system-out>Enabled Engine processing: 63 accepted, 18 rejected; 218193 rendered frames, 15042 input events, 0 physical events; zero C++ allocations/deallocations.
+Standalone ownership translation: 3 accepted, 3 rejected; 0 rendered frames, 1312 input events, 1268 physical events; zero C++ allocations/deallocations.
+Owned-input processing: 24 accepted, 21 rejected; 204636 rendered frames, 7011 input events, 6879 physical events; zero C++ allocations/deallocations.
+Parameter APIs (rate independent): 142 accepted, 7 rejected; 0 rendered frames, 0 input events, 0 physical events; zero C++ allocations/deallocations.
+Stopped sample-rate lifecycle: 6 accepted, 8 rejected; 0 rendered frames, 0 input events, 0 physical events; zero C++ allocations/deallocations.
+Calibration separately observed 12 allocations and 12 deallocations.
+</system-out>
+	</testcase>
+	<testcase name="test_realtime_pedals" classname="test_realtime_pedals" time="0.663641" status="run">
+		<properties/>
+		<system-out>compiler=GCC-14.2.0 pointer_bits=64 clock=steady_clock timing=observed-only
+calibration=12-allocations/12-frees (8-new-overloads,12-delete-overloads)
+engine calls=58 accepted=41 rejected=17 frames=202091 records=3663 physical=3663 new=0 delete=0 elapsed_us=379485.412 max_us=131494.651
+manual-owners calls=6 accepted=4 rejected=2 frames=0 records=1538 physical=1268 new=0 delete=0 elapsed_us=89.826 max_us=27.851
+pedal-owners calls=7 accepted=5 rejected=2 frames=0 records=1538 physical=1074 new=0 delete=0 elapsed_us=71.719 max_us=30.381
+combined calls=18 accepted=12 rejected=6 frames=67073 records=2052 physical=1318 new=0 delete=0 elapsed_us=130112.109 max_us=126597.417
+timeline calls=16 accepted=10 rejected=6 frames=65636 records=3599 physical=65718 new=0 delete=0 elapsed_us=131453.678 max_us=130807.411
+exchange calls=29 accepted=17 rejected=12 frames=0 records=3 physical=0 new=0 delete=0 elapsed_us=3.058 max_us=0.469
+complete-callback calls=35 accepted=34 rejected=1 frames=3072 records=515 physical=1172 new=0 d...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_history" classname="test_rotary_history" time="0.0426539" status="run">
+		<properties/>
+		<system-out>rotary_history: rejected_calls=399 retained_queries=80269 lifetime_events=46200 rate_epochs=16 waveform_bytes=131112 motion_bytes=917608
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_history_acceptance" classname="test_rotary_history_acceptance" time="0.0883096" status="run">
+		<properties/>
+		<system-out>{"status":"pass","experiment":"rotary-history-acceptance-a14-v1","contract":"rotary-numerics-v1","scope":"native cubic and owned histories; not complete renderer R4, R5, R6 or physical M7","checks":774719,"rejected_calls":23963,"compiler":"14.2.0","precision":{"double_bytes":8,"double_digits":53,"double_max_digits10":17,"long_double_bytes":16,"long_double_digits":64,"long_double_max_digits10":21,"radix":2,"rounding_mode":0},"tuple_seed":"0xa14c0b1c5eed1234","polynomial_product":{"count":1028,"finite":true,"maximum":6.77626357803440271255e-21,"rms":1.23036373611291944844e-21,"worst_indices":[2,130]},"polynomial_analytic":{"count":1028,"finite":true,"maximum":0,"rms":0,"worst_indices":[0,0]},"additional_product":{"count":20303,"finite":true,"maximum":6.77626357803440271255e-21,"rms":4.52461798050910565667e-22,"worst_indices":[0,130]},"static_product":{"count":33280,"finite":true,"maximum":2.37136768579966639072e-16,"rms":6.48715001091688302286e-17,"worst_indices":[36,53]},"static_full_band":{"count":33280,"fini...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_motion" classname="test_rotary_motion" time="0.0421939" status="run">
+		<properties/>
+		<system-out>{"status":"pass","gate":"R2 owner lifecycle and partition identity","rejected_calls":174,"rate_replacements":32,"partition_sample_states":327720,"partition_calls":131760,"zero_frame_calls":48,"physical_status":"unmeasured"}
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_propagation" classname="test_rotary_propagation" time="0.0181531" status="run">
+		<properties/>
+		<system-out>Rotary propagation author checks: 65664 history queries, 163 rejected calls, 369 solved paths; max constant-root error 1.0403136685432912e-14 s, max residual 9.4906721370691116e-15 s, max evaluations 41
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_propagation_allocation" classname="test_rotary_propagation_allocation" time="0.0841787" status="run">
+		<properties/>
+		<system-out>{"status":"passed","fixtures":8,"segments_per_fixture":4097,"repetitions":32,"calibrations":16,"calibration_allocations":192,"calibration_deallocations":192,"history_queries":69776,"solved_paths":8448,"geometry_queries":4096,"rejected_calls":856,"maximum_evaluations":40,"maximum_residual_s":9.7161861889460965e-15,"intervals":{"prepare":{"calls":40,"allocations":0,"deallocations":0},"query":{"calls":82320,"allocations":0,"deallocations":0},"copy":{"calls":8,"allocations":0,"deallocations":0},"rejection":{"calls":856,"allocations":0,"deallocations":0}}}
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_renderer" classname="test_rotary_renderer" time="0.811172" status="run">
+		<properties/>
+		<system-out>{"suites":6,"analytical_samples":57568,"analytical_fixtures":9,"maximum_analytical_error":1.4698916354916047e-09,"rms_analytical_error":2.0352041431145979e-10,"worst_fixture_channel_frame":[8,0,8],"rejected_process_calls":31,"rejected_lifecycle_calls":36,"accepted_events":5149,"accelerated_epoch_fixture":true,"result":"pass"}
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_renderer_transactions" classname="test_rotary_renderer_transactions" time="0.0878657" status="run">
+		<properties/>
+		<system-out>{"experiments":[{"name":"late_poisoned_support","inputs":"separate_inputs","status":"invalid_buffer","failure_frame":43,"completed_samples":3,"journal_records":4,"events_before_failure":9,"events_consumed":0,"solver_iterations_max":2,"solver_residual_max_s":2.3689817468808272e-17,"scratch_oracle_max_error":8.163469900068776e-13,"slot_visits":[1,1,1,1,0,0,0,0,0,0],"accepted_continuation_frames":68},{"name":"partial_second_motion_append","inputs":"partial_inputs_one_sample_apart","status":"timeline_overflow","failure_frame":63,"completed_samples":23,"journal_records":24,"events_before_failure":13,"events_consumed":0,"solver_iterations_max":2,"solver_residual_max_s":2.3689817468808272e-17,"scratch_oracle_max_error":8.2511775190141634e-13,"slot_visits":[3,3,3,3,2,2,2,2,2,2],"accepted_continuation_frames":68}],"rate":48000,"capacity":10,"preload_frames":40,"request_frames":37,"snapshot_comparisons":18,"snapshot_field_words":262504,"compared_field_words":4725072,"waveform_slots_per_snapshot":32768,"motion_slots_per...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_rotary_streaming_path" classname="test_rotary_streaming_path" time="0.164029" status="run">
+		<properties/>
+		<system-out>{
+  "experiment":"a17-bounded-streaming-path-v1",
+  "status":"pass",
+  "rates":[44100,48000,96000,192000],
+  "directions":[-1,1],
+  "reference":"independent-long-double-waveform-v1",
+  "reference_method":"pure_bisection",
+  "reference_target_s":1e-16,
+  "long_double_significand_bits":64,
+  "checks":345828,
+  "successful_paths":3952,
+  "exact_r3_paths":3940,
+  "analytic_paths":1080,
+  "command_side_roots":768,
+  "retired_anchor_paths":56,
+  "epoch_paths":64,
+  "preparation_rejections":73,
+  "solve_rejections":109,
+  "mismatch_rejections":7,
+  "conservative_bracket_rejections":1,
+  "changed_seed_paths":16,
+  "mach_limit_paths":16,
+  "maximum_native_residual_s":9.99634403031635088155e-15,
+  "maximum_native_evaluations":41,
+  "maximum_reference_residual_s":9.99837690938976120236e-17,
+  "maximum_reference_evaluations":47,
+  "errors":{
+    "root_delay_s": {"count":2804,"maximum":1.15746361910448129079e-14,"rms":4.56960096736819233291e-15,"worst":"geometry fs=44100 dir=1 r=1.000000 phase=1.570796 c=343.000000 mic=1"...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_scanner_line" classname="test_scanner_line" time="0.410131" status="run">
+		<properties/>
+		<system-out>scanner line state acceptance passed
+dc_responses=30 maximum_dc_complex_error=1.9008557748667609e-13
+basis_paths=432 energy_paths=24 energy_frames=376200
+maximum_zero_drive_energy_increase_joules=0 maximum_final_energy_joules=1.6802239252088292e-26
+retune_pairs=9 rejected_calls=237 external_partition_paths=12
+energy rate=44100 mode=vibrato fixture=x1=+1V initial_joules=2.0000000000000001e-09 final_joules=2.8251081157097834e-27 maximum_positive_step_increase_joules=0
+energy rate=44100 mode=vibrato fixture=x18=-1V initial_joules=5.0000000000000003e-10 final_joules=1.0039546162841046e-28 maximum_positive_step_increase_joules=0
+energy rate=44100 mode=vibrato fixture=i1=+1e-4A initial_joules=2.5000000000000001e-09 final_joules=8.9411328914383298e-28 maximum_positive_step_increase_joules=0
+energy rate=44100 mode=vibrato fixture=i18=-1e-4A initial_joules=2.5000000000000001e-09 final_joules=1.6109367269850059e-27 maximum_positive_step_increase_joules=0
+energy rate=44100 mode=chorus fixture=x1=+1V initial_joules=2.000...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_scanner_line_foh" classname="test_scanner_line_foh" time="0.802867" status="run">
+		<properties/>
+		<system-out>scanner FOH producer behavior checks passed
+sizeof_scanner_line_foh=22280 dc_cases=22 maximum_dc_complex_error=4.2454928461665986e-13
+rate_pairs=121 subdivision_paths=30 rejected_calls=223
+process_response_smoke_cases=2 maximum_complex_error=1.1998629721882189e-14
+independent_full_grid_transients_resources_acceptance=not_run_by_this_test
+</system-out>
+	</testcase>
+	<testcase name="test_scanner_rotor" classname="test_scanner_rotor" time="0.0581139" status="run">
+		<properties/>
+		<system-out>scanner rotor: stateless_cases=23616 chorus_return_cases=288 max_oracle_error_volts=5.55111512312578270212e-17 max_chorus_error_volts=1.11022302462515654042e-16 clock_frames=76800 max_clock_drift_turns=5.62909636438180260853e-14 rejected_calls=716 continuation_frames=29766 rate_pairs=9 partition_paths=12
+</system-out>
+	</testcase>
+	<testcase name="test_source_leakage" classname="test_source_leakage" time="0.00303403" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="test_source_leakage_contacts" classname="test_source_leakage_contacts" time="0.155166" status="run">
+		<properties/>
+		<system-out>{"test":"source-leakage-nominal-contact-composition-v1","fixtures":6,"rendered_frames":76096,"waveform_samples":17894,"exact_zero_samples":588,"phase_checks":1680,"history_checks":1344,"positive_samples":14102,"negative_samples":13346,"maximum_error":1.16415321826934814453e-10,"maximum_output":0.00152544898446649312973,"maximum_leakage_delta":0.000211033016967121511698}
+</system-out>
+	</testcase>
+	<testcase name="test_source_leakage_engine" classname="test_source_leakage_engine" time="0.0316277" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="test_source_leakage_io" classname="test_source_leakage_io" time="0.0112018" status="run">
+		<properties/>
+		<system-out>Source-leakage loader accepted strict fixtures and rejected 196 malformed/transport inputs transactionally.
+</system-out>
+	</testcase>
+	<testcase name="test_source_leakage_lifecycle" classname="test_source_leakage_lifecycle" time="0.242427" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="test_source_leakage_oracle" classname="test_source_leakage_oracle" time="0.559431" status="run">
+		<properties/>
+		<system-out>{"test":"source-leakage-independent-oracle-v1","graphs":36,"frames":993,"samples":90363,"bit_checks":354246,"rejections":910,"spectrum_bins":7695,"rates":[44100,48000,96000],"max_dense_error":5.21826505617273284088e-16,"max_spectral_error":4.91431392682513690994e-18,"max_unprovided_bin":4.91431392682513690994e-18}
+</system-out>
+	</testcase>
+	<testcase name="test_source_leakage_resources" classname="test_source_leakage_resources" time="0.229737" status="run">
+		<properties/>
+		<system-out>{"status":"passed","observer":"current-thread-global-C++-allocation-calls","positive_control_allocations":24,"positive_control_deallocations":24,"maximum_edges":728,"source_leakage_bytes":13128,"source_frame_bytes":728,"source_profile_bytes":11792,"engine_bytes":51832,"static_test_fixture_bytes":207328,"stack_high_water_measured":false,"timing_measured":false,"fixtures":6,"core_frames":2050,"engine_frames":89436,"engine_events":14592,"intervals":{"core_prepare":{"calls":33,"allocations":0,"deallocations":0},"core_process":{"calls":2050,"allocations":0,"deallocations":0},"core_copy_destroy":{"calls":2,"allocations":0,"deallocations":0},"core_query":{"calls":93,"allocations":0,"deallocations":0},"core_rejection":{"calls":5,"allocations":0,"deallocations":0},"engine_install":{"calls":18,"allocations":0,"deallocations":0},"engine_clear":{"calls":24,"allocations":0,"deallocations":0},"engine_copy":{"calls":6,"allocations":0,"deallocations":0},"engine_process":{"calls":348,"allocations":0,"deallocations":0},"engine...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_source_leakage_spectrum" classname="test_source_leakage_spectrum" time="6.55688" status="run">
+		<properties/>
+		<system-out>{"test":"source-leakage-engine-spectrum-v1","fixtures":30,"windows":60,"rendered_frames":148920,"waveform_samples":61440,"bit_checks":71070,"silent_samples":9630,"spectral_checks":36936,"pedal_checks":126,"rates":[44100,48000,96000],"bins":[7,31,97],"max_waveform_error":1.86234773162622540589e-09,"max_raw_spectral_error":9.83982200074207207091e-11,"max_coherent_error":9.83982200074207207091e-11,"max_unprovided_bin":9.83982200074207207091e-11}
+</system-out>
+	</testcase>
+	<testcase name="test_source_rate" classname="test_source_rate" time="0.232487" status="run">
+		<properties/>
+		<system-out>source rate checks passed; transitions=42; rejected=80; phase oracles=15561; sample oracles=15561; exact future frames=61772; maximum phase error=2.459699111057e-13 turns; maximum sample error=1.2362302208389e-12
+</system-out>
+	</testcase>
+	<testcase name="test_state_exchange" classname="test_state_exchange" time="0.0259964" status="run">
+		<properties/>
+		<system-out>concurrent callbacks=6273 producer_reads=6531 observer_reads=11310 bounded_read_failures=59017
+StateExchange: queue, publication, migration and engine history checks passed
+</system-out>
+	</testcase>
+	<testcase name="test_tonewheel" classname="test_tonewheel" time="0.67322" status="run">
+		<properties/>
+		<system-out>tonewheel 44100 Hz: 440 positive crossings in 1 s, estimated 439.999999434 Hz
+tonewheel 48000 Hz: 440 positive crossings in 1 s, estimated 440.000000188 Hz
+tonewheel 96000 Hz: 440 positive crossings in 1 s, estimated 439.999999997 Hz
+tonewheel checks passed; maximum analytical sample error 1.76897394539e-11, phase error 2.82768253257e-12 turns
+</system-out>
+	</testcase>
+	<testcase name="python_test_audio_analysis" classname="python_test_audio_analysis" time="0.764928" status="run">
+		<properties/>
+		<system-out>...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.671s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_calibration_session_records" classname="python_test_calibration_session_records" time="1.08138" status="run">
+		<properties/>
+		<system-out>...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.905s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture" classname="python_test_capture" time="1.13719" status="run">
+		<properties/>
+		<system-out>.........................................
+----------------------------------------------------------------------
+Ran 41 tests in 0.974s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_audio" classname="python_test_capture_audio" time="0.590233" status="run">
+		<properties/>
+		<system-out>.........................................
+----------------------------------------------------------------------
+Ran 41 tests in 0.501s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_audio_admission" classname="python_test_capture_audio_admission" time="2.44802" status="run">
+		<properties/>
+		<system-out>..............s.............s..................................
+----------------------------------------------------------------------
+Ran 63 tests in 2.299s
+
+OK (skipped=2)
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_cli_pipeline" classname="python_test_capture_cli_pipeline" time="7.07291" status="run">
+		<properties/>
+		<system-out>.........
+----------------------------------------------------------------------
+Ran 9 tests in 6.990s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_common" classname="python_test_capture_common" time="0.156829" status="run">
+		<properties/>
+		<system-out>test_bom_invalid_utf8_and_unpaired_surrogates_reject (__main__.CaptureCommonAcceptance.test_bom_invalid_utf8_and_unpaired_surrogates_reject) ... ok
+test_canonical_bytes_match_the_independent_literal_in_every_order (__main__.CaptureCommonAcceptance.test_canonical_bytes_match_the_independent_literal_in_every_order) ... ok
+test_canonical_scalar_empty_and_nested_object_encodings (__main__.CaptureCommonAcceptance.test_canonical_scalar_empty_and_nested_object_encodings) ... ok
+test_canonical_uses_the_larger_declared_numeric_and_depth_bounds (__main__.CaptureCommonAcceptance.test_canonical_uses_the_larger_declared_numeric_and_depth_bounds) ... ok
+test_container_depth_has_root_zero_and_scalar_leaves_do_not_add_depth (__main__.CaptureCommonAcceptance.test_container_depth_has_root_zero_and_scalar_leaves_do_not_add_depth) ... ok
+test_direct_cycles_and_parser_recursion_exhaustion_are_controlled (__main__.CaptureCommonAcceptance.test_direct_cycles_and_parser_recursion_exhaustion_are_controlled) ... ok
+test_direct_keys_and...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_comparison" classname="python_test_capture_comparison" time="0.580575" status="run">
+		<properties/>
+		<system-out>..........................................
+----------------------------------------------------------------------
+Ran 42 tests in 0.436s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_corpus" classname="python_test_capture_corpus" time="0.946547" status="run">
+		<properties/>
+		<system-out>...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 0.839s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_corpus_admission" classname="python_test_capture_corpus_admission" time="1.47809" status="run">
+		<properties/>
+		<system-out>...........................................................
+----------------------------------------------------------------------
+Ran 59 tests in 1.289s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_demo" classname="python_test_capture_demo" time="1.45732" status="run">
+		<properties/>
+		<system-out>...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 1.289s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_graph_scale" classname="python_test_capture_graph_scale" time="4.51973" status="run">
+		<properties/>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 4.380s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_install" classname="python_test_capture_install" time="13.203" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 13.122s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_job" classname="python_test_capture_job" time="5.12744" status="run">
+		<properties/>
+		<system-out>.................................................................................
+----------------------------------------------------------------------
+Ran 81 tests in 4.861s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_metadata_read" classname="python_test_capture_metadata_read" time="1.39927" status="run">
+		<properties/>
+		<system-out>........................
+----------------------------------------------------------------------
+Ran 24 tests in 1.221s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_numerics" classname="python_test_capture_numerics" time="0.8796" status="run">
+		<properties/>
+		<system-out>...................
+----------------------------------------------------------------------
+Ran 19 tests in 0.638s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_policy" classname="python_test_capture_policy" time="0.409546" status="run">
+		<properties/>
+		<system-out>.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 0.261s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_readiness" classname="python_test_capture_readiness" time="0.653694" status="run">
+		<properties/>
+		<system-out>.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 0.513s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_replay" classname="python_test_capture_replay" time="8.07438" status="run">
+		<properties/>
+		<system-out>.....................................................................
+----------------------------------------------------------------------
+Ran 69 tests in 7.838s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_standalone_interface" classname="python_test_capture_standalone_interface" time="1.37654" status="run">
+		<properties/>
+		<system-out>.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 1.219s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_capture_study" classname="python_test_capture_study" time="6.71985" status="run">
+		<properties/>
+		<system-out>.............................................................
+----------------------------------------------------------------------
+Ran 61 tests in 6.498s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_causal_contact_grid_cli" classname="python_test_causal_contact_grid_cli" time="0.453334" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.368s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_causal_contact_grid_differential" classname="python_test_causal_contact_grid_differential" time="1.69039" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>...........
+----------------------------------------------------------------------
+Ran 11 tests in 1.609s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_causal_contact_grid_reference" classname="python_test_causal_contact_grid_reference" time="0.128731" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.049s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_chapel_controls" classname="python_test_chapel_controls" time="17.5548" status="run">
+		<properties/>
+		<system-out>Chapel exporter SHA-256: 9639e83a6a04e40786227ffca69c50db82dd6099e102cc8c727a204fe1a9d436
+....................Chapel controls acceptance: 273 exporter CLI invocations, 205 exact exported states, 302 API rejections, 6 publication fault probes, 38 reader rejection probes
+
+----------------------------------------------------------------------
+Ran 20 tests in 17.429s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_chapel_presets" classname="python_test_chapel_presets" time="6.47921" status="run">
+		<properties/>
+		<system-out>Chapel compiler SHA-256: ae54bbc196d779b2b1b369aa2c2e7db4268dd175201d6b193fed8256e6420826
+.......................Chapel acceptance: 114 CLI invocations, 272 public-API admission rejects, 5 injected publication failures, 38 reader rejection probes
+
+----------------------------------------------------------------------
+Ran 23 tests in 6.349s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_cli_unicode" classname="python_test_cli_unicode" time="0.870243" status="run">
+		<properties/>
+		<system-out>...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.794s
+
+OK
+CLI Unicode actual invocations on posix: render=19, benchmark=14, model_info=5, parameter_info=13, console_trace=15, pedal_trace=15
+</system-out>
+	</testcase>
+	<testcase name="python_test_compare_header_material" classname="python_test_compare_header_material" time="0.962764" status="run">
+		<properties/>
+		<system-out>.........................................
+----------------------------------------------------------------------
+Ran 41 tests in 0.664s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_compare_performance_plate" classname="python_test_compare_performance_plate" time="0.787935" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>.........F........F................................E.....
+======================================================================
+ERROR: setUpClass (__main__.UiModelSourceTransitionTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/tests/test_compare_performance_plate.py", line 520, in setUpClass
+    raise AssertionError("test source is neither exact original nor exact A26 source")
+AssertionError: test source is neither exact original nor exact A26 source
+
+======================================================================
+FAIL: test_execute_rejects_bad_fixture_before_any_native_launch (__main__.FixtureHelperTransitionTests.test_execute_rejects_bad_fixture_before_any_native_launch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/tests/test_compare_performance_plate.py", line 880, in test_execute_rejects_bad_fixture_before_any_native_launch
+    self.assertTrue(any("fixture helper reversal" in failure["detail"] for failure in report["failures"]))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_execute_refuses_changed_fixture_before_any_native_launch (__main__.FixtureSourceTransitionTests.test_execute_refuses_changed_fixture_before_any_native_launch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/tests/test_compare_performance_plate.py", line 470, in test_execute_refuses_changed_fixture_before_any_native_launch
+    self.assertTrue(any("fixture helper reversal" in failure["detail"]
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 56 tests in 0.597s
+
+FAILED (failures=2, errors=1)
+</system-out>
+	</testcase>
+	<testcase name="python_test_compile_fixed_registrations" classname="python_test_compile_fixed_registrations" time="2.42217" status="run">
+		<properties/>
+		<system-out>.................
+----------------------------------------------------------------------
+Ran 17 tests in 2.286s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_compile_pedal_routing" classname="python_test_compile_pedal_routing" time="3.88823" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 3.733s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_compile_profile" classname="python_test_compile_profile" time="5.07132" status="run">
+		<properties/>
+		<system-out>test_booleans_are_not_numeric_parameters (__main__.AuthoringRejectionTests.test_booleans_are_not_numeric_parameters) ... ok
+test_duplicate_json_keys_reject_equal_conflicting_and_escaped_names (__main__.AuthoringRejectionTests.test_duplicate_json_keys_reject_equal_conflicting_and_escaped_names) ... ok
+test_every_manual_cell_and_drawbar_definition_is_validated (__main__.AuthoringRejectionTests.test_every_manual_cell_and_drawbar_definition_is_validated) ... ok
+test_every_required_field_is_rejected_if_absent_or_unexpectedly_null (__main__.AuthoringRejectionTests.test_every_required_field_is_rejected_if_absent_or_unexpectedly_null) ... ok
+test_every_source_id_must_be_unique_and_in_its_declared_position (__main__.AuthoringRejectionTests.test_every_source_id_must_be_unique_and_in_its_declared_position) ... ok
+test_every_source_numeric_value_must_match_the_named_baseline (__main__.AuthoringRejectionTests.test_every_source_numeric_value_must_match_the_named_baseline) ... ok
+test_file_byte_limit_includes_insignificant_...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_compile_rotary_profile" classname="python_test_compile_rotary_profile" time="0.574211" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 0.436s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_console_benchmark" classname="python_test_console_benchmark" time="0.861327" status="run">
+		<properties/>
+		<system-out>......
+----------------------------------------------------------------------
+Ran 6 tests in 0.782s
+
+OK
+benchmark CLI calls: 33; maximum rational-position error: 1.1102230246251565e-16; no timing threshold applied
+</system-out>
+	</testcase>
+	<testcase name="python_test_console_catalog" classname="python_test_console_catalog" time="1.04878" status="run">
+		<properties/>
+		<system-out>....
+----------------------------------------------------------------------
+Ran 4 tests in 0.941s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_console_evidence" classname="python_test_console_evidence" time="4.18034" status="run">
+		<properties/>
+		<system-out>...
+----------------------------------------------------------------------
+Ran 3 tests in 4.055s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_console_trace" classname="python_test_console_trace" time="6.73275" status="run">
+		<properties/>
+		<system-out>..........
+----------------------------------------------------------------------
+Ran 10 tests in 6.639s
+
+OK
+console trace observed: {"actual_cli_calls": 62, "independent_rows": 67716, "maximum_absolute_errors": {"audio": 3.7242897099609706e-09, "phase": 2.077227279073668e-13, "position": 1.4224732503009818e-16, "readiness": 7.671641100159832e-14}, "scenario_rate_traces": 9}
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_grid_conversion" classname="python_test_contact_grid_conversion" time="1.67059" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>............
+----------------------------------------------------------------------
+Ran 12 tests in 1.545s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_grid_conversion_adversarial" classname="python_test_contact_grid_conversion_adversarial" time="1.40363" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>............
+----------------------------------------------------------------------
+Ran 12 tests in 1.238s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_grid_conversion_cli" classname="python_test_contact_grid_conversion_cli" time="0.4664" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>..................................
+----------------------------------------------------------------------
+Ran 34 tests in 0.271s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_grid_conversion_install" classname="python_test_contact_grid_conversion_install" time="1.54166" status="run">
+		<properties>
+			<property name="cmake_labels" value="contact;conversion;install;offline"/>
+		</properties>
+		<system-out>test_all_empty_and_directory_payloads_refuse_before_copy (__main__.ContactGridConversionInstallTests.test_all_empty_and_directory_payloads_refuse_before_copy) ... ok
+test_all_linked_payloads_and_source_ancestors_refuse (__main__.ContactGridConversionInstallTests.test_all_linked_payloads_and_source_ancestors_refuse) ... ok
+test_all_missing_payloads_preserve_absent_and_existing_destinations (__main__.ContactGridConversionInstallTests.test_all_missing_payloads_preserve_absent_and_existing_destinations) ... ok
+test_custom_and_invalid_data_directories (__main__.ContactGridConversionInstallTests.test_custom_and_invalid_data_directories) ... ok
+test_default_unknown_and_original_components_remain_independent (__main__.ContactGridConversionInstallTests.test_default_unknown_and_original_components_remain_independent) ... ok
+test_destdir_uses_the_effective_prefix_for_copy_and_refusal (__main__.ContactGridConversionInstallTests.test_destdir_uses_the_effective_prefix_for_copy_and_refusal) ... ok
+test_destination_links_can...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_grid_conversion_native" classname="python_test_contact_grid_conversion_native" time="3.71271" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>....
+----------------------------------------------------------------------
+Ran 4 tests in 3.534s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_grid_conversion_resources" classname="python_test_contact_grid_conversion_resources" time="3.78162" status="run">
+		<properties>
+			<property name="cmake_labels" value="causal;contact;research"/>
+		</properties>
+		<system-out>.......................
+----------------------------------------------------------------------
+Ran 23 tests in 3.541s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_reference_install" classname="python_test_contact_reference_install" time="3.45208" status="run">
+		<properties>
+			<property name="cmake_labels" value="contact;install;offline"/>
+		</properties>
+		<system-out>..............s..
+----------------------------------------------------------------------
+Ran 17 tests in 3.368s
+
+OK (skipped=1)
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_switching_io" classname="python_test_contact_switching_io" time="1.11441" status="run">
+		<properties/>
+		<system-out>........................s..............
+----------------------------------------------------------------------
+Ran 39 tests in 0.953s
+
+OK (skipped=1)
+</system-out>
+	</testcase>
+	<testcase name="python_test_contact_switching_study" classname="python_test_contact_switching_study" time="0.824003" status="run">
+		<properties/>
+		<system-out>..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.674s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_continuation_ledger" classname="python_test_continuation_ledger" time="0.22694" status="run">
+		<properties/>
+		<system-out>.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.161s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_crossover_acceptance" classname="python_test_crossover_acceptance" time="1.66111" status="run">
+		<properties>
+			<property name="cmake_labels" value="crossover;electrical;independent"/>
+		</properties>
+		<system-out>Crossover probe SHA-256: da09640f7520cd887a836961658ed8a79d6b6bff28f0e33a0ce44cf76f992eac
+test_native_response_against_nodal_ac_and_same_hz_characterization (__main__.CrossoverAcceptance.test_native_response_against_nodal_ac_and_same_hz_characterization) ... ok
+test_probe_rejects_bad_or_unbounded_experiments_without_partial_json (__main__.CrossoverAcceptance.test_probe_rejects_bad_or_unbounded_experiments_without_partial_json) ... ok
+test_processed_sine_has_independently_bounded_startup (__main__.CrossoverAcceptance.test_processed_sine_has_independently_bounded_startup) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.573s
+
+OK
+{"acceptance_id": "leslie-crossover-native-nodal-acceptance-v1", "binary_sha256": "da09640f7520cd887a836961658ed8a79d6b6bff28f0e33a0ce44cf76f992eac", "engine_integration": false, "errors": 0, "failures": 0, "limits": {"settled_sine": 2e-08, "warped_response": 2e-10}, "maximum_half_window_gain_difference": 6.064307873515581e-13, "maximum_ind...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_crossover_install" classname="python_test_crossover_install" time="1.51996" status="run">
+		<properties>
+			<property name="cmake_labels" value="crossover;install;offline"/>
+		</properties>
+		<system-out>..........s...
+----------------------------------------------------------------------
+Ran 14 tests in 1.441s
+
+OK (skipped=1)
+</system-out>
+	</testcase>
+	<testcase name="python_test_crossover_reference" classname="python_test_crossover_reference" time="0.827235" status="run">
+		<properties/>
+		<system-out>.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.741s
+
+OK
+crossover polynomial oracle: 4464 comparisons; maximum normalized error 4.5915676671878673e-15
+crossover near-DC oracle: 144 comparisons; maximum normalized error 2.2204502844110104e-16
+crossover ideal power balance: maximum normalized error 4.0262971308811878e-16
+</system-out>
+	</testcase>
+	<testcase name="python_test_demo_bundle" classname="python_test_demo_bundle" time="0.602462" status="run">
+		<properties/>
+		<system-out>........
+----------------------------------------------------------------------
+Ran 8 tests in 0.472s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_factory_reference" classname="python_test_factory_reference" time="0.519747" status="run">
+		<properties/>
+		<system-out>......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.417s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_fixed_registration_source_admission" classname="python_test_fixed_registration_source_admission" time="0.497885" status="run">
+		<properties/>
+		<system-out>test_current_source_wins_over_timestamp_and_unchecked_hash_bytecode (__main__.FixedRegistrationSourceAdmission.test_current_source_wins_over_timestamp_and_unchecked_hash_bytecode) ... ok
+Fixed admission-source subprocesses: 8
+
+----------------------------------------------------------------------
+Ran 1 test in 0.429s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_fixture_catalog" classname="python_test_fixture_catalog" time="1.91515" status="run">
+		<properties/>
+		<system-out>test_catalog_paths_hashes_profile_and_score_bounds (__main__.FixtureCatalogTests.test_catalog_paths_hashes_profile_and_score_bounds) ... ok
+test_render_every_catalog_fixture_and_its_audio_expectations (__main__.FixtureCatalogTests.test_render_every_catalog_fixture_and_its_audio_expectations) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.841s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_fractional_contact_reference" classname="python_test_fractional_contact_reference" time="0.204684" status="run">
+		<properties/>
+		<system-out>.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.083s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_install" classname="python_test_install" time="5.38965" status="run">
+		<properties/>
+		<system-out>..
+----------------------------------------------------------------------
+Ran 2 tests in 5.292s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_model_info" classname="python_test_model_info" time="0.128056" status="run">
+		<properties/>
+		<system-out>..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.048s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_native_bundle_inventory" classname="python_test_native_bundle_inventory" time="0.394054" status="run">
+		<properties/>
+		<system-out>test_actual_cli_unicode_paths_and_preserved_failure_destination (__main__.NativeBundleInventoryTests.test_actual_cli_unicode_paths_and_preserved_failure_destination) ... ok
+test_bad_module_headers_and_platform_mismatches_reject (__main__.NativeBundleInventoryTests.test_bad_module_headers_and_platform_mismatches_reject) ... ok
+test_bundle_changes_during_header_inspection_still_reject (__main__.NativeBundleInventoryTests.test_bundle_changes_during_header_inspection_still_reject) ... ok
+test_case_collisions_are_not_silently_normalized (__main__.NativeBundleInventoryTests.test_case_collisions_are_not_silently_normalized) ... ok
+test_copy_preserves_inventory_and_native_permission_facts (__main__.NativeBundleInventoryTests.test_copy_preserves_inventory_and_native_permission_facts) ... ok
+test_descriptor_identity_and_in_stream_metadata_changes_still_reject (__main__.NativeBundleInventoryTests.test_descriptor_identity_and_in_stream_metadata_changes_still_reject) ... ok
+test_descriptor_metadata_does_not_have_to_match_...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_parameter_bridge" classname="python_test_parameter_bridge" time="0.649051" status="run">
+		<properties/>
+		<system-out>.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.566s
+
+OK
+parameter bridge: 150 actual diagnostic CLI calls
+</system-out>
+	</testcase>
+	<testcase name="python_test_parameters" classname="python_test_parameters" time="1.38232" status="run">
+		<properties/>
+		<system-out>................................
+----------------------------------------------------------------------
+Ran 32 tests in 1.276s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_partial_key_render" classname="python_test_partial_key_render" time="0.730183" status="run">
+		<properties/>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.425s
+
+OK
+partial-key CLI: 19 actual renderer calls; 2 verified schema3 bundles; max independent amplitude error=7.02819526653e-07
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_catalog" classname="python_test_pedal_catalog" time="3.32122" status="run">
+		<properties/>
+		<system-out>test_actual_pcm_partition_silence_and_audibility (__main__.PedalCatalogTests.test_actual_pcm_partition_silence_and_audibility) ... ok
+test_catalog_rejects_changed_identities_bounds_and_grammar (__main__.PedalCatalogTests.test_catalog_rejects_changed_identities_bounds_and_grammar) ... ok
+test_independent_components_and_shared_phase (__main__.PedalCatalogTests.test_independent_components_and_shared_phase) ... ok
+test_initially_muted_hold_matches_unmuted_source_suffix (__main__.PedalCatalogTests.test_initially_muted_hold_matches_unmuted_source_suffix) ... ok
+test_oracle_rejects_deduplicated_and_altered_mixture_models (__main__.PedalCatalogTests.test_oracle_rejects_deduplicated_and_altered_mixture_models) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.200s
+
+OK
+{"component_amplitudes": 155, "full_residual_frames": 184800, "independent_fit_windows": 19, "maximum_component_peak_error": 1.4432453011507633e-06, "maximum_phase_vector_error": 0.0008450474547653242, "maxim...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_demo" classname="python_test_pedal_demo" time="1.90947" status="run">
+		<properties/>
+		<system-out>test_current_complete_wav_is_partition_identical (__main__.CurrentPedalDemoReplayTests.test_current_complete_wav_is_partition_identical) ... ok
+test_each_current_division_is_audible_and_stops_at_its_panic (__main__.CurrentPedalDemoReplayTests.test_each_current_division_is_audible_and_stops_at_its_panic) ... ok
+test_independent_division_scores_reconstruct_combined_pcm (__main__.CurrentPedalDemoReplayTests.test_independent_division_scores_reconstruct_combined_pcm) ... ok
+test_all_seven_analysis_windows_against_integer_pcm (__main__.RetainedPedalDemoTests.test_all_seven_analysis_windows_against_integer_pcm) ... ok
+test_exact_historical_bundle_and_scope (__main__.RetainedPedalDemoTests.test_exact_historical_bundle_and_scope) ... ok
+test_independent_pcm_statistics_and_audible_timeline (__main__.RetainedPedalDemoTests.test_independent_pcm_statistics_and_audible_timeline) ... ok
+test_literal_score_catalog_and_nominal_inputs (__main__.RetainedPedalDemoTests.test_literal_score_catalog_and_nominal_inputs) ... ok
+test_r...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_map" classname="python_test_pedal_map" time="0.347914" status="run">
+		<properties/>
+		<system-out>...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.272s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_render_cli" classname="python_test_pedal_render_cli" time="1.83827" status="run">
+		<properties/>
+		<system-out>...................
+----------------------------------------------------------------------
+Ran 19 tests in 1.759s
+
+OK
+pedal renderer: 364 actual CLI invocations; no skipped cases
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_render_evidence" classname="python_test_pedal_render_evidence" time="2.27837" status="run">
+		<properties/>
+		<system-out>.................
+----------------------------------------------------------------------
+Ran 17 tests in 2.111s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_session" classname="python_test_pedal_session" time="1.02722" status="run">
+		<properties/>
+		<system-out>........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.787s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_pedal_trace" classname="python_test_pedal_trace" time="6.67542" status="run">
+		<properties/>
+		<system-out>test_all_five_null_contacts_and_all_pedal_targets_remain_visible (__main__.PedalTraceTests.test_all_five_null_contacts_and_all_pedal_targets_remain_visible) ... ok
+test_all_scenarios_rates_against_independent_source_csv_and_voice_oracles (__main__.PedalTraceTests.test_all_scenarios_rates_against_independent_source_csv_and_voice_oracles) ... ok
+test_deterministic_bytes_and_unsigned_leading_zero_arguments (__main__.PedalTraceTests.test_deterministic_bytes_and_unsigned_leading_zero_arguments) ... ok
+test_exact_metadata_and_source_identities (__main__.PedalTraceTests.test_exact_metadata_and_source_identities) ... ok
+test_existing_destinations_and_input_are_preserved (__main__.PedalTraceTests.test_existing_destinations_and_input_are_preserved) ... ok
+test_help_is_separate_and_reports_fixed_evidence_limits (__main__.PedalTraceTests.test_help_is_separate_and_reports_fixed_evidence_limits) ... ok
+test_max_seed_and_custom_profile_values_are_consumed (__main__.PedalTraceTests.test_max_seed_and_custom_profile_values_are...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_plot_console_trace" classname="python_test_plot_console_trace" time="7.52198" status="run">
+		<properties/>
+		<system-out>...........
+----------------------------------------------------------------------
+Ran 11 tests in 7.390s
+
+OK
+console plot: 10 actual CLI calls; baseline SVG 100860 bytes
+</system-out>
+	</testcase>
+	<testcase name="python_test_plot_crossover_characterization" classname="python_test_plot_crossover_characterization" time="0.487316" status="run">
+		<properties/>
+		<system-out>...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.341s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_plot_pedal_trace" classname="python_test_plot_pedal_trace" time="15.7477" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 15.579s
+
+OK
+{"actual_pedal_trace_calls": 9, "actual_plots": [{"csv_sha256": "eae2eff6f43bc5c9b3cad198a994805d0d91da2c88d508f8981614abeb4fc44d", "rate": 44100, "rows": 5292, "scenario": "unmute", "svg_bytes": 202547}, {"csv_sha256": "47890dac0847125ffeae159e4ec8dc1326e6277baec0a1e76484340db2d8faa1", "rate": 48000, "rows": 5760, "scenario": "unmute", "svg_bytes": 202662}, {"csv_sha256": "64609cb2f3e3526fd86c81f7938993646899b9299e384c1011c252981769de3f", "rate": 96000, "rows": 11520, "scenario": "unmute", "svg_bytes": 202700}, {"csv_sha256": "92b952bff90a0dcea1fe8774d8dffdcb217d81c0618f067c791c714b2d7a0194", "rate": 44100, "rows": 5292, "scenario": "overlap", "svg_bytes": 202937}, {"csv_sha256": "eb9104804095053877a8195a98d3265184c2ef59df79537b2853011e0f00b2f5", "rate": 48000, "rows": 5760, "scenario": "overlap", "svg_bytes": 203228}, {"csv_sha256": "44777c35eb41efa6e1f59eec33f57eb5991839a3ccc884cf243def01e991...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_preset_parameter_oracle" classname="python_test_preset_parameter_oracle" time="0.791928" status="run">
+		<properties/>
+		<system-out>........
+----------------------------------------------------------------------
+Ran 8 tests in 0.654s
+
+OK
+preset parameter oracle: 688 actual native vectors, 296 atomic conversion rejections, 84 descriptor rejections; 49 actual 47-record CLI calls; four Python modes
+</system-out>
+	</testcase>
+	<testcase name="python_test_product_session" classname="python_test_product_session" time="1.6552" status="run">
+		<properties/>
+		<system-out>.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.492s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_reference_apron_art" classname="python_test_reference_apron_art" time="3.74499" status="run">
+		<properties/>
+		<system-out>.........................
+----------------------------------------------------------------------
+Ran 25 tests in 3.582s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_reference_apron_raster_checker" classname="python_test_reference_apron_raster_checker" time="0.794184" status="run">
+		<properties/>
+		<system-out>..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.609s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_refinement_session" classname="python_test_refinement_session" time="1.69256" status="run">
+		<properties/>
+		<system-out>....................
+----------------------------------------------------------------------
+Ran 20 tests in 1.561s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_registration_cli" classname="python_test_registration_cli" time="0.29456" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.225s
+
+OK
+registration CLI author suite: 76 actual subprocess invocations
+</system-out>
+	</testcase>
+	<testcase name="python_test_registration_cli_admission" classname="python_test_registration_cli_admission" time="0.211974" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.140s
+
+OK
+registration CLI independent admission: 46 subprocess invocations
+</system-out>
+	</testcase>
+	<testcase name="python_test_registration_install" classname="python_test_registration_install" time="1.63609" status="run">
+		<properties>
+			<property name="cmake_labels" value="install;registration;relocation"/>
+		</properties>
+		<system-out>test_copy_mode_and_strip_preserve_selected_bytes (__main__.RegistrationInstallTests.test_copy_mode_and_strip_preserve_selected_bytes) ... ok
+test_custom_directories_reconfigure_and_invalid_values (__main__.RegistrationInstallTests.test_custom_directories_reconfigure_and_invalid_values) ... ok
+test_destdir_success_and_late_admission_failure (__main__.RegistrationInstallTests.test_destdir_success_and_late_admission_failure) ... ok
+test_destination_collisions_and_ancestors_preserve_both_outputs (__main__.RegistrationInstallTests.test_destination_collisions_and_ancestors_preserve_both_outputs) ... ok
+test_every_missing_or_empty_input_refuses_before_mutation (__main__.RegistrationInstallTests.test_every_missing_or_empty_input_refuses_before_mutation) ... ok
+test_exact_explicit_inventory_and_component_independence (__main__.RegistrationInstallTests.test_exact_explicit_inventory_and_component_independence) ... ok
+test_input_directories_and_symlinks_are_rejected (__main__.RegistrationInstallTests.test_input_directori...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_render" classname="python_test_render" time="2.89688" status="run">
+		<properties/>
+		<system-out>test_1025_same_frame_and_oversized_score_inputs_reject (__main__.RendererTests.test_1025_same_frame_and_oversized_score_inputs_reject) ... ok
+test_absolute_block_end_and_final_sample_events (__main__.RendererTests.test_absolute_block_end_and_final_sample_events) ... ok
+test_all_eighteen_presets_match_literal_bank_events (__main__.RendererTests.test_all_eighteen_presets_match_literal_bank_events) ... ok
+test_cli_defaults_match_explicit_default_gesture (__main__.RendererTests.test_cli_defaults_match_explicit_default_gesture) ... ok
+test_clipping_metrics_and_fail_on_clip_remove_all_output (__main__.RendererTests.test_clipping_metrics_and_fail_on_clip_remove_all_output) ... ok
+test_console_defaults_and_all_explicit_flags_preserve_default_audio (__main__.RendererTests.test_console_defaults_and_all_explicit_flags_preserve_default_audio) ... ok
+test_console_dense_scores_are_identical_across_rates_and_block_partitions (__main__.RendererTests.test_console_dense_scores_are_identical_across_rates_and_block_partitions) ....
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_render_controls" classname="python_test_render_controls" time="1.11949" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>..................
+----------------------------------------------------------------------
+Ran 18 tests in 1.050s
+
+OK
+saved-controls renderer: 109 actual CLI invocations
+</system-out>
+	</testcase>
+	<testcase name="python_test_render_controls_admission" classname="python_test_render_controls_admission" time="2.58745" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>.....
+----------------------------------------------------------------------
+Ran 5 tests in 2.505s
+
+OK
+saved-controls independent admission: 45 actual CLI invocations
+</system-out>
+	</testcase>
+	<testcase name="python_test_render_fixture" classname="python_test_render_fixture" time="7.8375" status="run">
+		<properties/>
+		<system-out>test_git_autocrlf_checkout_preserves_catalog_hashes_and_binary_bytes (__main__.FileIntegrityTests.test_git_autocrlf_checkout_preserves_catalog_hashes_and_binary_bytes) ... ok
+test_posix_requires_matching_open_file_identity (__main__.FileIntegrityTests.test_posix_requires_matching_open_file_identity) ... ok
+test_regular_nonsymlink_type_and_size_checks_remain_enforced (__main__.FileIntegrityTests.test_regular_nonsymlink_type_and_size_checks_remain_enforced) ... ok
+test_within_api_changes_are_rejected_by_hash_and_wav_readers (__main__.FileIntegrityTests.test_within_api_changes_are_rejected_by_hash_and_wav_readers) ... ok
+test_all_console_combinations_bind_flags_models_and_audible_controls (__main__.RenderFixtureTests.test_all_console_combinations_bind_flags_models_and_audible_controls) ... ok
+test_bounded_subprocess_time_and_log_capture (__main__.RenderFixtureTests.test_bounded_subprocess_time_and_log_capture) ... ok
+test_cli_rejects_bad_duplicate_and_conflicting_options_without_directory (__main__.RenderFixture...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_repository_integrity" classname="python_test_repository_integrity" time="5.24363" status="run">
+		<properties/>
+		<system-out>.........................................
+----------------------------------------------------------------------
+Ran 41 tests in 5.080s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_rotary_motion_acceptance" classname="python_test_rotary_motion_acceptance" time="0.713111" status="run">
+		<properties/>
+		<system-out>test_all_rates_and_late_epoch_split_fractions (__main__.NativeMotionAcceptance.test_all_rates_and_late_epoch_split_fractions) ... ok
+test_complete_frozen_tau_sign_time_grid (__main__.NativeMotionAcceptance.test_complete_frozen_tau_sign_time_grid) ... ok
+test_constant_negative_time_prehistory (__main__.NativeMotionAcceptance.test_constant_negative_time_prehistory) ... ok
+test_full_day_wraps_and_kernel_boundaries (__main__.NativeMotionAcceptance.test_full_day_wraps_and_kernel_boundaries) ... ok
+test_rapid_command_reversals_and_ties_against_oracle (__main__.NativeMotionAcceptance.test_rapid_command_reversals_and_ties_against_oracle) ... ok
+test_seeded_semigroup (__main__.NativeMotionAcceptance.test_seeded_semigroup) ... ok
+test_tiny_acceleration_and_long_decay_relative_budgets (__main__.NativeMotionAcceptance.test_tiny_acceleration_and_long_decay_relative_budgets) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.603s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_rotary_profile" classname="python_test_rotary_profile" time="2.10578" status="run">
+		<properties/>
+		<system-out>.................................
+----------------------------------------------------------------------
+Ran 33 tests in 1.919s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_rotary_propagation_acceptance" classname="python_test_rotary_propagation_acceptance" time="17.5694" status="run">
+		<properties/>
+		<system-out>test_derivative_stencil_and_root_precision_convergence (__main__.NativePropagationAcceptance.test_derivative_stencil_and_root_precision_convergence) ... ok
+test_frozen_geometry_grid (__main__.NativePropagationAcceptance.test_frozen_geometry_grid) ... ok
+test_frozen_native_roots_and_evaluation_cap (__main__.NativePropagationAcceptance.test_frozen_native_roots_and_evaluation_cap) ... ok
+test_full_orbit_and_cross_field_rejections (__main__.NativePropagationAcceptance.test_full_orbit_and_cross_field_rejections) ... ok
+test_historical_crossings_startup_all_rates_and_late_fractions (__main__.NativePropagationAcceptance.test_historical_crossings_startup_all_rates_and_late_fractions) ... ok
+test_independent_oracles_and_separate_motion_contribution (__main__.NativePropagationAcceptance.test_independent_oracles_and_separate_motion_contribution) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 17.428s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_rotary_reference" classname="python_test_rotary_reference" time="2.15218" status="run">
+		<properties/>
+		<system-out>.................................
+----------------------------------------------------------------------
+Ran 33 tests in 2.052s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_rotary_waveform_acceptance" classname="python_test_rotary_waveform_acceptance" time="3.95217" status="run">
+		<properties>
+			<property name="cmake_labels" value="rotary;smoke;waveform"/>
+		</properties>
+		<system-out>{"status": "pass", "mode": "smoke", "qualification_json": "/workspace/scratch/f0f97bf6bf11/build-native/rotary-waveform/Release/smoke/smoke-20261201T153129.257528Z-484f01cc/qualification.json", "wall_seconds": 3.84597668198694, "failures": []}
+</system-out>
+	</testcase>
+	<testcase name="python_test_scanner_ac_reference" classname="python_test_scanner_ac_reference" time="3.15486" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 2.998s
+
+OK
+independent ladder: 10716 tap comparisons, maximum error 5.6647284161045834e-14
+</system-out>
+	</testcase>
+	<testcase name="python_test_scanner_foh_probe" classname="python_test_scanner_foh_probe" time="2.0364" status="run">
+		<properties>
+			<property name="cmake_labels" value="foh;probe;scanner"/>
+		</properties>
+		<system-out>...............
+----------------------------------------------------------------------
+Ran 15 tests in 1.954s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_scanner_line_profile" classname="python_test_scanner_line_profile" time="4.02392" status="run">
+		<properties/>
+		<system-out>...................
+----------------------------------------------------------------------
+Ran 19 tests in 3.870s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_scanner_native_ac" classname="python_test_scanner_native_ac" time="1.71529" status="run">
+		<properties/>
+		<system-out>.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.565s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_scanner_transient_reference" classname="python_test_scanner_transient_reference" time="2.67891" status="run">
+		<properties/>
+		<system-out>.....................
+----------------------------------------------------------------------
+Ran 21 tests in 2.515s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_sdl2_dependency" classname="python_test_sdl2_dependency" time="1.06716" status="run">
+		<properties/>
+		<system-out>test_assume_unchanged_and_skip_worktree_cannot_hide_tampering (__main__.SdlFixtureTests.test_assume_unchanged_and_skip_worktree_cannot_hide_tampering) ... ok
+test_cmake_helper_uses_repository_verifier_and_rejects_unreviewed_sources (__main__.SdlFixtureTests.test_cmake_helper_uses_repository_verifier_and_rejects_unreviewed_sources) ... ok
+test_committed_license_size_and_same_size_digest_tamper_reject (__main__.SdlFixtureTests.test_committed_license_size_and_same_size_digest_tamper_reject) ... ok
+test_committed_missing_required_sources_are_rejected (__main__.SdlFixtureTests.test_committed_missing_required_sources_are_rejected) ... ok
+test_committed_source_and_license_symlinks_are_rejected (__main__.SdlFixtureTests.test_committed_source_and_license_symlinks_are_rejected) ... ok
+test_destination_created_after_preflight_is_not_reused (__main__.SdlFixtureTests.test_destination_created_after_preflight_is_not_reused) ... ok
+test_existing_destinations_including_broken_symlinks_are_preserved (__main__.SdlFixtureTests.t...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_source_leakage_compiler" classname="python_test_source_leakage_compiler" time="0.557014" status="run">
+		<properties/>
+		<system-out>........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.416s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_source_leakage_demo" classname="python_test_source_leakage_demo" time="6.34093" status="run">
+		<properties/>
+		<system-out>........
+----------------------------------------------------------------------
+Ran 8 tests in 6.194s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_source_leakage_install" classname="python_test_source_leakage_install" time="1.49011" status="run">
+		<properties>
+			<property name="cmake_labels" value="install;offline;source-leakage"/>
+		</properties>
+		<system-out>..........s...
+----------------------------------------------------------------------
+Ran 14 tests in 1.411s
+
+OK (skipped=1)
+</system-out>
+	</testcase>
+	<testcase name="python_test_source_leakage_render" classname="python_test_source_leakage_render" time="1.94243" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 1.820s
+
+OK
+leakage renderer: 95 actual invocations; 62 Linux setup-creation observations
+</system-out>
+	</testcase>
+	<testcase name="python_test_source_leakage_roundtrip" classname="python_test_source_leakage_roundtrip" time="1.27238" status="run">
+		<properties>
+			<property name="cmake_labels" value="data;leakage;source"/>
+		</properties>
+		<system-out>..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.148s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_standalone_session_records" classname="python_test_standalone_session_records" time="0.972723" status="run">
+		<properties/>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 0.861s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_starter_auditions" classname="python_test_starter_auditions" time="5.20518" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>................
+----------------------------------------------------------------------
+Ran 16 tests in 5.039s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_starter_registration_generator" classname="python_test_starter_registration_generator" time="0.323435" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.251s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="python_test_starter_registration_oracle" classname="python_test_starter_registration_oracle" time="0.575733" status="run">
+		<properties>
+			<property name="cmake_labels" value="offline;registration"/>
+		</properties>
+		<system-out>........
+----------------------------------------------------------------------
+Ran 8 tests in 0.488s
+
+OK
+starter recipe oracle: 122 actual native subprocess invocations
+</system-out>
+	</testcase>
+	<testcase name="python_test_verify_render" classname="python_test_verify_render" time="3.4841" status="run">
+		<properties/>
+		<system-out>test_actual_stdout_must_equal_manifest_and_be_strict_bounded_json (__main__.VerifyRenderTests.test_actual_stdout_must_equal_manifest_and_be_strict_bounded_json) ... ok
+test_all_console_parameter_combinations_verify_actual_renders (__main__.VerifyRenderTests.test_all_console_parameter_combinations_verify_actual_renders) ... ok
+test_all_eighteen_presets_verify_and_match_literal_bank_evidence (__main__.VerifyRenderTests.test_all_eighteen_presets_verify_and_match_literal_bank_evidence) ... ok
+test_argv_exact_parameters_flags_and_copied_paths_are_checked (__main__.VerifyRenderTests.test_argv_exact_parameters_flags_and_copied_paths_are_checked) ... ok
+test_capture_failure_flags_and_return_code_cannot_claim_success (__main__.VerifyRenderTests.test_capture_failure_flags_and_return_code_cannot_claim_success) ... ok
+test_changed_external_renderer_is_rejected (__main__.VerifyRenderTests.test_changed_external_renderer_is_rejected) ... ok
+test_changed_file_after_its_read_is_rejected (__main__.VerifyRenderTests.test_change...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_vst3_build_tools" classname="python_test_vst3_build_tools" time="2.45354" status="run">
+		<properties/>
+		<system-out>test_actual_compiled_profile_roundtrips_exact_bytes (__main__.LockAndEmbeddingTests.test_actual_compiled_profile_roundtrips_exact_bytes) ... ok
+test_default_configure_never_executes_an_unverified_sdk (__main__.LockAndEmbeddingTests.test_default_configure_never_executes_an_unverified_sdk) ... ok
+test_generated_header_is_deterministic_and_unchanged_output_is_not_rewritten (__main__.LockAndEmbeddingTests.test_generated_header_is_deterministic_and_unchanged_output_is_not_rewritten) ... ok
+test_invalid_embedding_preserves_destination_and_rejects_alias (__main__.LockAndEmbeddingTests.test_invalid_embedding_preserves_destination_and_rejects_alias) ... ok
+test_reviewed_lock_and_malformed_fields (__main__.LockAndEmbeddingTests.test_reviewed_lock_and_malformed_fields) ... ok
+test_cmake_boundary_rejects_missing_and_modified_checkout (__main__.SdkFixtureTests.test_cmake_boundary_rejects_missing_and_modified_checkout) ... ok
+test_existing_acquisition_destination_is_untouched (__main__.SdkFixtureTests.test_existing_acquisi...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="python_test_rotary_waveform_report_admission" classname="python_test_rotary_waveform_report_admission" time="0.552685" status="run">
+		<properties>
+			<property name="cmake_labels" value="admission;rotary;waveform"/>
+		</properties>
+		<system-out>test_actual_hosted_binary64_cancellation (__main__.ReportAdmissionTests.test_actual_hosted_binary64_cancellation) ... ok
+test_binary64_convergence_rejects_one_ulp_change (__main__.ReportAdmissionTests.test_binary64_convergence_rejects_one_ulp_change) ... ok
+test_binary64_difference_rejects_changed_and_coarse_tokens (__main__.ReportAdmissionTests.test_binary64_difference_rejects_changed_and_coarse_tokens) ... ok
+test_binary64_precision_metadata_cannot_inflate_allowance (__main__.ReportAdmissionTests.test_binary64_precision_metadata_cannot_inflate_allowance) ... ok
+test_complete_schema_fixture_for_each_mode (__main__.ReportAdmissionTests.test_complete_schema_fixture_for_each_mode) ... ok
+test_counts_modes_failures_and_nonfinite_budgets_fail (__main__.ReportAdmissionTests.test_counts_modes_failures_and_nonfinite_budgets_fail) ... ok
+test_exact_replay_events_state_diagnostics_and_traces_fail_closed (__main__.ReportAdmissionTests.test_exact_replay_events_state_diagnostics_and_traces_fail_closed) ... ok
+test_full_r...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_install" classname="test_standalone_install" time="7.32351" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>{"binary_sha256": "3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d", "font_license_sha256": "22308e512b54800ba9fe6f9aecd6bea42b71f68f77dbc83196715aac50e631d6", "midi_backend": "unavailable", "midi_enabled": false, "payload_files": 17, "relocated_smoke": {"application": "hammond_standalone", "audio": {"buffer_bytes": 4096, "buffer_frames": 512, "callback_count": 58, "channels": 2, "device_name": "Default output", "driver": "dummy", "format_failures": 0, "last_lifecycle_status": "ok", "last_render_status": "ok", "native_float32_format": 33056, "nonfinite_failures": 0, "nonfinite_samples": 0, "open_before_shutdown": true, "overrange_failures": 0, "overrange_samples": 0, "render_failures": 0, "rendered_frames": 29696, "requested_buffer_frames": 512, "requested_device": "", "requested_sample_rate": 48000, "running_before_shutdown": true, "sample_format": 33056, "sample_rate": 48000}, "controls": {"expression": 1, "fixed_registrations": [0, 0], "manual_drawbars": [[[0, 0, 0, 0, 0, 0, 0, 0, 0], [8, ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_native_install" classname="test_native_install" time="1.08916" status="run">
+		<properties/>
+		<system-out>..
+----------------------------------------------------------------------
+Ran 2 tests in 1.018s
+
+OK
+{"bundle_sha256": {"Contents/Resources/THIRD_PARTY_NOTICES.md": "3fbf149e1e5636e21c4ebffbd27c82b66fbc6131fb87a0cca3a355391fa8b43b", "Contents/Resources/VST3_SDK_LICENSE.txt": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e", "Contents/Resources/moduleinfo.json": "d621a2149b6c8b8bac9a84d40bed21ed8de9fbeb9a8708ad44cf890050e56184", "Contents/x86_64-linux/HammondB3.so": "9cbd1b5b476126adee214aee334f1fd30993afc1cf62fa24e35c16992ad8a37f"}, "payload_files": 4, "relocated_abi": {"accepted_callbacks": 1673, "assertions": 1056448, "audible_frames": 217972, "compared_frames": 229725, "conversions": 2140, "descriptors": 47, "float_hash": "af029009868faa04", "instances": 11, "interface_queries": 24, "lifecycle_sequences": 6, "maximum_audio_error": 0, "midi_assignments": 96, "midi_rejections": 7180, "rejected_calls": 7268, "state_round_trips": 3207, "suite": "native-abi-v1"}, "suite": "native-install-v1"}
+</system-out>
+	</testcase>
+	<testcase name="hammond_vst3_validator" classname="hammond_vst3_validator" time="1.51224" status="run">
+		<properties/>
+		<system-out>* Loading module...
+
+	/workspace/scratch/f0f97bf6bf11/build-native/VST3/Release/HammondB3.vst3
+
+* Check valid bundle structure...
+
+* Scanning classes...
+
+  Factory Info:
+	vendor = Hammond B3 Organ project
+	url = https://github.com/tomasedisonn80/Hammond-B3-Organ
+	email = 
+
+  Class Info 0:
+	name = Hammond B3 Nominal
+	category = Audio Module Class
+	subCategories = Instrument|Synth
+	version = 0.1.0
+	sdkVersion = VST 3.8.1
+	cid = 19F9ADC0533F42B4B96BD51D6547E838
+
+  Class Info 1:
+	name = Hammond B3 Nominal Controller
+	category = Component Controller Class
+	subCategories = 
+	version = 0.1.0
+	sdkVersion = VST 3.8.1
+	cid = 0DEE76AB26BC475ABF64F138C89FB0E0
+
+* Checking snapshots...
+
+Info: No snapshots in Bundle.
+
+* Creating tests...
+
+* Running tests...
+
+-------------------------------------------------------------
+TestSuite : Hammond B3 Nominal
+-------------------------------------------------------------
+
+-------------------------------------------------------------
+TestSuite : General Tests
+--------------------------...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_native_controller" classname="test_native_controller" time="0.024812" status="run">
+		<properties/>
+		<system-out>native-controller: checks=519193 threshold_cases=3984 string_roundtrips=411 rejected_streams=469 selector_restores=1600 midi_assignments=144 midi_rejections=7314
+</system-out>
+	</testcase>
+	<testcase name="test_native_abi" classname="test_native_abi" time="0.887384" status="run">
+		<properties/>
+		<system-out>{"suite":"native-abi-v1","instances":11,"assertions":1056448,"descriptors":47,"conversions":2140,"accepted_callbacks":1673,"rejected_calls":7268,"state_round_trips":3207,"lifecycle_sequences":6,"interface_queries":24,"midi_assignments":96,"midi_rejections":7180,"compared_frames":229725,"audible_frames":217972,"maximum_audio_error":0,"float_hash":"af029009868faa04"}
+</system-out>
+	</testcase>
+	<testcase name="test_native_behavior" classname="test_native_behavior" time="1.71662" status="run">
+		<properties/>
+		<system-out>native behavior checks=29455970 accepted_callbacks=1066 rejected_callbacks=75 zero_callbacks=123 direct_reference_frames=234185 exact_channel_samples=618550 paired_setup_channel_samples=64480 future_audio_samples=85436 audible_samples=576696 state_reads=560 rejected_state_loads=71 threshold_cases=90 rollback_cases=62 partition_cases=9 rate_changes=3 isolated_division_cases=9 division_peaks=0.015,0.015,0.0096094 peak=0.0906279 checksum=77364d031ab2c10f
+</system-out>
+	</testcase>
+	<testcase name="test_native_automation" classname="test_native_automation" time="0.663069" status="run">
+		<properties/>
+		<system-out>native automation: legacy45_score_cases=6 restore_cases=3 gap_cases=6 preset_commands=72 preset_thresholds=198 preset_alias_cases=3 preset_restore_cases=3 preset_partition_cases=9 callbacks=879 zero_callbacks=309 state_reads=954 direct_reference_frames=102156 exact_channel_samples=204312 partition_mono_samples=24021 future_channel_samples=46116 nonzero_channel_samples=181504 long_callbacks=3 guaranteed_expression_events=12288 isolated_windows=18 division_min_rms=0.00402141,0.00655038,0.00172213 reconnect_difference=0.0238609 maximum_error=0 peak=0.198746 checksum=c7f3f16ed488cb03
+</system-out>
+	</testcase>
+	<testcase name="test_native_concurrency" classname="test_native_concurrency" time="0.383293" status="run">
+		<properties/>
+		<system-out>native-concurrency cleanup_probe=exception-unwind stop_observed=1 worker_joined=1
+native-concurrency rates=3 controlled_rounds=24 stress_accepted_loads=3072 publication_only_saves=3072 reader_pause_callbacks=96 callbacks=1606 rejected_callbacks=24 zero_callbacks=317 compared_frames=72940 audible_frames=72940 future_frames=6168 accepted_loads=3174 full_loads=10339 malformed_loads=462 successful_saves=16939 busy_saves=702 pending_saves=13790 published_saves=3101 maximum_audio_error=0
+</system-out>
+	</testcase>
+	<testcase name="test_native_realtime" classname="test_native_realtime" time="1.29565" status="run">
+		<properties/>
+		<system-out>module calibration processor create new=1 delete=0; release new=0 delete=1 refs=0
+module calibration controller create new=1 delete=0; release new=0 delete=1 refs=0
+enabled rate 44100: manual, pedal, moving contacts, percussion and independent audio verified
+enabled rate 48000: manual, pedal, moving contacts, percussion and independent audio verified
+enabled rate 96000: manual, pedal, moving contacts, percussion and independent audio verified
+path accepted rejected frames fresh_raw carried_raw queued_restores new delete total_us max_us
+enabled 40 0 13793 9 0 28 0 0 48910.085 8093.480
+preset 54 0 456 90 3 24 0 0 1528.806 309.331
+dense 5 0 224 4608 0 4 0 0 1569.384 731.297
+maximum 3 0 196608 6 0 0 0 0 521152.033 205828.666
+carry 13 0 32 2054 1027 0 0 0 505.676 250.722
+output-shape 24 0 1152 0 0 0 0 0 4837.999 1458.263
+rejected 0 33 0 0 0 0 0 0 124.887 98.447
+setProcessing 15 6 0 0 0 0 0 0 2.516 0.948
+regions=193 overload_calibration=12/12 exact_channel_samples=423762 audible_samples=420414 reference_frames=2122...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_browser_editor" classname="test_standalone_browser_editor" time="0.00403567" status="run">
+		<properties/>
+		<system-out>PASS actual text and allowed draft bytes
+PASS incomplete draft versus final name
+PASS caret navigation and selection collapse
+PASS Backspace, Delete and selected deletion
+PASS Control and Command selection/paste
+PASS whole invalid text/paste rejection
+PASS 48-byte replacement and empty draft
+PASS authoritative draft and pending caret
+PASS optional measured click offsets
+PASS focus and close/reopen retention
+Standalone browser editor: 10 groups, 1001 public-API checks
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_browser_holds" classname="test_standalone_browser_holds" time="0.00865904" status="run">
+		<properties/>
+		<system-out>PASS closed keys and consumed opening event
+PASS orphan repeats cannot admit later Downs
+PASS list repeats consume authoritative selection
+PASS name repeats consume authoritative edits
+PASS focus round trips revoke repeat admission
+PASS physical identity survives semantic and modifier changes
+PASS single-press editing and global commands
+PASS enabled actions and scopes reject held repetition
+PASS disabled and inert Downs cannot become actions
+PASS resize Flat and close retain physical Downs
+PASS closed and modal pointer ownership
+PASS scrollbar cancellation versus actual capture loss
+Standalone browser holds: 12 groups, 2762 checks (public browser and LibraryModel APIs)
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_browser_input" classname="test_standalone_browser_input" time="0.0119937" status="run">
+		<properties/>
+		<system-out>PASS original owners release before and after close
+PASS same-pitch owners release independently
+PASS modal Escape and explicit release scopes
+PASS modal keyboard Downs require real Up
+PASS preheld parameter, request and presentation repeats
+PASS pointer glissando and genuine capture loss
+PASS modal pointer Downs require real Up
+PASS parameter closure keeps value and original owners
+PASS modal gate alone suppresses retained drag
+PASS validated focus restoration without activation
+PASS recall, external expression and explicit Flat
+Standalone browser input: 11 behavioral groups (public UiModel actions and Session held-state observations)
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_browser_navigation" classname="test_standalone_browser_navigation" time="0.0136421" status="run">
+		<properties/>
+		<system-out>PASS seven stops include disabled actions
+PASS reopen focus and exact return identity
+PASS list navigation never defaults to Recall
+PASS literal geometry at four admitted sizes
+PASS invalid resize is transactional
+PASS eight rows and half-open pointer edges
+PASS wheel viewport and selection separation
+PASS thumb bounds and track pages
+PASS drag rounding, clamps and resize
+PASS catalog identity and viewport reconciliation
+Standalone browser navigation: 10 groups, 4341 checks (public browser and LibraryModel APIs)
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_channel_acceptance" classname="test_standalone_channel_acceptance" time="0.00686075" status="run">
+		<properties/>
+		<system-out>channel acceptance: 2 saturated batches, 3444 invalid typed scopes, 3 partial-ack reset cases, 812 exact stereo sample comparisons passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_channel_modes" classname="test_standalone_channel_modes" time="0.0107645" status="run">
+		<properties/>
+		<system-out>standalone channel modes: isolation, ideal silence, continuity and admission passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_concurrency" classname="test_standalone_concurrency" time="0.130036" status="run">
+		<properties/>
+		<system-out>Session concurrency cleanup: exception-unwind stop observed, worker joined
+Session concurrency: 8192 ordered posts, 162 free callbacks, 8192 posts observed the callback activity flag; 64 recovery epochs, 256 recovery callbacks, 15072 accepted = 3648 applied + 32 rejected + 11392 discarded; 64 immediate rejects, 32 overflows, 3008 recovery-pending posts; 256 exhausted reads preserved
+Controlled recovery boundaries: 4 epochs, 96 pre-render posts pending, 96 pre-render admitted posts discarded, 192 post-render posts accepted after ack
+Concurrent recovery schedules: 60 epochs, 2880 posts pending, 2880 admitted posts discarded, 0 posts accepted after ack
+Active overflow: 16 rounds, 48 callbacks, 1 controlled after-callback overflow deferred, 15 QueueFull calls observed the activity flag, 15 flagged recoveries deferred past that callback; 4176 accepted = 80 applied + 4096 discarded
+free reader 0: 3451 coherent, 0 busy preserved, 162 distinct revisions, 3364 activity-flag attempts, 4 -&gt; 328 exact publication checkpo...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_expression_calibration" classname="test_standalone_expression_calibration" time="0.00847418" status="run">
+		<properties/>
+		<system-out>standalone expression calibration: endpoints, immutable epochs and reset pipeline passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_external_control" classname="test_standalone_external_control" time="0.00447275" status="run">
+		<properties/>
+		<system-out>External controls preserve shared pending UI intent
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_inspection_acceptance" classname="test_standalone_inspection_acceptance" time="0.0108376" status="run">
+		<properties/>
+		<system-out>Inspection independent acceptance passed: 34 source-qualified rows, actual Session commands, three-division UI/MIDI ownership and count units, four selections per manual, real failed reads, owned immutable copies and finite admission.
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_inspection_author" classname="test_standalone_inspection_author" time="0.00514659" status="run">
+		<properties/>
+		<system-out>Inspection author checks passed: bounded copied facts, held-count units, truthful models and observations.
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_availability" classname="test_standalone_library_availability" time="0.00660381" status="run">
+		<properties/>
+		<system-out>Library availability: 24 groups, 46439 assertions, 0 failed groups
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_model" classname="test_standalone_library_model" time="0.00586945" status="run">
+		<properties/>
+		<system-out>Independent LibraryModel contract: 32 groups, 3250 assertions, 0 failed groups
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_recall" classname="test_standalone_library_recall" time="0.0229019" status="run">
+		<properties/>
+		<system-out>PASS complete snapshot and copied lifetime
+PASS clean equal recall and sequence
+PASS dirty equal recall and supersession
+PASS retained baseline and legacy Load/Save
+PASS invalid complete snapshot atomicity
+PASS presentation and original UI owners
+PASS active parameter and pointer gestures
+PASS synchronous recall rejection
+PASS resolved rejection and recovery observations
+Standalone named recall: 9 groups, 743728 assertions, 98 invalid snapshots, 72 presentation/owner contexts, 0 failures (synthetic UiModel boundary inputs)
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_recovery_recall" classname="test_standalone_library_recovery_recall" time="0.00597045" status="run">
+		<properties/>
+		<system-out>Real Session/UI/library recovery Recall protocol: 5 groups, 7263 assertions, 362 real snapshots, 58 renders, 860 actual posts, 2 stale-order negative controls, 0 failed groups
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_roundtrip" classname="test_standalone_library_roundtrip" time="0.0114923" status="run">
+		<properties/>
+		<system-out>library_roundtrip groups=4 checks=1489 snapshots=138 renders=20 posts=24 library_reports=24 ui_reports=24 ordinary_intents=12 recall_dispatches=4 storage_calls=7 authorizer_calls=7 failures=0 Session=real storage=real native_browser=unqualified
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_session" classname="test_standalone_library_session" time="0.0301343" status="run">
+		<properties/>
+		<system-out>Real Session LibraryModel boundary: 12 groups, 42634 assertions, 696 real snapshots, 150 renders, 428 accepted posts, 6252 bit-exact paired stereo samples, 10101 source-phase checks, 60 percussion-history checks, 0 failed groups
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_storage" classname="test_standalone_library_storage" time="0.0122254" status="run">
+		<properties/>
+		<system-out>library_storage groups=9 checks=1115 failures=0 control_proof=synthetic filesystem=real
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_concurrency" classname="test_standalone_midi_concurrency" time="0.0675343" status="run">
+		<properties>
+			<property name="cmake_labels" value="concurrency;standalone"/>
+		</properties>
+		<system-out>Standalone MIDI concurrency: 262436 FIFO transfers across 4 epochs; 8 joined fault races; explicit capacity overflow passed.
+Observed 281887 pushes, 301110 pops, 279113 decodes, 1026 fault signals: zero C++ allocations/deallocations in every measured operation.
+Calibration separately observed all 12 C++ allocation and deallocation overload paths on the main thread and each worker; no physical/backend/timing qualification implied.
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_discovery" classname="test_standalone_midi_discovery" time="0.0117855" status="run">
+		<properties/>
+		<system-out>MIDI discovery: blocked probe permits 4096 owner polls; exact results, failures, exceptions, single-worker admission, 32 generations and joined cleanup passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_input" classname="test_standalone_midi_input" time="0.00393266" status="run">
+		<properties/>
+		<system-out>Standalone MIDI inbox/decoder acceptance: 10 behavioral scenarios passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_replay" classname="test_standalone_midi_replay" time="0.00699115" status="run">
+		<properties/>
+		<system-out>Standalone MIDI replay acceptance: 8 scenarios passed; 18 parsed, 237 parse rejections, 3 loaded, 13 load rejections, 0 capability skips
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_session" classname="test_standalone_midi_session" time="0.0382874" status="run">
+		<properties/>
+		<system-out>MIDI/Session/UI acceptance: 26 scenarios, 197 decoded packets, 308 commands, 343 callbacks, 17466 finite stereo samples, 8433 physical-reference sample comparisons, 5622 timestamp/velocity/partition sample comparisons
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_percussion_reference" classname="test_standalone_percussion_reference" time="0.0125645" status="run">
+		<properties/>
+		<system-out>Independent percussion acceptance: frozen geometry, predicate/target boundaries, transactional layout rejection, semantic controls/repeats, focus/reflow, and pending/applied MIDI/UI ownership passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_preset_concurrency" classname="test_standalone_preset_concurrency" time="0.0202649" status="run">
+		<properties/>
+		<system-out>preset Session concurrency: rates=3 controlled_pending=192 restored_snapshots=3264 callbacks=235 observer_reads=13109 busy_reads=10 copied_state4_saves=28 hidden_fixed_observations=161 hidden_none_observations=16 queue_recoveries=6 discarded_restores=1536 rejected_calls=24 exact_priming_stereo_samples=768 exact_future_stereo_samples=1524 audible_stereo_samples=2292
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_preset_ui" classname="test_standalone_preset_ui" time="0.541152" status="run">
+		<properties/>
+		<system-out>Independent preset UI acceptance: 12 layouts, 604618 independently classified hit points, 288 route transitions, 48 keyboard activations, 144 focus-only moves, 753 invalid identities, 288 exact single-command pointer acknowledgments; passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_projection" classname="test_standalone_projection" time="0.449591" status="run">
+		<properties/>
+		<system-out>projection matrix: 528 layouts, 77616 playing-key records, 12672 preset records
+independent projection, silhouette, half-open ownership and rollback acceptance passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_reference_layout" classname="test_standalone_reference_layout" time="0.0386917" status="run">
+		<properties/>
+		<system-out>Independent reference layout: 78 layouts, 11466 playing-key records, 5304 control records including 1872 presets, 2366 unique focus stops, 144 empty-gap hits, 8 old-location classifications, 24 literal landmark layouts; passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_registration_library" classname="test_standalone_registration_library" time="0.0232357" status="run">
+		<properties>
+			<property name="cmake_labels" value="filesystem;library;standalone"/>
+		</properties>
+		<system-out>registration_library checks=195 symlink_unavailable=0
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_session" classname="test_standalone_session" time="0.457981" status="run">
+		<properties/>
+		<system-out>standalone Session acceptance: 9 rate/partition scores, 4929 successful renders, 157552 bit-exact stereo samples, 6432 partition samples, 15860 coherent snapshots, 5563 accepted posts, 534 rejected posts, 20 rejected renders, 70 future-output probes, 1600 fixed-mode publications
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_state_files" classname="test_standalone_state_files" time="0.00841838" status="run">
+		<properties/>
+		<system-out>TESTED: regular and dangling symbolic-link load/save rejection
+TESTED: failed write under RLIMIT_FSIZE and temporary cleanup
+NOT TESTED: POSIX failed replacement after a complete temporary write; no deterministic non-racing fixture
+Standalone state-file acceptance: 7 scenarios completed; platform exclusions are reported above
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_ui" classname="test_standalone_ui" time="0.051405" status="run">
+		<properties/>
+		<system-out>Standalone UI acceptance: 9 behavioral scenarios passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_ui_recovery_dispatch" classname="test_standalone_ui_recovery_dispatch" time="0.00607969" status="run">
+		<properties/>
+		<system-out>Real Session ordinary dispatch recovery: 7 groups, 15445 assertions, 333 real snapshots, 43 renders, 2367 actual posts, 15 decoded CC11 packets, 6 stale-order negative controls, 0 failed groups
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_whole_reference" classname="test_standalone_whole_reference" time="0.175818" status="run">
+		<properties/>
+		<system-out>whole reference: 52 canonical layouts, 380 inactive predicate cases, 3536 controls, 7644 key quads, 624 exact preset joins, 4368 exact natural joins; 544 pointer and 544 keyboard control journeys, 441 pointer and 441 keyboard note journeys; passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workspace_acceptance" classname="test_standalone_workspace_acceptance" time="0.0493556" status="run">
+		<properties/>
+		<system-out>Workspace acceptance: 42 layout/mode/view cases, 5740 hidden semantic/pointer rejections, 56 focus-memory returns, 2041 atomic invalid operations, 14 real-Session ownership runs, 63 closed parameter gestures, 120 shortcut suppression cases passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workspace_continuity" classname="test_standalone_workspace_continuity" time="4.27772" status="run">
+		<properties/>
+		<system-out>case kind=registration variant=0 rate=44100 seed=11740672 frames=8874 commands=20 peak=0.15445317327976227 energy=12.388344111279981 isolated_energy=0 pcm_fnv1a64=6be70c82e36cb701
+case kind=registration variant=1 rate=44100 seed=11740673 frames=8874 commands=20 peak=0.14571726322174072 energy=14.819911340016612 isolated_energy=0 pcm_fnv1a64=465b8523baa45379
+case kind=registration variant=2 rate=44100 seed=11740674 frames=8874 commands=20 peak=0.15826630592346191 energy=14.456555723508712 isolated_energy=0 pcm_fnv1a64=989e678ea6097ae9
+case kind=registration variant=3 rate=44100 seed=11740675 frames=8874 commands=20 peak=0.17036087810993195 energy=12.723127669830598 isolated_energy=0 pcm_fnv1a64=470d5f7b4ac7b6c9
+case kind=registration variant=4 rate=44100 seed=11740676 frames=8874 commands=20 peak=0.1711624413728714 energy=15.243782869395975 isolated_energy=0 pcm_fnv1a64=4a2eb24f02c07619
+case kind=registration variant=5 rate=44100 seed=11740677 frames=8874 commands=20 peak=0.11457514762878418 energy=8.365804732...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workspaces_author" classname="test_standalone_workspaces_author" time="0.00642231" status="run">
+		<properties/>
+		<system-out>Workspace author checks: 6 behavioral scenarios passed
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_backend" classname="test_standalone_midi_backend" time="0.00470062" status="run">
+		<properties>
+			<property name="cmake_labels" value="backend;standalone"/>
+		</properties>
+		<system-out>PASS ordinary: metadata without native construction
+PASS ordinary: exact enumeration and caps
+PASS ordinary: enumeration faults and refused fallback
+PASS ordinary: argument rejection preserves epoch
+PASS ordinary: exact selection and successful generations
+PASS ordinary: open caps and refused fallback
+PASS ordinary: topology changes around activation
+PASS ordinary: actual callback bytes, storage lifetime and sizes
+PASS ordinary: actual callback queue overflow
+PASS ordinary: backend error callback admission
+PASS ordinary: open errors that return normally
+PASS ordinary: partial activation and stale-prefix retirement
+PASS ordinary: bounded worker callback during native close
+PASS ordinary: poll scope and no automatic reconnect
+PASS ordinary: ordinary destruction exactly once
+PASS 15 backend groups on ALSA; actual MidiDevice.cpp with fake RtMidi API; no native driver claim
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_backend_quarantine" classname="test_standalone_midi_backend_quarantine" time="0.00388875" status="run">
+		<properties>
+			<property name="cmake_labels" value="backend;intentional-quarantine;standalone"/>
+		</properties>
+		<system-out>PASS quarantine: six failure paths retain context/inbox and refuse reopen
+PASS 1 backend groups on ALSA; actual MidiDevice.cpp with fake RtMidi API; no native driver claim
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_benchmark" classname="test_standalone_benchmark" time="2.79044" status="run">
+		<properties>
+			<property name="cmake_labels" value="benchmark;standalone"/>
+		</properties>
+		<system-out>.........
+----------------------------------------------------------------------
+Ran 9 tests in 2.693s
+
+OK
+standalone benchmark CLI calls: 111; no elapsed-time correctness threshold applied
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_browser_raster" classname="test_standalone_browser_raster" time="1.72264" status="run">
+		<properties>
+			<property name="cmake_labels" value="library;native;raster;standalone"/>
+		</properties>
+		<system-out>Registration browser raster: 65 painter calls, 627537 checks, 13125 literal glyph cells, 57760112 exact panel/clip pixel checks, 65 renderer-state restorations; no window/audio/filesystem.
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_reference_apron_raster" classname="test_standalone_reference_apron_raster" time="4.37909" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;reference-apron;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"reference-apron-v1","status":"passed","cases":25,"checks":21995620,"state_restorations":28,"same_and_fresh_repeats":2,"clip_companions":6,"visible_clip_pixels":20656,"reported_clip_interior_differences":728,"protected_exterior_pixels":21994736,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_reference_apron_art" classname="test_standalone_reference_apron_art" time="0.042068" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;reference-apron;standalone"/>
+		</properties>
+		<system-out>SDL 2.32.10; renderer=software; bounded direct apron probe
+{"checks":95,"failures":0,"canonical_probes":4,"renderer_state_probes":5,"invalid_bounds_probes":16,"hole_texels_per_canonical_probe":56016,"opaque_texels_per_canonical_probe":32544,"backend":"SDL software surface; no audio or window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_reference_apron_unavailable" classname="test_standalone_reference_apron_unavailable" time="4.12694" status="run">
+		<properties>
+			<property name="cmake_labels" value="fallback;native;reference-apron;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"reference-apron-v1","status":"passed","cases":25,"checks":21995620,"state_restorations":28,"same_and_fresh_repeats":2,"clip_companions":6,"visible_clip_pixels":20656,"reported_clip_interior_differences":647,"protected_exterior_pixels":21994736,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_drawing" classname="test_standalone_drawing" time="0.103653" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>SDL 2.32.10, renderer=software, no window/audio
+144 individual glyph cases, 18 normal-size labels, 12 width/multiline/space cases; 298 full-target surface checks (18309120 pixels); failures=0
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_quad_drawing" classname="test_standalone_quad_drawing" time="0.00708131" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;native;standalone"/>
+		</properties>
+		<system-out>SDL 2.32.10, renderer=software, no window/audio; 17 full-target coverage checks; failures=0
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workspace_raster" classname="test_standalone_workspace_raster" time="9.58307" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;native;standalone;workspace"/>
+		</properties>
+		<system-out>Native workspace raster: 150 frames; 108 held, 108 held+focus, 108 front/Flat, 54 two-natural occlusion, 12 sloped-corner, 12 hidden-body checks; failures=0; 9.57781 seconds; minimum top/front mean contrast=94.1603 natural / 15.9033 accidental; actual paint_instrument, independent half-plane oracle, SDL software surface, no window/audio
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_inspection_raster" classname="test_standalone_inspection_raster" time="0.670048" status="run">
+		<properties>
+			<property name="cmake_labels" value="inspection;native;standalone"/>
+		</properties>
+		<system-out>Native inspection rendering harness: 6 frames; q=2; frame clock pending/acknowledged=32/32; publication pending/acknowledged=6/8; changed pixels=4485,2918,2698; assertions=947; no application window or audio device
+Elapsed 0.663081 seconds
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_material_acceptance" classname="test_standalone_material_acceptance" time="7.92457" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"checks":1317,"failures":0,"frames":117,"state_checks":117,"clip_frames":117,"outside_pixels":13420605,"held_keys":588,"focused_keys":24,"surfaces":72,"sloped_corners":8,"cut_clips":4,"status_frames":4,"status_ink_pixels":10246,"last_row_ink_pixels":2048,"minimum_natural_top_front_srgb_levels":91.2793,"minimum_accidental_top_front_srgb_levels":14.4042,"overlay_panels":12,"overlay_buttons":60,"backend":"SDL software surface; no window/audio","overlays":[{"overlay":"Audio","flat":false,"scale":1,"panel_pixels":2130,"panel_nonflat_pixels":2130,"button_pixels":504,"button_nonflat_pixels":492,"rgba_fnv1a64":"ec0dbbb1d36ad324"},{"overlay":"MIDI","flat":false,"scale":1,"panel_pixels":3090,"panel_nonflat_pixels":3090,"button_pixels":726,"button_nonflat_pixels":708,"rgba_fnv1a64":"d8949a33a37c8590"},{"overlay":"Help","flat":false,"scale":1,"panel_pixels":2130,"panel_nonflat_pixels":2130,"button_pixels":72,"button_nonflat_pixels":72,"rgba_fnv1a64":"1d090f03532d5903"},{"overlay":"Audio","flat":true,"scale":1,"panel_pix...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_waveform_material" classname="test_standalone_waveform_material" time="8.75449" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"summary":true,"checks":1917,"failures":0,"cases":55,"frames":55,"compared_pairs":0,"compared_pixels":0,"changed_pixels":0,"drawbar_changes":0,"idle_front_changes":0,"escaped_pixels":0,"flat_pairs":0,"hidden_pairs":0,"cap_joins":780,"shaft_sections":830,"front_patches":234,"focused_clips":16,"reference_front_median":130.2722,"reference_top_median":240.8184,"reference_stem_widths":[8,8,8],"baseline_comparison":false,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_product_visual" classname="test_standalone_product_visual" time="25.0517" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"schema_version":1,"protocol":"product-visual-t1-v1","checks":12952,"failures":0,"cases":76,"frames":148,"cap_measurements":1296,"literal_glyphs":8717,"strong_text_pixels":385644,"compared_pairs":0,"compared_pixels":0,"changed_pixels":0,"rack_changes":0,"idle_top_changes":0,"escaped_pixels":0,"byte_identical_pairs":0,"clipped_cases":4,"pending_cases":42,"focused_cases":76,"changed_idle_keys":0,"readout_shadow_leaks":0,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_percussion_raster" classname="test_standalone_percussion_raster" time="14.8515" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;native;percussion;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"status":"passed","cases":66,"checks":22925426,"literal_glyphs":1410,"strong_ink_pixels":64734,"focus_cases":32,"clipped_cases":6,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_upper_rack_material_raster" classname="test_standalone_upper_rack_material_raster" time="11.8471" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"upper-rack-material-v1.3","status":"passed","cases":30,"checks":58877477,"state_restorations":49,"clip_companions":15,"visible_clip_pixels":29916,"opaque_child_probes":216,"opaque_probe_pixels":121526,"literal_glyphs":708,"strong_ink_pixels":36435,"focus_cases":12,"cyan_focus_pixels":21864,"case_28_repeats":2,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_lower_rack_material_raster" classname="test_standalone_lower_rack_material_raster" time="12.8805" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"lower-rack-material-v1.2","status":"passed","cases":32,"checks":58958029,"state_restorations":51,"clip_companions":15,"visible_clip_pixels":29340,"opaque_child_probes":252,"opaque_probe_pixels":142099,"literal_glyphs":826,"strong_ink_pixels":42424,"focus_cases":14,"cyan_focus_pixels":25508,"case_28_repeats":2,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_footage_typography_raster" classname="test_standalone_footage_typography_raster" time="13.1009" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;native;standalone;typography"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"footage-typography-v1","status":"passed","cases":44,"checks":23501530,"state_restorations":59,"clip_companions":11,"visible_clip_pixels":439,"clip_glyph_pixels":707,"clip_glyph_differences":128,"opaque_child_probes":936,"opaque_probe_pixels":231858,"literal_glyphs":2097,"strong_ink_pixels":45208,"focus_cases":26,"cyan_focus_pixels":25690,"case_1_repeats":2,"expected_typography":"admitted-runs","backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_title_density" classname="test_standalone_title_density" time="4.61102" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone;typography"/>
+		</properties>
+		<system-out>{
+  "schema": 1,
+  "test": "standalone-title-density-v1",
+  "status": "passed",
+  "required_cases": 18,
+  "native_protocol": "footage-typography-v1",
+  "native_fixture_cases": 44,
+  "fixture_source_sha256": "9e3a8fb643194e8ce4dcefb8059e82fef2b0140183c9175449098bf8941a2ecb",
+  "logical_size": [
+    1672,
+    941
+  ],
+  "output_size": [
+    1698,
+    975
+  ],
+  "viewport_origin": [
+    13,
+    17
+  ],
+  "roi_xywh": [
+    590,
+    14,
+    490,
+    46
+  ],
+  "bounds_coordinates": "canonical half-open bounds, with integer viewport origin subtracted",
+  "predicate": "2126*R+7152*G+722*B &gt;= threshold*10000; no hue or alpha predicate",
+  "reference_counts": [
+    5639,
+    5415,
+    4991,
+    4502,
+    3785
+  ],
+  "pre_T3_baseline_counts": [
+    4150,
+    3863,
+    3601,
+    3200,
+    2690
+  ],
+  "primary_band": [
+    4500,
+    6000
+  ],
+  "minimum_error_reduction": 0.4,
+  "resources": {
+    "one_frame_at_a_time": true,
+    "process_timeout_seconds": 20,
+    "stdout_max_bytes": 7146489,
+    "stderr_max_bytes": 65536,...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_typography_clips" classname="test_standalone_typography_clips" time="3.71366" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;native;standalone;typography"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"typography-clips-v1","status":"passed","cases":48,"checks":4064,"paintings":99,"clipped_cases":40,"empty_or_disjoint_cases":8,"inactive_cases":6,"protected_pixels":83712473,"deterministic_repaints":48,"history_repaints":2,"backend":"SDL software surface; copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_header_material" classname="test_standalone_header_material" time="30.1203" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"header-material-h1-v1","status":"passed","cases":48,"checks":10542,"paintings":163,"clipped_cases":16,"empty_cases":2,"inactive_cases":8,"protected_pixels":56329523,"deterministic_repaints":48,"clip_companions":16,"quiet_clip_pixels":33462,"history_states":48,"history_repaints":1,"fresh_repaints":1,"helper_present":true,"helper_probes":95,"backend":"SDL software surface; copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_performance_plate" classname="test_standalone_performance_plate" time="21.3123" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;performance-plate;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"performance-plate-p1-v1","status":"passed","cases":34,"main_cases":24,"checks":53648,"paintings":111,"clipped_cases":5,"empty_cases":1,"inactive_cases":7,"protected_pixels":17527448,"deterministic_repaints":34,"clip_companions":10,"quiet_clip_pixels":10914,"history_states":32,"history_repaints":1,"fresh_repaints":1,"eligibility_witnesses":3,"opaque_probes":513,"opaque_pixels":39462,"text_runs":459,"nonempty_text_runs":340,"glyph_core_pixels":41116,"focus_witnesses":27,"focus_pixels":26204,"helper_present":true,"helper_probes":61,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_performance_plate_numerical" classname="test_standalone_performance_plate_numerical" time="0.0870901" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="material;native;numerical;performance-plate;standalone"/>
+		</properties>
+		<system-out>{"model": "performance-plate-p1-independent-v1", "mode": "candidate-only-frozen62", "passed": false, "checks_evaluated": 1, "failed_checks": 1, "candidate_screens": {}, "report": "/tmp/p1-frozen62-tf60iffv/report.json", "failures": [{"check": "setup-or-dependent-run-failure", "detail": "ValueError: UiModel recall reversal does not reconstruct original bytes: apps/standalone/UiModel.h"}], "omitted_failure_count": 0}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_header_statistics" classname="test_standalone_header_statistics" time="0.542487" status="run">
+		<properties>
+			<property name="cmake_labels" value="material;native;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"test":"standalone-header-statistics-v1","status":"passed","native_protocol":"header-material-h1-v1","case":46,"logical_size":[1672,941],"primary_patch_order":["L","TL","TM","TR","CLT","CL","CR","RT","RU","RF","CM1","CM2","CM3","BL","BC1","BC2","BC3","BR"],"protocol_passed":true,"helper_passed":true,"identities":{"frozen_fixture_source_sha256":"8c8226b04931569cdbff78cddcfd6241fd334c1f15c764a04d016d958bc912aa","contract_sha256":"07d64498a14431b64742d79e7fbe4d2ac71d77fe51d09f71c638f52594fd9282","reference_observations_sha256":"8f591b6d80bb6934a955ac2eb4b0005b78c4c164434510bc7125b4c511856c7b","reference_image_sha256":"9d802c3577367a904516fdd90dd51effb73bc3d0c692c1c7a2fa29699d54a187","reference_decoded_rgb_sha256":"07a7e35a2fd6610d623bbc1da8c995f3f4d95c4b45a0a5c1f41ad1395584bbeb","independent_comparator_sha256":"098398562f1b9134739ff9bd6f015892c10ca7ad707ab4703d84051883299f1b","reference_origin":"immutable literals from A22 reference observations; no runtime image decode","test_source_sha256":"c3b52ee...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_header_grain_bounds" classname="test_standalone_header_grain_bounds" time="0.0125589" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"header-h1-grain-bounds-v1","status":"passed","cases":4,"checks":170,"pixels_checked":96000,"grain_pixels_checked":18,"unchanged_pixels_checked":95982,"backend":"SDL software surface; no window or audio"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_manual_key_material_raster" classname="test_standalone_manual_key_material_raster" time="4.86872" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;material;native;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"manual-key-material-v1","status":"passed","scope":"fixture-only; paired-material-and-whole-interface-admission-remain-separate","cases":16,"checks":93462854,"state_restorations":24,"independently_checked_geometry_keys":1764,"editable_pixels":2738764,"protected_exterior_pixels":32204413,"visible_focus_pixels":2497,"visible_held_pixels":256272,"visible_held_cue_pixels":10924,"visible_unchanged_outline_pixels":208097,"clip_companions":2,"visible_clip_pixels":260400,"empty_clip_pixels":4855144,"same_and_fresh_repeats":4,"material_sample_windows":144}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_keyboard_rim_raster" classname="test_standalone_keyboard_rim_raster" time="11.8722" status="run">
+		<properties>
+			<property name="cmake_labels" value="geometry;native;rim;standalone"/>
+		</properties>
+		<system-out>{"schema":1,"protocol":"keyboard-rim-art-v1.1","status":"passed","cases":32,"checks":59134334,"state_restorations":53,"clip_companions":15,"visible_clip_pixels":46200,"opaque_child_probes":84,"opaque_probe_pixels":255892,"focus_cases":14,"cyan_focus_pixels":24602,"same_and_fresh_repeats":4,"reported_clip_interior_differences":393,"protected_exterior_pixels":104614874,"backend":"SDL software surface; fixed copied state; no audio/window"}
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_scaled_view" classname="test_standalone_scaled_view" time="19.9644" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone;workspace"/>
+		</properties>
+		<system-out>SERVICE|960x700|generator.model|10.5|1|284.667|193.5|204|145.5|ideal-shared-sine-v1
+SERVICE|960x700|generator.sources|10.5|1|284.667|221.125|231.625|117.875|91 sources
+SERVICE|960x700|generator.tone46_hz|10.5|1|284.667|248.75|259.25|90.25|442.125 Hz
+SERVICE|960x700|generator.output_gain|10.5|1|284.667|276.375|286.875|62.625|0.0123456 normalized amplitude
+SERVICE|960x700|contacts.model|10.5|1|284.667|193.5|204|145.5|ideal-contacts-v1
+SERVICE|960x700|contacts.upper_held|10.5|1|284.667|221.125|231.625|117.875|2 targets
+SERVICE|960x700|contacts.lower_held|10.5|1|284.667|248.75|259.25|90.25|1 target
+SERVICE|960x700|contacts.pedals_held|10.5|1|284.667|276.375|286.875|62.625|1 target
+SERVICE|960x700|contacts.inventory|10.5|1|284.667|304|314.5|35|61 + 61 manual keys / 25 pedals
+SERVICE|960x700|contacts.pedal_model|10.5|1|284.667|331.625|342.125|7.375|nominal-static-pedal-mixture-v1
+SERVICE|960x700|scanner.audio|10.5|1|284.667|193.5|204|145.5|Not connected
+SERVICE|960x700|scanner.research_model|10.5|1|284.667|221.125|...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_preset_raster" classname="test_standalone_preset_raster" time="17.4806" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Native preset raster: 192 preserved label/focus cases, 160 full-size accidental glyph cases, 752 other-manual/accidental isolation cases, 96 applied/pending/Cancel/rejection checks; failures=0; SDL software surface, no window/audio
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_audio_device" classname="test_standalone_audio_device" time="2.88635" status="run">
+		<properties/>
+		<system-out>SDL 2.32.10, driver=dummy, 1 copied output name(s)
+dummy obtained 44100 Hz / 128 frames / F32 stereo: 5 callbacks, 640 rendered frames
+dummy obtained 44100 Hz / 256 frames / F32 stereo: 5 callbacks, 1280 rendered frames
+dummy obtained 44100 Hz / 512 frames / F32 stereo: 5 callbacks, 2560 rendered frames
+dummy obtained 44100 Hz / 1024 frames / F32 stereo: 5 callbacks, 5120 rendered frames
+dummy obtained 44100 Hz / 2048 frames / F32 stereo: 5 callbacks, 10240 rendered frames
+dummy obtained 48000 Hz / 128 frames / F32 stereo: 5 callbacks, 640 rendered frames
+dummy obtained 48000 Hz / 256 frames / F32 stereo: 5 callbacks, 1280 rendered frames
+dummy obtained 48000 Hz / 512 frames / F32 stereo: 5 callbacks, 2560 rendered frames
+dummy obtained 48000 Hz / 1024 frames / F32 stereo: 5 callbacks, 5120 rendered frames
+dummy obtained 48000 Hz / 2048 frames / F32 stereo: 5 callbacks, 10240 rendered frames
+dummy obtained 96000 Hz / 128 frames / F32 stereo: 5 callbacks, 640 rendered frames
+dummy obtained 96000 Hz / 256 frame...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_device_removal" classname="test_standalone_device_removal" time="0.234187" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>PASS: 3 actual SDL lifecycle cycles; 93 queued events; 78 ignored events; 10 matching pure queries; 3 matched joined closes; 10 rejected opens; 2 observed ID reuses; 12 callbacks; 3584 rendered frames.
+Scope: explicit dummy backend and software event injection; no physical disconnect or application-handler execution.
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_callback_allocation" classname="test_standalone_callback_allocation" time="0.950539" status="run">
+		<properties/>
+		<system-out>128 frames / cold controls/manuals/pedals/percussion: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / full 256-command prefix: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / manual and pedal note-off: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / scoped UI release: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / global Panic: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / active owners before recovery: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / pending-release queue overflow: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+128 frames / authoritative command rejection: 2 observed callbacks, C++ new=0/delete=0, 4 positive callback-thread calibrations
+2048 frames / cold controls/manuals/pedals...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_app" classname="test_standalone_app" time="15.1914" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Native executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_absent_leaf_parent_alias_collisions_cannot_create_state_or_outputs (__main__.NativeAppAcceptance.test_absent_leaf_parent_alias_collisions_cannot_create_state_or_outputs) ... Absent-leaf parent-alias regression: directory symlink
+ok
+test_diagnostics_failure_returns_cleanly_and_preserves_musical_file (__main__.NativeAppAcceptance.test_diagnostics_failure_returns_cleanly_and_preserves_musical_file) ... ok
+test_duplicate_options_reject_before_output (__main__.NativeAppAcceptance.test_duplicate_options_reject_before_output) ... ok
+test_existing_direct_lexical_and_hardlink_collisions_preserve_files (__main__.NativeAppAcceptance.test_existing_direct_lexical_and_hardlink_collisions_preserve_files) ... ok
+test_help_does_not_initialize_either_driver_or_write_files (__main__.NativeAppAcceptance.test_help_does_not_initialize_either_driver_or_write_files) ... ok
+test_invalid_workspaces_reject_before_device_or_output (__main__....
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_app" classname="test_standalone_library_app" time="20.0111" status="run">
+		<properties>
+			<property name="cmake_labels" value="library;native;standalone"/>
+		</properties>
+		<system-out>Library journey executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_closing_after_accepted_recall_preserves_one_receipt_and_one_control_post (__main__.NativeLibraryAppAcceptance.test_closing_after_accepted_recall_preserves_one_receipt_and_one_control_post) ... ok
+test_closing_after_accepted_save_keeps_one_effect_authorization_and_completion (__main__.NativeLibraryAppAcceptance.test_closing_after_accepted_save_keeps_one_effect_authorization_and_completion) ... ok
+test_ctrl_and_command_save_new_writes_canonical_bytes_preserving_legacy_baseline (__main__.NativeLibraryAppAcceptance.test_ctrl_and_command_save_new_writes_canonical_bytes_preserving_legacy_baseline) ... ok
+test_existing_name_and_casefolded_same_scope_refuse_without_touching_files (__main__.NativeLibraryAppAcceptance.test_existing_name_and_casefolded_same_scope_refuse_without_touching_files) ... ok
+test_explicit_performance_recall_includes_saved_expression (__main__.NativeLibraryAppAcceptance.test_explicit_perform...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_browser_input_app" classname="test_standalone_browser_input_app" time="22.5612" status="run">
+		<properties>
+			<property name="cmake_labels" value="input;library;native;standalone"/>
+		</properties>
+		<system-out>Browser input executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_actual_text_starts_only_in_name_and_stops_on_leave_and_close (__main__.NativeBrowserInputAcceptance.test_actual_text_starts_only_in_name_and_stops_on_leave_and_close) ... ok
+test_browser_pointer_press_stays_suppressed_through_close_until_real_up (__main__.NativeBrowserInputAcceptance.test_browser_pointer_press_stays_suppressed_through_close_until_real_up) ... ok
+test_capture_refusal_and_late_pointer_up_do_not_release_keyboard_owner (__main__.NativeBrowserInputAcceptance.test_capture_refusal_and_late_pointer_up_do_not_release_keyboard_owner) ... ok
+test_duplicate_browser_pointer_downs_cannot_attempt_capture_before_real_up (__main__.NativeBrowserInputAcceptance.test_duplicate_browser_pointer_downs_cannot_attempt_capture_before_real_up) ... ok
+test_focus_loss_stops_native_text_and_gain_resumes_only_the_name_field (__main__.NativeBrowserInputAcceptance.test_focus_loss_stops_native_text_and_gain_resumes_only_the...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_midi_app" classname="test_standalone_library_midi_app" time="17.8827" status="run">
+		<properties>
+			<property name="cmake_labels" value="library;midi;native;standalone"/>
+		</properties>
+		<system-out>Library/MIDI executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_explicit_scopes_use_latest_cc11_or_saved_expression_with_held_notes (__main__.NativeLibraryMidiAppAcceptance.test_explicit_scopes_use_latest_cc11_or_saved_expression_with_held_notes) ... ok
+test_midi_and_original_ui_owner_survive_edit_equal_recall_and_close (__main__.NativeLibraryMidiAppAcceptance.test_midi_and_original_ui_owner_survive_edit_equal_recall_and_close) ... ok
+test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order (__main__.NativeLibraryMidiAppAcceptance.test_same_time_cc11_and_later_ui_edit_follow_observed_receipt_order) ... Observed Registration receipt: applied; pending CC11 in preceding copied state: True
+Observed Performance - current controls receipt: superseded; pending CC11 in preceding copied state: False
+ok
+Actual native library/MIDI subprocesses: 10
+
+----------------------------------------------------------------------
+Ran 3 tests in 17.785s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_cli" classname="test_standalone_library_cli" time="11.7831" status="run">
+		<properties>
+			<property name="cmake_labels" value="cli;library;native;standalone"/>
+		</properties>
+		<system-out>Library CLI executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_existing_symlink_ancestor_resolves_to_its_private_directory (__main__.NativeLibraryCliAcceptance.test_existing_symlink_ancestor_resolves_to_its_private_directory) ... ok
+test_library_missing_empty_and_duplicate_values_reject_before_side_effects (__main__.NativeLibraryCliAcceptance.test_library_missing_empty_and_duplicate_values_reject_before_side_effects) ... ok
+test_missing_parent_save_fails_without_creating_parent_or_fallback (__main__.NativeLibraryCliAcceptance.test_missing_parent_save_fails_without_creating_parent_or_fallback) ... ok
+test_nondirectory_root_is_unavailable_without_fallback_creation (__main__.NativeLibraryCliAcceptance.test_nondirectory_root_is_unavailable_without_fallback_creation) ... ok
+test_open_and_refresh_missing_root_do_not_create_it (__main__.NativeLibraryCliAcceptance.test_open_and_refresh_missing_root_do_not_create_it) ... ok
+test_relative_root_uses_invocation_cwd_with_independent_...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_library_stopped_app" classname="test_standalone_library_stopped_app" time="10.3755" status="run">
+		<properties>
+			<property name="cmake_labels" value="audio;library;native;standalone"/>
+		</properties>
+		<system-out>Stopped-library executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_explicit_default_apply_proves_stopped_load_before_save_and_recall (__main__.NativeLibraryStoppedAcceptance.test_explicit_default_apply_proves_stopped_load_before_save_and_recall) ... ok
+test_second_prepare_invalidates_first_proof_before_a_second_named_save (__main__.NativeLibraryStoppedAcceptance.test_second_prepare_invalidates_first_proof_before_a_second_named_save) ... ok
+test_stopped_load_and_disabled_named_actions_retain_unsubmitted_intention (__main__.NativeLibraryStoppedAcceptance.test_stopped_load_and_disabled_named_actions_retain_unsubmitted_intention) ... ok
+Actual stopped-library subprocesses: 3
+
+----------------------------------------------------------------------
+Ran 3 tests in 10.261s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_midi_cli" classname="test_standalone_midi_cli" time="22.2299" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="midi;native;standalone"/>
+		</properties>
+		<system-out>MIDI CLI/modal executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_cli_distinct_channels_and_all_boundary_positions (__main__.NativeMidiAcceptance.test_cli_distinct_channels_and_all_boundary_positions) ... ok
+test_cli_exact_port_argument_bytes_and_no_name_coercion (__main__.NativeMidiAcceptance.test_cli_exact_port_argument_bytes_and_no_name_coercion) ... ok
+test_cli_expression_configuration_does_not_write_musical_expression (__main__.NativeMidiAcceptance.test_cli_expression_configuration_does_not_write_musical_expression) ... ok
+test_cli_expression_endpoints_refuse_before_sdl_or_outputs (__main__.NativeMidiAcceptance.test_cli_expression_endpoints_refuse_before_sdl_or_outputs) ... ok
+test_cli_list_midi_precedes_sdl_initialization (__main__.NativeMidiAcceptance.test_cli_list_midi_precedes_sdl_initialization) ... ok
+test_cli_nonexistent_exact_name_fails_finitely_and_preserves_name (__main__.NativeMidiAcceptance.test_cli_nonexistent_exact_name_fails_finitely_and_preserves_name) ... ok
+test_cli_numeric_channels_are_strict_and_bounded (__main__.NativeMidiAcceptance.test_cli_numeric_channels_are_strict_and_bounded) ... ok
+test_cli_repeated_options_and_conflicting_lists (__main__.NativeMidiAcceptance.test_cli_repeated_options_and_conflicting_lists) ... ok
+test_cli_startup_defaults_to_no_input_with_custom_routing (__main__.NativeMidiAcceptance.test_cli_startup_defaults_to_no_input_with_custom_routing) ... ok
+test_modal_all_eleven_keyboard_controls_and_no_port_auto_open (__main__.NativeMidiAcceptance.test_modal_all_eleven_keyboard_controls_and_no_port_auto_open) ... ok
+test_modal_channels_wrap_and_home_end_apply_without_connecting (__main__.NativeMidiAcceptance.test_modal_channels_wrap_and_home_end_apply_without_connecting) ... ok
+test_modal_ctrl_and_command_m_open_then_escape_restores_playing (__main__.NativeMidiAcceptance.test_modal_ctrl_and_command_m_open_then_escape_restores_playing) ... ok
+test_modal_escape_discards_unapplied_calibration (__main__.NativeMidiAcceptance.test_modal_escape_discards_unapplied_calibration) ... ok
+test_modal_escape_discards_unapplied_channels (__main__.NativeMidiAcceptance.test_modal_escape_discards_unapplied_channels) ... ok
+test_modal_expression_keyboard_clamps_and_direction_controls (__main__.NativeMidiAcceptance.test_modal_expression_keyboard_clamps_and_direction_controls) ... ok
+test_modal_expression_pointer_controls_at_both_sizes_and_presentations (__main__.NativeMidiAcceptance.test_modal_expression_pointer_controls_at_both_sizes_and_presentations) ... ok
+test_modal_focus_wraps_forward_and_reverse_across_eleven_controls (__main__.NativeMidiAcceptance.test_modal_focus_wraps_forward_and_reverse_across_eleven_controls) ... ok
+test_modal_immediate_batched_focus_history_preserves_startup_restore (__main__.NativeMidiAcceptance.test_modal_immediate_batched_focus_history_preserves_startup_restore) ... ok
+test_modal_invalid_apply_preserves_active_routing_and_edit_intent (__main__.NativeMidiAcceptance.test_modal_invalid_apply_preserves_active_routing_and_edit_intent) ... ok
+test_modal_invalid_calibration_apply_preserves_configuration_and_edit_intent (__main__.NativeMidiAcceptance.test_modal_invalid_calibration_apply_preserves_configuration_and_edit_intent) ... ok
+test_modal_maximum_script_preserves_ui_transitions_and_deduplicates (__main__.NativeMidiAcceptance.test_modal_maximum_script_preserves_ui_transitions_and_deduplicates) ... 
+  test_modal_maximum_script_preserves_ui_transitions_and_deduplicates (__main__.NativeMidiAcceptance.test_modal_maximum_script_preserves_ui_transitions_and_deduplicates) (tab_modifier='none') ... FAIL
+test_modal_pointer_open_apply_disconnect_close_at_two_sizes (__main__.NativeMidiAcceptance.test_modal_pointer_open_apply_disconnect_close_at_two_sizes) ... ok
+test_modal_shortcut_and_navigation_ignore_repeat_and_alt (__main__.NativeMidiAcceptance.test_modal_shortcut_and_navigation_ignore_repeat_and_alt) ... ok
+Actual MIDI CLI/modal subprocesses: 159; enumeration errors: 0; successful UI replays: 19; expected failed UI replays: 4
+
+======================================================================
+FAIL: test_modal_maximum_script_preserves_ui_transitions_and_deduplicates (__main__.NativeMidiAcceptance.test_modal_maximum_script_preserves_ui_transitions_and_deduplicates) (tab_modifier='none')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_midi_cli.py", line 563, in test_modal_maximum_script_preserves_ui_transitions_and_deduplicates
+    self.assertEqual(history, expected)
+AssertionError: Lists differ: [('mi[19 chars]), ('none', 1)] != [('mi[19 chars]), ('midi', 2), ('midi', 3), ('midi', 4), ('mi[3276 chars], 1)]
+
+First differing element 2:
+('none', 1)
+('midi', 2)
+
+Second list contains 253 additional elements.
+First extra element 3:
+('midi', 3)
+
+Diff is 4161 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 23 tests in 22.122s
+
+FAILED (failures=1)
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_expression_diagnostics" classname="test_standalone_expression_diagnostics" time="3.07444" status="run">
+		<properties>
+			<property name="cmake_labels" value="midi;native;standalone"/>
+		</properties>
+		<system-out>test_strict_checker_rejects_malformed_or_contradictory_records (__main__.CalibrationDiagnosticAdmission.test_strict_checker_rejects_malformed_or_contradictory_records) ... ok
+Expression diagnostics executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_configured_inverted_interval_is_inactive_without_an_epoch (__main__.NativeExpressionDiagnostics.test_configured_inverted_interval_is_inactive_without_an_epoch) ... ok
+test_reconnect_copies_pending_request_and_retirement_reports_inactive (__main__.NativeExpressionDiagnostics.test_reconnect_copies_pending_request_and_retirement_reports_inactive) ... ok
+test_selected_edits_and_invalid_pair_remain_distinct_from_active_epoch (__main__.NativeExpressionDiagnostics.test_selected_edits_and_invalid_pair_remain_distinct_from_active_epoch) ... ok
+Actual expression diagnostics subprocesses: 3
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.981s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_native_calibration" classname="test_standalone_native_calibration" time="20.4083" status="run">
+		<properties>
+			<property name="cmake_labels" value="midi;native;standalone"/>
+		</properties>
+		<system-out>Native calibration fixture SHA-256: 0049253715a0dbf35f37f290445fea86b148776218f2d75e694ae749a4605d88
+test_changed_calibration_reopens_only_after_ack_and_awaits_next_cc11 (__main__.NativeCalibrationLifecycle.test_changed_calibration_reopens_only_after_ack_and_awaits_next_cc11) ... ok
+test_changed_exact_port_reconnects_with_unchanged_calibration (__main__.NativeCalibrationLifecycle.test_changed_exact_port_reconnects_with_unchanged_calibration) ... ok
+test_changed_route_retires_old_owners_and_rejects_old_wire_channel (__main__.NativeCalibrationLifecycle.test_changed_route_retires_old_owners_and_rejects_old_wire_channel) ... ok
+test_failed_reopen_discards_callback_prefix_and_requires_explicit_retry (__main__.NativeCalibrationLifecycle.test_failed_reopen_discards_callback_prefix_and_requires_explicit_retry) ... ok
+test_fixture_inventory_calibrates_real_enumeration_without_audio (__main__.NativeCalibrationLifecycle.test_fixture_inventory_calibrates_real_enumeration_without_audio) ... ok
+test_fixture_rejects_missing...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_native_midi_replay" classname="test_standalone_native_midi_replay" time="40.9324" status="run">
+		<properties>
+			<property name="cmake_labels" value="midi;native;standalone"/>
+		</properties>
+		<system-out>Native MIDI replay executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_audio_restart_retires_midi_preserves_controls_and_requires_reconnect (__main__.NativeMidiReplayAcceptance.test_audio_restart_retires_midi_preserves_controls_and_requires_reconnect) ... ok
+test_calibrated_cc11_and_cc121_reset_preserve_all_division_owners (__main__.NativeMidiReplayAcceptance.test_calibrated_cc11_and_cc121_reset_preserve_all_division_owners) ... ok
+test_cc11_and_bank_b_edits_share_pending_ui_controls (__main__.NativeMidiReplayAcceptance.test_cc11_and_bank_b_edits_share_pending_ui_controls) ... ok
+test_cc120_releases_only_its_external_division_and_preserves_ui (__main__.NativeMidiReplayAcceptance.test_cc120_releases_only_its_external_division_and_preserves_ui) ... ok
+test_cc123_releases_only_its_external_division_and_preserves_ui (__main__.NativeMidiReplayAcceptance.test_cc123_releases_only_its_external_division_and_preserves_ui) ... ok
+test_division_channel_range_routing_and_ignored_packe...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workflows" classname="test_standalone_workflows" time="64.9872" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Workflow executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_all_twenty_four_presets_at_minimum_size_preserve_owners (__main__.NativeWorkflowAcceptance.test_all_twenty_four_presets_at_minimum_size_preserve_owners) ... ok
+test_cancel_retains_held_notes_and_panic_releases_every_ui_part (__main__.NativeWorkflowAcceptance.test_cancel_retains_held_notes_and_panic_releases_every_ui_part) ... ok
+test_ctrl_save_load_roundtrip_exact_bytes_excludes_transient_notes (__main__.NativeWorkflowAcceptance.test_ctrl_save_load_roundtrip_exact_bytes_excludes_transient_notes) ... ok
+test_edit_bank_and_sounding_bank_remain_independent (__main__.NativeWorkflowAcceptance.test_edit_bank_and_sounding_bank_remain_independent) ... ok
+test_empty_replay_has_no_automatic_smoke_note_or_file_write (__main__.NativeWorkflowAcceptance.test_empty_replay_has_no_automatic_smoke_note_or_file_write) ... ok
+test_fixed_cancel_save_live_load_cold_load_and_audio_restart (__main__.NativeWorkflowAcceptance.test_fixed_...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_workspace_replay" classname="test_standalone_workspace_replay" time="52.5845" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone;workspace"/>
+		</properties>
+		<system-out>Native workspace executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_capture_failure_closes_parameter_gesture_before_view_and_resize (__main__.NativeWorkspaceReplayAcceptance.test_capture_failure_closes_parameter_gesture_before_view_and_resize) ... ok
+test_focus_memory_restores_drawbar_save_and_load_after_returns (__main__.NativeWorkspaceReplayAcceptance.test_focus_memory_restores_drawbar_save_and_load_after_returns) ... ok
+test_hidden_play_regions_cannot_edit_redirect_or_audition (__main__.NativeWorkspaceReplayAcceptance.test_hidden_play_regions_cannot_edit_redirect_or_audition) ... ok
+test_pointer_capture_failure_preserves_keyboard_owner_during_navigation (__main__.NativeWorkspaceReplayAcceptance.test_pointer_capture_failure_preserves_keyboard_owner_during_navigation) ... ok
+test_pointer_header_matrix_preserves_keyboard_space_and_exact_save (__main__.NativeWorkspaceReplayAcceptance.test_pointer_header_matrix_preserves_keyboard_space_and_exact_save) ... ok
+test_synthetic...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_replay_paint_boundary" classname="test_standalone_replay_paint_boundary" time="0.791794" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone;workspace"/>
+		</properties>
+		<system-out>dimensional: passed; actual visits: [{"view": ["play", "flat", 1280, 900, "none"], "rendered_image": 1, "elapsed_ms": 0}, {"view": ["play", "dimensional", 960, 700, "none"], "rendered_image": 2, "elapsed_ms": 15}, {"view": ["play", "dimensional", 1280, 900, "none"], "rendered_image": 3, "elapsed_ms": 41}]
+flat: passed; actual visits: [{"view": ["play", "dimensional", 1280, 900, "none"], "rendered_image": 1, "elapsed_ms": 0}, {"view": ["play", "flat", 960, 700, "none"], "rendered_image": 2, "elapsed_ms": 44}, {"view": ["play", "flat", 1280, 900, "none"], "rendered_image": 3, "elapsed_ms": 52}]
+Actual native subprocesses: 2; executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_semantic_paint_boundary" classname="test_standalone_semantic_paint_boundary" time="0.888248" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone;workspace"/>
+		</properties>
+		<system-out>dimensional: passed; actual visits: [{"view": ["rotary", "dimensional", 1280, 900, "none"], "rendered_image": 1, "elapsed_ms": 0}, {"view": ["rotary", "flat", 1280, 900, "none"], "rendered_image": 2, "elapsed_ms": 52}, {"view": ["rotary", "flat", 1280, 900, "audio"], "rendered_image": 3, "elapsed_ms": 61}, {"view": ["rotary", "flat", 1280, 900, "none"], "rendered_image": 4, "elapsed_ms": 81}, {"view": ["service", "flat", 1280, 900, "none"], "rendered_image": 5, "elapsed_ms": 92}, {"view": ["play", "flat", 1280, 900, "none"], "rendered_image": 6, "elapsed_ms": 101}]
+flat: passed; actual visits: [{"view": ["rotary", "flat", 1280, 900, "none"], "rendered_image": 1, "elapsed_ms": 0}, {"view": ["rotary", "dimensional", 1280, 900, "none"], "rendered_image": 2, "elapsed_ms": 11}, {"view": ["rotary", "dimensional", 1280, 900, "audio"], "rendered_image": 3, "elapsed_ms": 50}, {"view": ["rotary", "dimensional", 1280, 900, "none"], "rendered_image": 4, "elapsed_ms": 101}, {"view": ["service", "dimensional", 1280, 900, "...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_replay_boundaries" classname="test_standalone_replay_boundaries" time="5.03779" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Replay boundary executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+test_equal_time_actions_preserve_source_order (__main__.ReplayBoundaryAcceptance.test_equal_time_actions_preserve_source_order) ... ok
+test_held_completion_captures_before_joined_shutdown (__main__.ReplayBoundaryAcceptance.test_held_completion_captures_before_joined_shutdown) ... ok
+test_input_aliases_never_overwrite_input_or_other_destinations (__main__.ReplayBoundaryAcceptance.test_input_aliases_never_overwrite_input_or_other_destinations) ... ok
+test_maximum_byte_file_preserves_unicode_path_and_loads (__main__.ReplayBoundaryAcceptance.test_maximum_byte_file_preserves_unicode_path_and_loads) ... ok
+test_maximum_resize_plan_drains_without_extending_grace (__main__.ReplayBoundaryAcceptance.test_maximum_resize_plan_drains_without_extending_grace) ... ok
+test_quit_interrupts_and_does_not_handle_later_save_or_note (__main__.ReplayBoundaryAcceptance.test_quit_interrupts_and_does_not_handle_later_save_or_note) ... ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_chapel" classname="test_standalone_chapel" time="20.2028" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;standalone"/>
+		</properties>
+		<system-out>Native chapel executable SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452ffd6e3e20d
+Native chapel main SHA-256: 97423a96eee8bd6e7b2f3c2ce9088d9b04219dd12af826d8178f0e334fe90fa6
+..Native chapel acceptance: 22 exported states, 22 actual SDL application invocations
+
+----------------------------------------------------------------------
+Ran 2 tests in 20.061s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_starter_load" classname="test_standalone_starter_load" time="11.4266" status="run">
+		<properties>
+			<property name="cmake_labels" value="native;registration;standalone"/>
+		</properties>
+		<system-out>test_accepts_complete_applied_edits_with_or_without_pending_load (__main__.LoadObservationOrderTests.test_accepts_complete_applied_edits_with_or_without_pending_load) ... ok
+test_rejects_backward_times_and_preserves_existing_time_checks (__main__.LoadObservationOrderTests.test_rejects_backward_times_and_preserves_existing_time_checks) ... ok
+test_rejects_control_changes_at_unchanged_or_restored_sequence (__main__.LoadObservationOrderTests.test_rejects_control_changes_at_unchanged_or_restored_sequence) ... ok
+test_rejects_invalid_or_nonadvancing_sequences (__main__.LoadObservationOrderTests.test_rejects_invalid_or_nonadvancing_sequences) ... ok
+test_rejects_missing_or_reordered_copied_states (__main__.LoadObservationOrderTests.test_rejects_missing_or_reordered_copied_states) ... ok
+test_rejects_wrong_or_incomplete_full_controls (__main__.LoadObservationOrderTests.test_rejects_wrong_or_incomplete_full_controls) ... ok
+HAMMOND_STANDALONE_EXECUTABLE SHA-256: 3fa6bb24aa11253146a0cc69bf77a70e1fb3db1b39f09790973452f...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_standalone_input_replay" classname="test_standalone_input_replay" time="0.0241992" status="run">
+		<properties/>
+		<system-out>standalone replay acceptance (SDL dummy): 772 valid parses, 241 atomic parser rejections, 4 regular-file loads, 13 atomic file rejections, 74 forged-plan rejections, 172 checked queue actions, 21 acknowledged markers, 11 expected runtime failures, 4 lifetime cycles
+</system-out>
+	</testcase>
+</testsuite>

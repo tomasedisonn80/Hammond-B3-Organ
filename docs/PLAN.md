@@ -1,5 +1,36 @@
 # Project plan: Hammond B-3 and Leslie
 
+## Current developer pre-alpha increment — 1 December 2026
+
+The active [scope](development/2026-12-01-prealpha/SCOPE.md),
+[checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md),
+[actual 100-worker ledger](development/2026-12-01-prealpha/assignments.json) and
+[integration record](development/2026-12-01-prealpha/ROOT_INTEGRATION.md) supersede
+older workspace and then-unimplemented-browser descriptions below. Root owns the
+`f0f97bf6bf11` checkout and its coordinated builds; no other owner's unfinished
+work or worker credit transfers here.
+
+This M3/M9 increment adds native named Registration/Performance preview, explicit
+Recall, create-only Save new and Refresh; genuine post-Start control proof and
+fresh final storage authorization; modal input ownership; and VST3 CC11 mapping
+through the existing shared expression parameter. The standalone entry is
+Ctrl/Command+R from the instrument or Help. New header name/arrows remain deferred. VST3
+uses host generic controls and has no custom plugin editor or native browser.
+
+The first coherent full run remains 269/272. Independent exact-source P1 admission
+and legacy modal dispatch restoration preserve original oracles and failures;
+the current checkpoint records subsequent changed-source results. Finish current
+source qualification, 100 actual accepted workers, immutable evidence, guarded
+publication and exact-source hosted observation before declaring this increment
+closed. Then prioritize actual host/device/platform journeys, native accessibility
+and separately admitted header/browser integration. Physical acquisition and
+connected audio models retain their own dependencies below.
+
+All 47 parameter identities, B3CONTROLS4/readers 1–3, 91 shared free-running sources,
+plugin UUIDs, four banks, 147 playing keys, 24 presets and 68 controls remain.
+The live Engine is nominal and dry. The full milestone table, owner boundaries,
+original failures and literal whole-interface 1:1 obligation below stay unwaived.
+
 <!-- console-plan-current:start -->
 <a id="current-console-continuation--17-november-2026"></a>
 <a id="current-heading-title-and-header-continuation--17-november-2026"></a>

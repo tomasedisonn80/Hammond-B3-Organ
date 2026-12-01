@@ -1,5 +1,12 @@
 # Console setup and developer handoff
 
+> Retained November 2026 source reproduction guide. Its then-absent browser and
+> workflow counts describe that source. For the current developer pre-alpha, use
+> [the current checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md),
+> [standalone build/use](STANDALONE_APP.md), [installation](STANDALONE_INSTALL.md)
+> and [the complete plan](PLAN.md). Historical evidence and commands below remain
+> attached to their named sources.
+
 These are **source-reviewed reproduction commands**, not a fresh installation or
 execution report. The [live checkpoint](development/2026-11-16-console-completion/CHECKPOINT.md)
 owns combined H1/P1 qualification, exact tested sources and hosted outcomes.

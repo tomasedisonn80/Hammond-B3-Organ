@@ -264,10 +264,36 @@ public:
         std::uint64_t generation{};
         bool for_save{false};
     };
+    struct SaveAdmission {
+        LibraryOutcome outcome;
+        std::string_view reason;
+        bool exhausts_operation_ids{false};
+    };
 
     [[nodiscard]] LibraryView view() const {
         auto result = state_;
         result.controls_pending = pending_controls();
+        if (basis_) {
+            result.control_basis.desired_revision = basis_->revision;
+            result.control_basis.submitted_sequence = basis_->sequence;
+            switch (basis_->phase) {
+            case BasisPhase::Unsubmitted:
+                result.control_basis.phase = LibraryControlBasisPhase::Unsubmitted;
+                break;
+            case BasisPhase::Awaiting:
+                result.control_basis.phase = LibraryControlBasisPhase::AwaitingAcknowledgment;
+                break;
+            case BasisPhase::Proved:
+                result.control_basis.phase = LibraryControlBasisPhase::Proved;
+                break;
+            case BasisPhase::Invalid:
+                result.control_basis.phase = LibraryControlBasisPhase::Invalid;
+                break;
+            }
+        }
+        const auto admission = save_new_admission();
+        result.save_new_availability = {admission.outcome == LibraryOutcome::Accepted,
+                                        admission.outcome, bounded(admission.reason)};
         if (const auto* entry = selected_entry()) result.selected_preview = *entry;
         if (operation_) result.operation = operation_->view;
         if (reference_) {
@@ -779,41 +805,52 @@ public:
         return result;
     }
 
+    [[nodiscard]] SaveAdmission save_new_admission() const {
+        if (active()) return {LibraryOutcome::Busy, "A named operation is already in progress"};
+        if (state_.mutations_exhausted) return {LibraryOutcome::Exhausted, "Named mutation tracking is exhausted"};
+        if (state_.catalog_stale || !state_.catalog.complete()) {
+            return {LibraryOutcome::CatalogUnavailable, "Refresh the library before saving a new entry"};
+        }
+        if (!is_valid_registration_name(state_.name_draft) || !is_valid_registration_scope(state_.save_scope)) {
+            return {LibraryOutcome::InvalidInput, "Choose a valid portable name and save scope"};
+        }
+        if (state_.catalog.candidate_count >= kRegistrationLibraryMaxEntries ||
+            state_.catalog.directory_items >= kRegistrationLibraryMaxDirectoryItems) {
+            return {LibraryOutcome::CatalogUnavailable, "Library has no capacity for another entry"};
+        }
+        for (const auto& entry : state_.catalog.entries) {
+            if (entry.scope == state_.save_scope && compare_names(entry.name, state_.name_draft) == 0) {
+                return {LibraryOutcome::InvalidInput, "An entry with this name and scope already exists"};
+            }
+        }
+        if (!state_.observation_fresh) return {LibraryOutcome::SnapshotUnavailable, "A fresh Session snapshot is unavailable"};
+        if (!actual_->prepared) return {LibraryOutcome::NoAudio, "Prepared audio controls are required to save"};
+        if (!counters_available()) return {LibraryOutcome::Exhausted, "Saturated Session counters cannot authorize a save"};
+        if (!basis_ || !basis_->original_observation_valid || basis_->sequence == 0 ||
+            !desired_ || *desired_ != basis_->expected || desired_revision_ != basis_->revision ||
+            (basis_->phase != BasisPhase::Awaiting && basis_->phase != BasisPhase::Proved) ||
+            (basis_->phase == BasisPhase::Awaiting && (!actual_->running || !guards_match(basis_->guards))) ||
+            (basis_->phase == BasisPhase::Proved && !proved_now(*basis_))) {
+            return {LibraryOutcome::NoAcknowledgedControls, "No valid submitted or proved control basis is available"};
+        }
+        if (operation_id_ >= limits_.operation_ids) {
+            return {LibraryOutcome::Exhausted, "Named operation IDs are exhausted", true};
+        }
+        return {LibraryOutcome::Accepted, basis_->phase == BasisPhase::Proved ?
+            "Acknowledged controls are ready to save" : "Save awaits the original control acknowledgment"};
+    }
+
     [[nodiscard]] LibraryRequestResult request_save_new(const LibraryObservation& observation, std::uint64_t now) {
         if (!request_time_valid(now)) {
             state_.observation_fresh = false;
             return answer(LibraryOutcome::InvalidInput, "Save time regressed or its deadline would overflow");
         }
         (void)update(observation, now);
-        if (active()) return answer(LibraryOutcome::Busy, "A named operation is already in progress");
-        if (state_.mutations_exhausted) return answer(LibraryOutcome::Exhausted, "Named mutation tracking is exhausted");
-        if (state_.catalog_stale || !state_.catalog.complete()) {
-            return answer(LibraryOutcome::CatalogUnavailable, "Refresh the library before saving a new entry");
-        }
-        if (!is_valid_registration_name(state_.name_draft) || !is_valid_registration_scope(state_.save_scope)) {
-            return answer(LibraryOutcome::InvalidInput, "Choose a valid portable name and save scope");
-        }
-        if (state_.catalog.candidate_count >= kRegistrationLibraryMaxEntries ||
-            state_.catalog.directory_items >= kRegistrationLibraryMaxDirectoryItems) {
-            return answer(LibraryOutcome::CatalogUnavailable, "Library has no capacity for another entry");
-        }
-        for (const auto& entry : state_.catalog.entries) {
-            if (entry.scope == state_.save_scope && compare_names(entry.name, state_.name_draft) == 0) {
-                return answer(LibraryOutcome::InvalidInput, "An entry with this name and scope already exists");
-            }
-        }
-        if (!state_.observation_fresh) return answer(LibraryOutcome::SnapshotUnavailable, "A fresh Session snapshot is unavailable");
-        if (!actual_->prepared) return answer(LibraryOutcome::NoAudio, "Prepared audio controls are required to save");
-        if (!counters_available()) return answer(LibraryOutcome::Exhausted, "Saturated Session counters cannot authorize a save");
-        if (!basis_ || !basis_->original_observation_valid || basis_->sequence == 0 ||
-            !desired_ || *desired_ != basis_->expected || desired_revision_ != basis_->revision ||
-            (basis_->phase != BasisPhase::Awaiting && basis_->phase != BasisPhase::Proved) ||
-            (basis_->phase == BasisPhase::Awaiting && (!actual_->running || !guards_match(basis_->guards))) ||
-            (basis_->phase == BasisPhase::Proved && !proved_now(*basis_))) {
-            return answer(LibraryOutcome::NoAcknowledgedControls, "No valid submitted or proved control basis is available");
-        }
-        if (!available(operation_id_, limits_.operation_ids, "Named operation IDs are exhausted")) {
-            return answer(LibraryOutcome::Exhausted, state_.action_reason);
+        const auto admission = save_new_admission();
+        if (admission.outcome != LibraryOutcome::Accepted) {
+            // Only a real request latches the original operation-ID exhaustion.
+            if (admission.exhausts_operation_ids) exhausted(admission.reason);
+            return answer(admission.outcome, admission.reason);
         }
         ++operation_id_;
         Operation operation;
@@ -826,8 +863,7 @@ public:
         operation.view.target_key = state_.name_draft + std::string(registration_scope_suffix(state_.save_scope));
         operation.view.submitted_sequence = basis_->sequence;
         operation.view.outcome = LibraryOutcome::Accepted;
-        operation.view.reason = basis_->phase == BasisPhase::Proved ? "Acknowledged controls are ready to save" :
-                                                                   "Save awaits the original control acknowledgment";
+        operation.view.reason = admission.reason;
         operation.expected = basis_->expected;
         operation.desired_revision = desired_revision_;
         operation.original_basis = *basis_;

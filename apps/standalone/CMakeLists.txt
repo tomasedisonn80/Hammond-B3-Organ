@@ -3,6 +3,7 @@
 find_package(Threads REQUIRED)
 add_library(hammond_standalone_support STATIC
     Session.cpp UiModel.cpp InspectionModel.cpp StateFiles.cpp RegistrationLibrary.cpp LibraryModel.cpp
+    RegistrationBrowserModel.cpp
     MidiInput.cpp MidiDevice.cpp MidiReplay.cpp)
 target_link_libraries(hammond_standalone_support PUBLIC hammond_core Threads::Threads)
 target_include_directories(hammond_standalone_support PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -144,9 +145,10 @@ if(HAMMOND_BUILD_STANDALONE)
             "${PROJECT_SOURCE_DIR}/docs/design/atlas-cover-reference.jpg"
         COMMENT "Verifying and embedding the exact masked reference apron"
         VERBATIM)
-    add_library(hammond_standalone_drawing STATIC Drawing.cpp
+    add_library(hammond_standalone_drawing STATIC Drawing.cpp RegistrationBrowserView.cpp
         "${HAMMOND_REFERENCE_ART}" "${HAMMOND_REFERENCE_APRON}")
-    target_link_libraries(hammond_standalone_drawing PUBLIC SDL2::SDL2-static)
+    target_link_libraries(hammond_standalone_drawing PUBLIC
+        hammond_standalone_support SDL2::SDL2-static)
     target_include_directories(hammond_standalone_drawing
         PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/include"
         PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -168,6 +170,16 @@ if(HAMMOND_BUILD_STANDALONE)
     target_compile_definitions(hammond_standalone_paint_benchmark PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_standalone_paint_benchmark)
     if(BUILD_TESTING)
+        add_executable(test_standalone_browser_raster
+            native_tests/test_standalone_browser_raster.cpp)
+        target_link_libraries(test_standalone_browser_raster PRIVATE
+            hammond_standalone_drawing hammond_standalone_support)
+        target_compile_definitions(test_standalone_browser_raster PRIVATE SDL_MAIN_HANDLED)
+        hammond_configure_target(test_standalone_browser_raster)
+        add_test(NAME test_standalone_browser_raster COMMAND test_standalone_browser_raster)
+        set_tests_properties(test_standalone_browser_raster PROPERTIES
+            TIMEOUT 60 LABELS "standalone;native;library;raster")
+        list(APPEND HAMMOND_STANDALONE_TEST_TARGETS test_standalone_browser_raster)
         # The identical fixture is first retained against the genuine pre-edit
         # painter; the independent paired checker owns all change allowances.
         add_executable(test_standalone_reference_apron_raster
@@ -552,6 +564,38 @@ if(HAMMOND_BUILD_STANDALONE)
         # CPU-heavy software-raster CTests from starving those windows.
         set_tests_properties(test_standalone_app PROPERTIES
             TIMEOUT 60 RUN_SERIAL TRUE LABELS "standalone;native")
+        add_test(NAME test_standalone_library_app
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "HAMMOND_STANDALONE_EXECUTABLE=$<TARGET_FILE:hammond_standalone>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/test_standalone_library_app.py")
+        # Fourteen bounded real-app journeys retain their nine-second child
+        # guards and share the isolated native replay scheduling policy.
+        set_tests_properties(test_standalone_library_app PROPERTIES
+            TIMEOUT 90 RUN_SERIAL TRUE LABELS "standalone;native;library")
+        add_test(NAME test_standalone_browser_input_app
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "HAMMOND_STANDALONE_EXECUTABLE=$<TARGET_FILE:hammond_standalone>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/test_standalone_browser_input_app.py")
+        set_tests_properties(test_standalone_browser_input_app PROPERTIES
+            TIMEOUT 90 RUN_SERIAL TRUE LABELS "standalone;native;library;input")
+        add_test(NAME test_standalone_library_midi_app
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "HAMMOND_STANDALONE_EXECUTABLE=$<TARGET_FILE:hammond_standalone>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/test_standalone_library_midi_app.py")
+        set_tests_properties(test_standalone_library_midi_app PROPERTIES
+            TIMEOUT 90 RUN_SERIAL TRUE LABELS "standalone;native;library;midi")
+        add_test(NAME test_standalone_library_cli
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "HAMMOND_STANDALONE_EXECUTABLE=$<TARGET_FILE:hammond_standalone>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/test_standalone_library_cli.py")
+        set_tests_properties(test_standalone_library_cli PROPERTIES
+            TIMEOUT 90 RUN_SERIAL TRUE LABELS "standalone;native;library;cli")
+        add_test(NAME test_standalone_library_stopped_app
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "HAMMOND_STANDALONE_EXECUTABLE=$<TARGET_FILE:hammond_standalone>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/test_standalone_library_stopped_app.py")
+        set_tests_properties(test_standalone_library_stopped_app PROPERTIES
+            TIMEOUT 90 RUN_SERIAL TRUE LABELS "standalone;native;library;audio")
         add_test(NAME test_standalone_midi_cli
             COMMAND "${CMAKE_COMMAND}" -E env
                 "HAMMOND_STANDALONE_EXECUTABLE=$<TARGET_FILE:hammond_standalone>"

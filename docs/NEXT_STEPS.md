@@ -1,5 +1,39 @@
 # Next steps
 
+## Current developer pre-alpha continuation — 1 December 2026
+
+Recover all of [AGENTS](../AGENTS.md) and [PLAN](PLAN.md), then the current
+[scope](development/2026-12-01-prealpha/SCOPE.md),
+[checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md),
+[ledger](development/2026-12-01-prealpha/assignments.json) and
+[root decisions](development/2026-12-01-prealpha/ROOT_INTEGRATION.md).
+The old pending native-browser descriptions below are dated history; this
+increment implements that standalone workflow and preserves its separate gates.
+
+1. Close the source-specific acceptance queue in the current checkpoint: preserve
+   the original 269/272 run, independently admitted P1 and legacy-modal repairs,
+   rebuilt header/main consumers, exact test results and actual capture/install
+   identities. Complete 100 actual distinct handoffs and strict record validation.
+2. Publish accepted work through root with fresh remote inspection, expected-head
+   guard and no force; independently verify commit/tree/parents/contents and
+   observe every required hosted job at that exact source. Retain failures and
+   cancellations. Do not retry unchanged source merely for green or widen guards.
+3. With the developer increment closed, perform real VST3 host loading, automation,
+   saved-state restoration and CC11 bus/channel journeys on named platforms;
+   standalone audio/MIDI device, real display/DPI and input journeys. Software
+   replay and validator passes do not replace those observations.
+4. Independently admit the deferred header name/arrows composition and native
+   accessibility provider, then qualify actual interaction and assistive technology.
+   Preserve the browser's explicit Recall, original held releases and fresh Save
+   proof. Obtain physical captures and revision-specific graphs before connected
+   scanner/AO-28/Leslie or measured-match work. All M0–M9 exits remain required.
+
+Current setup: [Standalone](STANDALONE_APP.md), [installed use](STANDALONE_INSTALL.md),
+[VST3](VST3_BUILD.md), [CC11](VST3_CONTROLLER.md#midi-expression-mapping).
+The checkpoint separates normal builds from this session's dummy-SDL, MIDI-OFF
+and leak-disabled local diagnostic environment. Signing/rights and physical
+callback-retirement/deadline evidence remain concrete release prerequisites.
+
 <!-- console-next-current:start -->
 <a id="current-console-continuation--17-november-2026"></a>
 <a id="current-heading-title-and-header-continuation--17-november-2026"></a>

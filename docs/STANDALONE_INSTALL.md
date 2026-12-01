@@ -5,6 +5,11 @@ fixed documentation, capability and notice payload. Ordinary installation
 continues to select `OfflineTools` only. A fresh standalone destination contains
 **17 files with MIDI disabled, or 21 with MIDI enabled**.
 
+This is the developer pre-alpha **standalone GUI** and its named
+Registration/Performance browser. The VST3 module is a separate installation
+with generic host parameter controls and no custom editor; see the
+[VST3 installation guide](https://github.com/tomasedisonn80/Hammond-B3-Organ/blob/main/docs/VST3_LOCAL_INSTALL.md).
+
 The executable embeds the nominal profile, generated DejaVu glyph atlases and
 the historical three decorative regions and separate masked lower apron from
 the supplied atlas reference. Installed execution
@@ -48,6 +53,49 @@ That record does not claim that a MIDI service, accessible input port or physica
 controller is present. No port is opened automatically at ordinary startup.
 Use the installed runbook for explicit `--list-midi`, exact-name selection and
 expected unavailable-service/device outcomes.
+
+### Use a named library after moving the prefix
+
+Keep musical files in a writable session directory outside the installed
+prefix. For example, launch the relocated executable with explicit independent
+legacy-state and library paths:
+
+```sh
+hammond_prefix="/absolute/path/moved organ"
+hammond_session="/absolute/path/organ session"
+mkdir -p "$hammond_session"
+"$hammond_prefix/bin/hammond_standalone" \
+  --state "$hammond_session/my-controls.b3controls" \
+  --library "$hammond_session/registrations" \
+  --diagnostics "$hammond_session/library-session.json"
+```
+
+Press **Ctrl+R / Command+R** from the instrument or Help; Help lists the
+shortcut. Inspect **Library folder:**, select a row to preview it, and use
+**Recall** explicitly. To create an entry, type a portable ASCII name of 1–48
+bytes, choose **Registration** or **Performance**, then activate **Save new**.
+Registration Recall keeps the latest desired expression; Performance restores
+its saved expression. Save new preserves existing files and the independent
+legacy `--state` clean baseline. The adjacent
+[application guide](STANDALONE_APP.md#named-registration-and-performance-library)
+explains all seven focus stops, name-edit rejection, held-input behavior and
+the distinct preview/current/operation statuses.
+
+An absolute `--library` path stays independent of the moved application prefix.
+A relative argument resolves from the launch working directory. Omission uses
+the SDL preference directory's `registrations` child, independently of a custom
+`--state`. Startup performs no library scan or named recall. Opening/Refresh
+scans without creating a missing root; only explicit Save new may create that
+root when its parent already exists. The browser's escaped-byte or ellipsized
+folder label changes no path; diagnostics retain the full root. No library
+entries are part of the fixed installed payload.
+
+For a bounded Save new/Recall check without audio hardware, a display or a MIDI
+controller, follow the short
+[named-library reproduction](STANDALONE_APP.md#named-library-reproduction-without-hardware)
+with this relocated executable and a fresh writable session directory. These
+commands are examples for the installed build, not new platform qualification
+results. The existing synthetic expression check below remains separate.
 
 ### Calibrate expression in the installed application
 
@@ -120,6 +168,7 @@ Using the absolute variables above, run from any working directory:
 SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy \
   "$hammond_prefix/bin/hammond_standalone" \
   --state "$hammond_session/unused.b3controls" \
+  --library "$hammond_session/registrations" \
   --midi-script "$hammond_session/expression.b3midi" \
   --expression-min 20 --expression-max 100 --expression-invert \
   --diagnostics "$hammond_session/inverted.json"
@@ -136,6 +185,13 @@ installed payload. The [expression guide](MIDI_EXPRESSION_GUIDE.md#bounded-repro
 gives the full expected diagnostics, Normal and CC121 variants, and the
 PowerShell dummy-driver setup. This is a local synthetic check, not a physical
 controller, audio-device or latency qualification.
+
+That expression-only script never opens the library. Its diagnostic
+`library.before_shutdown.catalog.generation` should remain **0**, with no
+`current` named reference or `operation`; an initially absent library root
+should remain absent. Passing `--library` alone does not authorize a scan,
+recall or save. Use the named-library reproduction above when checking those
+explicit operations.
 
 ## Build, stage and move
 

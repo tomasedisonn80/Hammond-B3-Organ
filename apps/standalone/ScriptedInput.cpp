@@ -1,5 +1,6 @@
 #include "ScriptedInput.h"
 
+#include <algorithm>
 #include <charconv>
 #include <limits>
 #include <system_error>
@@ -35,7 +36,7 @@ struct KeyName {
     SDL_Keycode keycode;
 };
 
-constexpr std::array<KeyName, 39> kKeys{{
+constexpr std::array<KeyName, 45> kKeys{{
     {"A", SDL_SCANCODE_A, SDLK_a}, {"W", SDL_SCANCODE_W, SDLK_w},
     {"S", SDL_SCANCODE_S, SDLK_s}, {"E", SDL_SCANCODE_E, SDLK_e},
     {"D", SDL_SCANCODE_D, SDLK_d}, {"F", SDL_SCANCODE_F, SDLK_f},
@@ -45,6 +46,11 @@ constexpr std::array<KeyName, 39> kKeys{{
     {"K", SDL_SCANCODE_K, SDLK_k}, {"O", SDL_SCANCODE_O, SDLK_o},
     {"L", SDL_SCANCODE_L, SDLK_l}, {"P", SDL_SCANCODE_P, SDLK_p},
     {"M", SDL_SCANCODE_M, SDLK_m},
+    {"R", SDL_SCANCODE_R, SDLK_r}, {"V", SDL_SCANCODE_V, SDLK_v},
+    {"Backspace", SDL_SCANCODE_BACKSPACE, SDLK_BACKSPACE},
+    {"Delete", SDL_SCANCODE_DELETE, SDLK_DELETE},
+    {"PageUp", SDL_SCANCODE_PAGEUP, SDLK_PAGEUP},
+    {"PageDown", SDL_SCANCODE_PAGEDOWN, SDLK_PAGEDOWN},
     {"Semicolon", SDL_SCANCODE_SEMICOLON, SDLK_SEMICOLON},
     {"Tab", SDL_SCANCODE_TAB, SDLK_TAB},
     {"Left", SDL_SCANCODE_LEFT, SDLK_LEFT}, {"Right", SDL_SCANCODE_RIGHT, SDLK_RIGHT},
@@ -161,8 +167,17 @@ struct Tokens {
         return event.width >= kMinimumWidth && event.width <= kMaximumDimension &&
             event.height >= kMinimumHeight && event.height <= kMaximumDimension;
     case ScriptedInputKind::FocusLost:
+    case ScriptedInputKind::FocusGained:
     case ScriptedInputKind::Quit:
         return true;
+    case ScriptedInputKind::TextInput: {
+        const auto end = std::find(event.text.begin(), event.text.end(), '\0');
+        if (end == event.text.begin() || end == event.text.end()) return false;
+        return std::all_of(event.text.begin(), end, [](char value) {
+            const auto byte = static_cast<unsigned char>(value);
+            return byte >= 0x20U && byte <= 0x7EU;
+        }) && std::all_of(end, event.text.end(), [](char value) { return value == '\0'; });
+    }
     }
     return false;
 }
@@ -342,9 +357,31 @@ bool parse_scripted_input(std::string_view source, ScriptedInputPlan& destinatio
                 !integer(fields.items[3], event.height) || !valid_event(event)) {
                 return line_error(line_number, "expected resize W H with W in 960..8192 and H in 700..8192", error);
             }
-        } else if (action == "focus_lost" || action == "quit") {
+        } else if (action == "text_hex") {
+            event.kind = ScriptedInputKind::TextInput;
+            if (fields.count != 3 || fields.items[2].empty() ||
+                fields.items[2].size() % 2 != 0 || fields.items[2].size() > (event.text.size() - 1) * 2) {
+                return line_error(line_number, "expected text_hex HEX for 1..31 printable ASCII bytes", error);
+            }
+            const auto digit = [](char value) -> int {
+                if (value >= '0' && value <= '9') return value - '0';
+                if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+                if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+                return -1;
+            };
+            const auto hex = fields.items[2];
+            for (std::size_t index = 0; index < hex.size() / 2; ++index) {
+                const int high = digit(hex[index * 2]);
+                const int low = digit(hex[index * 2 + 1]);
+                if (high < 0 || low < 0 || high * 16 + low < 0x20 || high * 16 + low > 0x7E) {
+                    return line_error(line_number, "text_hex requires printable ASCII bytes", error);
+                }
+                event.text[index] = static_cast<char>(high * 16 + low);
+            }
+        } else if (action == "focus_lost" || action == "focus_gained" || action == "quit") {
             if (fields.count != 2) return line_error(line_number, "trailing action fields", error);
-            event.kind = action == "focus_lost" ? ScriptedInputKind::FocusLost : ScriptedInputKind::Quit;
+            event.kind = action == "focus_lost" ? ScriptedInputKind::FocusLost :
+                action == "focus_gained" ? ScriptedInputKind::FocusGained : ScriptedInputKind::Quit;
         } else {
             return line_error(line_number, "unknown action", error);
         }
@@ -480,12 +517,19 @@ bool ScriptedInput::pump(std::uint64_t elapsed_ms, std::string& error) {
             break;
         }
         case ScriptedInputKind::FocusLost:
+        case ScriptedInputKind::FocusGained:
             event.type = SDL_WINDOWEVENT;
             event.window.windowID = window_id_;
-            event.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
+            event.window.event = input.kind == ScriptedInputKind::FocusLost ?
+                SDL_WINDOWEVENT_FOCUS_LOST : SDL_WINDOWEVENT_FOCUS_GAINED;
             break;
         case ScriptedInputKind::Quit:
             event.type = SDL_QUIT;
+            break;
+        case ScriptedInputKind::TextInput:
+            event.type = SDL_TEXTINPUT;
+            event.text.windowID = window_id_;
+            std::copy(input.text.begin(), input.text.end(), event.text.text);
             break;
         }
         if (!push(event, error)) return false;

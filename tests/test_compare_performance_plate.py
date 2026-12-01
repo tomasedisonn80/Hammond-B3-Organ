@@ -21,6 +21,29 @@ p1 = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(p1)
 
 
+HISTORICAL_UI_MODEL_SOURCES = {
+    "apps/standalone/UiModel.h": (
+        "docs/development/2026-11-16-console-completion/reports/source-history/"
+        "pre-integration-apps__standalone__UiModel.h.txt",
+        "6d8c0b16ddb6f3059dc14aff41bfc615e37b43c53b2f6e88cc199255a6b674b1"),
+    "apps/standalone/UiModel.cpp": (
+        "docs/development/2026-11-16-console-completion/reports/source-history/"
+        "pre-integration-apps__standalone__UiModel.cpp.txt",
+        "0ecb0c4ee90d98cdb87c6f06b4685d368a7c12b72f9ea66e6c40228a4a855ecd"),
+}
+
+
+def historical_p1_input(relative):
+    """Keep historical source tests on independently pinned original bytes."""
+    if relative not in HISTORICAL_UI_MODEL_SOURCES:
+        return (ROOT / relative).read_bytes()
+    retained, expected = HISTORICAL_UI_MODEL_SOURCES[relative]
+    data = (ROOT / retained).read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise AssertionError("retained original UiModel identity changed: " + relative)
+    return data
+
+
 def stream_header(**changes):
     result = dict(schema=1, protocol=p1.PROTOCOL, case=0, width=2, height=2,
                   bytes=16, pixel_format="RGBA8", row_order="top-to-bottom", row_stride=8)
@@ -453,7 +476,7 @@ class FixtureSourceTransitionTests(unittest.TestCase):
             for relative in (*p1.PINNED, p1.RECALL_SOURCE_PATCH):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes((ROOT / relative).read_bytes())
+                path.write_bytes(historical_p1_input(relative))
             (root / p1.FIXTURE).write_bytes(self.portable + b"\n")
             output = Path(directory) / "report"
             args = p1.cli(["--root", str(root), "--candidate-only",
@@ -511,7 +534,7 @@ class UiModelSourceTransitionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.original, cls.recalled = {}, {}
         for path, expected in cls.ORIGINAL.items():
-            data = (ROOT / path).read_bytes()
+            data = historical_p1_input(path)
             if hashlib.sha256(data).hexdigest() == cls.RECALLED[path]:
                 if data.count(cls.ADDITIONS[path]) != 1:
                     raise AssertionError("frozen recalled source lacks its complete insertion")
@@ -863,7 +886,7 @@ class FixtureHelperTransitionTests(unittest.TestCase):
             for name in (*p1.PINNED, p1.RECALL_SOURCE_PATCH):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes((ROOT / name).read_bytes())
+                path.write_bytes(historical_p1_input(name))
             (root / p1.FIXTURE).write_bytes(self.repaired + b"// unreviewed\n")
             output = root / "report"
             args = p1.cli(["--root", str(root), "--candidate-only", "--after", str(root / "unrun"),
@@ -951,6 +974,672 @@ class AdditionalArrayAdmissionTests(unittest.TestCase):
             with mock.patch.object(p1, "identity", return_value=claimed):
                 with self.assertRaisesRegex(ValueError, "source changed while reading"):
                     p1.pin_fixture_source({}, root, candidate_only=True)
+
+
+class BrowserUiModelSourceTransitionTests(unittest.TestCase):
+    """Independent full-context browser delta and complete historical chain."""
+
+    HEADER = UiModelSourceTransitionTests.HEADER
+    IMPLEMENTATION = UiModelSourceTransitionTests.IMPLEMENTATION
+    ORIGINAL = dict(UiModelSourceTransitionTests.ORIGINAL)
+    RECALLED = dict(UiModelSourceTransitionTests.RECALLED)
+    RECALL_PATCH = UiModelSourceTransitionTests.PATCH
+    RECALL_PATCH_SHA256 = UiModelSourceTransitionTests.PATCH_SHA256
+    BROWSER = {
+        HEADER: "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638",
+        IMPLEMENTATION: "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2",
+    }
+    BROWSER_PATCH = "docs/development/2026-12-01-prealpha/reports/UiModel-browser-input.patch"
+    BROWSER_PATCH_SHA256 = "71aa27a949435efd7dc42b739e07c4243a32f97e6278b37b1af39c4f312dd2ee"
+    # Independently transcribed complete hunks from the reviewed browser delta.
+    # No producer replacement constants or Git commands construct these fixtures.
+    REPLACEMENTS = {
+        HEADER: (
+            (b"""    // values preserve all state; selecting the current value preserves gestures.
+    [[nodiscard]] bool set_workspace(UiWorkspace workspace) noexcept;
+    [[nodiscard]] bool set_presentation(UiPresentation presentation) noexcept;
+    [[nodiscard]] UiActions key(const UiKeyInput& input) noexcept;
+    [[nodiscard]] UiActions pointer(const UiPointerInput& input) noexcept;
+    [[nodiscard]] UiActions activate(UiControlId control) noexcept;
+    [[nodiscard]] UiActions release_ui(UiReleaseReason reason) noexcept;
+""", b"""    // values preserve all state; selecting the current value preserves gestures.
+    [[nodiscard]] bool set_workspace(UiWorkspace workspace) noexcept;
+    [[nodiscard]] bool set_presentation(UiPresentation presentation) noexcept;
+    // Browser entry/exit is presentation-only: retain every original note owner
+    // and physical press. Downs are recorded but cannot activate the instrument;
+    // original Ups still release their owners. Held input remains suppressed
+    // after Close until a real Up. This is independent of text-entry mode.
+    void set_browser_input_active(bool active) noexcept;
+    // Close only the parameter drag, retaining its last desired value and every
+    // note owner. A held pointer stays suppressed until Up. Return true exactly
+    // when this closes capture held solely by the active drag; the caller then
+    // releases native capture once. No note or parameter action is emitted.
+    [[nodiscard]] bool close_parameter_gesture() noexcept;
+    // Restore a valid, currently visible semantic target without activating it.
+    // Invalid/hidden targets preserve focus, roving keys and workspace memory.
+    [[nodiscard]] bool restore_focus(UiControlId control) noexcept;
+    [[nodiscard]] UiActions key(const UiKeyInput& input) noexcept;
+    // Read the existing physical press without changing ownership. Native
+    // adapters must not manufacture capture loss for an ignored duplicate Down.
+    [[nodiscard]] bool pointer_press_active() const noexcept { return pointer_down_; }
+    [[nodiscard]] UiActions pointer(const UiPointerInput& input) noexcept;
+    [[nodiscard]] UiActions activate(UiControlId control) noexcept;
+    [[nodiscard]] UiActions release_ui(UiReleaseReason reason) noexcept;
+"""),
+            (b"""    std::array<bool, static_cast<std::size_t>(UiKey::Count)> suppressed_keys_{};
+    bool pointer_down_{false};
+    bool pointer_suppressed_{false};
+    bool invalid_release_requested_{false};
+    UiDrawbarGesture drag_{};
+    std::uint64_t pending_control_sequence_{0};
+""", b"""    std::array<bool, static_cast<std::size_t>(UiKey::Count)> suppressed_keys_{};
+    bool pointer_down_{false};
+    bool pointer_suppressed_{false};
+    bool browser_input_active_{false};
+    bool invalid_release_requested_{false};
+    UiDrawbarGesture drag_{};
+    std::uint64_t pending_control_sequence_{0};
+"""),
+        ),
+        IMPLEMENTATION: (
+            (b"""    return true;
+}
+
+UiActions UiModel::activate(UiControlId control) noexcept {
+    if (!valid_control(control)) return {};
+    const bool compatibility = view_.workspace == UiWorkspace::Play &&
+        (control.kind == UiControlKind::SoundingBank || control.kind == UiControlKind::CancelManual);
+    if (!compatibility && !ui_control_visible(layout_, control)) return {};
+""", b"""    return true;
+}
+
+void UiModel::set_browser_input_active(bool active) noexcept {
+    browser_input_active_ = active;
+    if (!active) return;
+    for (std::size_t index = 0; index < physical_keys_down_.size(); ++index) {
+        if (physical_keys_down_[index]) suppressed_keys_[index] = true;
+    }
+    if (pointer_down_) pointer_suppressed_ = true;
+}
+
+bool UiModel::close_parameter_gesture() noexcept {
+    const bool closed_capture = drag_.active && view_.pointer_captured && !pointer_hold_.active;
+    drag_ = {};
+    if (pointer_down_) pointer_suppressed_ = true;
+    if (closed_capture) view_.pointer_captured = false;
+    return closed_capture;
+}
+
+bool UiModel::restore_focus(UiControlId control) noexcept {
+    if (!ui_control_visible(layout_, control)) return false;
+    focus_control(view_, layout_, control);
+    return true;
+}
+
+UiActions UiModel::activate(UiControlId control) noexcept {
+    if (browser_input_active_ || !valid_control(control)) return {};
+    const bool compatibility = view_.workspace == UiWorkspace::Play &&
+        (control.kind == UiControlKind::SoundingBank || control.kind == UiControlKind::CancelManual);
+    if (!compatibility && !ui_control_visible(layout_, control)) return {};
+"""),
+            (b"""    }
+    const bool was_down = physical_keys_down_[key_index];
+    physical_keys_down_[key_index] = true;
+    if (was_down || input.repeat || suppressed_keys_[key_index]) return {};
+    if (input.key == UiKey::Escape) return release_ui(UiReleaseReason::Escape);
+    if (view_.text_entry_active || input.control || input.alt || input.meta) {
+""", b"""    }
+    const bool was_down = physical_keys_down_[key_index];
+    physical_keys_down_[key_index] = true;
+    // Browser Downs belong to their real physical press even when repeated.
+    // Gate before Escape and activation; original releases above remain live.
+    if (browser_input_active_) {
+        suppressed_keys_[key_index] = true;
+        return {};
+    }
+    if (was_down || input.repeat || suppressed_keys_[key_index]) return {};
+    if (input.key == UiKey::Escape) return release_ui(UiReleaseReason::Escape);
+    if (view_.text_entry_active || input.control || input.alt || input.meta) {
+"""),
+            (b"""        if (pointer_down_) return {};
+        pointer_down_ = true;
+        pointer_suppressed_ = true;
+        const auto control = ui_hit_test(layout_, input.point);
+        if (!valid_control(control)) return {};
+        if (control.kind == UiControlKind::Workspace || control.kind == UiControlKind::Presentation)
+""", b"""        if (pointer_down_) return {};
+        pointer_down_ = true;
+        pointer_suppressed_ = true;
+        if (browser_input_active_) return {};
+        const auto control = ui_hit_test(layout_, input.point);
+        if (!valid_control(control)) return {};
+        if (control.kind == UiControlKind::Workspace || control.kind == UiControlKind::Presentation)
+"""),
+            (b"""                std::uint32_t parameter = 0;
+                if (!ui_parameter_id(control, parameter)) return {};
+                drag_ = {true, control, parameter, geometry.track};
+                view_.pointer_captured = true;
+                ControlSnapshot candidate;
+                if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+""", b"""                std::uint32_t parameter = 0;
+                if (!ui_parameter_id(control, parameter)) return {};
+                drag_ = {true, control, parameter, geometry.track};
+                pointer_suppressed_ = false;
+                view_.pointer_captured = true;
+                ControlSnapshot candidate;
+                if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+"""),
+            (b"""        }
+        return activate(control);
+    }
+    if (input.kind != UiPointerKind::Move || !pointer_down_ || !view_.pointer_captured) return {};
+    if (drag_.active) {
+        ControlSnapshot candidate;
+        if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+        return publish_controls(view_, saved_controls_, pending_control_sequence_, candidate);
+    }
+    if (pointer_suppressed_) return {};
+    const auto control = ui_hit_test(layout_, input.point);
+    const bool on_key = valid_control(control) && is_playing_control(control);
+    const auto note = on_key ? control_note(control) : UiNote{};
+""", b"""        }
+        return activate(control);
+    }
+    if (input.kind != UiPointerKind::Move || !pointer_down_ || !view_.pointer_captured ||
+        browser_input_active_ || pointer_suppressed_) return {};
+    if (drag_.active) {
+        ControlSnapshot candidate;
+        if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+        return publish_controls(view_, saved_controls_, pending_control_sequence_, candidate);
+    }
+    const auto control = ui_hit_test(layout_, input.point);
+    const bool on_key = valid_control(control) && is_playing_control(control);
+    const auto note = on_key ? control_note(control) : UiNote{};
+"""),
+        ),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.original, cls.recalled, cls.browser = {}, {}, {}
+        for path, expected in cls.ORIGINAL.items():
+            original = historical_p1_input(path)
+            if hashlib.sha256(original).hexdigest() != expected:
+                raise AssertionError("independent original UiModel fixture changed")
+            anchor = UiModelSourceTransitionTests.ANCHORS[path]
+            addition = UiModelSourceTransitionTests.ADDITIONS[path]
+            if original.count(anchor) != 1:
+                raise AssertionError("independent A26 insertion anchor is not unique")
+            recalled = original.replace(anchor, addition + anchor, 1)
+            if hashlib.sha256(recalled).hexdigest() != cls.RECALLED[path]:
+                raise AssertionError("independent A26 fixture identity changed")
+            browser = recalled
+            for before, after in cls.REPLACEMENTS[path]:
+                if browser.count(before) != 1:
+                    raise AssertionError("independent browser replacement context is not unique")
+                browser = browser.replace(before, after, 1)
+            if hashlib.sha256(browser).hexdigest() != cls.BROWSER[path]:
+                raise AssertionError("independent browser replacements do not reproduce frozen source")
+            if (ROOT / path).read_bytes() != browser:
+                raise AssertionError("live browser source differs from independently reconstructed bytes")
+            cls.original[path], cls.recalled[path], cls.browser[path] = original, recalled, browser
+        cls.recall_patch_bytes = (ROOT / cls.RECALL_PATCH).read_bytes()
+        cls.browser_patch_bytes = (ROOT / cls.BROWSER_PATCH).read_bytes()
+        if hashlib.sha256(cls.recall_patch_bytes).hexdigest() != cls.RECALL_PATCH_SHA256:
+            raise AssertionError("frozen A26 patch changed")
+        if hashlib.sha256(cls.browser_patch_bytes).hexdigest() != cls.BROWSER_PATCH_SHA256:
+            raise AssertionError("frozen browser patch changed")
+
+    def write_root(self, directory, sources=None, *, include_fixed=False):
+        root = Path(directory) / "root"
+        root.mkdir()
+        files = dict(self.browser if sources is None else sources)
+        if include_fixed:
+            files.update({path: (ROOT / path).read_bytes() for path in p1.PINNED if path not in files})
+        files[self.RECALL_PATCH] = self.recall_patch_bytes
+        files[self.BROWSER_PATCH] = self.browser_patch_bytes
+        for path, data in files.items():
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        return root
+
+    def replacement_mutant(self, path, index, replacement):
+        _, after = self.REPLACEMENTS[path][index]
+        self.assertEqual(self.browser[path].count(after), 1)
+        return {**self.browser, path: self.browser[path].replace(after, replacement, 1)}
+
+    def assert_browser_refused(self, sources, *, repin=False):
+        if repin:
+            identities = {path: hashlib.sha256(data).hexdigest() for path, data in sources.items()}
+            with mock.patch.object(p1, "BROWSER_SOURCE_SHA256", identities), self.assertRaises(ValueError):
+                p1.admit_ui_model_sources(sources, candidate_only=True)
+        else:
+            with self.assertRaises(ValueError):
+                p1.admit_ui_model_sources(sources, candidate_only=True)
+
+    def execute_refusal(self, root, output, *, candidate_only=True, expected_error="UiModel"):
+        arguments = ["--root", str(root), "--after", str(root / "unrun-after"), "--output", str(output)]
+        if candidate_only:
+            arguments.append("--candidate-only")
+        else:
+            arguments += ["--before", str(root / "unrun-before"),
+                          "--before-sha256", p1.BEFORE_EXE_SHA, "--after-sha256", "1" * 64,
+                          "--before-painter", str(root / "unrun-before-painter"),
+                          "--before-painter-sha256", p1.BEFORE_PAINTER_SHA,
+                          "--after-painter-sha256", "2" * 64,
+                          "--before-source-id", "retained-original-only",
+                          "--after-source-id", "unqualified-browser-source", "--sdl-root", str(root / "unrun-sdl")]
+        args = p1.cli(arguments)
+        with mock.patch.object(p1.Runner, "command", side_effect=AssertionError("native launch forbidden")) as launch, \
+                mock.patch("builtins.print"):
+            status = p1.execute(args)
+        launch.assert_not_called()
+        self.assertEqual(status, 1)
+        report = json.loads((output / "report.json").read_bytes())
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["commands"], [])
+        self.assertIsNone(report["ui_model_source_admission"])
+        self.assertTrue(any(expected_error in failure["detail"] for failure in report["failures"]))
+        return report
+
+    def test_public_browser_constants_match_independent_complete_sources(self):
+        self.assertEqual(p1.BROWSER_SOURCE_TRANSITION, "ui-model-browser-input-prealpha-v1")
+        self.assertEqual(p1.BROWSER_SOURCE_PATCH, self.BROWSER_PATCH)
+        self.assertEqual(p1.BROWSER_SOURCE_PATCH_SHA256, self.BROWSER_PATCH_SHA256)
+        self.assertEqual(p1.BROWSER_SOURCE_SHA256, self.BROWSER)
+        self.assertEqual(p1.BROWSER_SOURCE_REPLACEMENTS, self.REPLACEMENTS)
+        self.assertEqual({path: len(blocks) for path, blocks in self.REPLACEMENTS.items()},
+                         {self.HEADER: 2, self.IMPLEMENTATION: 5})
+        self.assertEqual({path: p1.PINNED[path] for path in self.ORIGINAL}, self.ORIGINAL)
+        self.assertEqual(p1.RECALL_SOURCE_SHA256, self.RECALLED)
+        self.assertEqual({path: hashlib.sha256(data).hexdigest() for path, data in self.browser.items()},
+                         self.BROWSER)
+
+    def test_exact_current_pair_binds_complete_reversal_and_nested_metadata(self):
+        result = p1.admit_ui_model_sources(self.browser, candidate_only=True)
+        self.assertEqual(result["variant"], "prealpha-browser-input-coherent-pair")
+        self.assertIs(result["candidate_only"], True)
+        self.assertEqual(result["original_pinned_sha256"], self.ORIGINAL)
+        self.assertEqual(result["observed_sha256"], self.BROWSER)
+        self.assertEqual(result["accepted_sha256"], self.BROWSER)
+        replacements = {
+            path: [{"before_bytes": len(before), "before_sha256": hashlib.sha256(before).hexdigest(),
+                    "after_bytes": len(after), "after_sha256": hashlib.sha256(after).hexdigest(),
+                    "occurrences": 1} for before, after in blocks]
+            for path, blocks in self.REPLACEMENTS.items()
+        }
+        recall = {
+            "id": "ui-model-recall-controls-a26-v1", "scope": "candidate-only",
+            "patch": self.RECALL_PATCH, "patch_sha256": self.RECALL_PATCH_SHA256,
+            "inserted_blocks": {
+                path: {"bytes": len(block), "sha256": hashlib.sha256(block).hexdigest(), "occurrences": 1}
+                for path, block in UiModelSourceTransitionTests.ADDITIONS.items()},
+            "reversed_sha256": self.ORIGINAL, "whole_file_reversal_verified": True,
+        }
+        self.assertEqual(result["transition"], {
+            "id": "ui-model-browser-input-prealpha-v1", "scope": "candidate-only",
+            "patch": self.BROWSER_PATCH, "patch_sha256": self.BROWSER_PATCH_SHA256,
+            "intermediate_ui_model_sha256": self.RECALLED, "reversed_sha256": self.ORIGINAL,
+            "whole_file_reversal_verified": True, "recall_transition": recall,
+            "replacements": replacements,
+        })
+
+    def test_independent_browser_reversal_recovers_exact_a26_and_original_bytes(self):
+        reversed_sources = {}
+        for path, blocks in self.REPLACEMENTS.items():
+            data = self.browser[path]
+            for before, after in reversed(blocks):
+                self.assertEqual(data.count(after), 1)
+                self.assertNotIn(before, data)
+                data = data.replace(after, before, 1)
+            self.assertEqual(data, self.recalled[path])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), self.RECALLED[path])
+            reversed_sources[path] = data
+            addition = UiModelSourceTransitionTests.ADDITIONS[path]
+            self.assertEqual(data.count(addition), 1)
+            self.assertEqual(data.replace(addition, b"", 1), self.original[path])
+        browser_result = p1.admit_ui_model_sources(self.browser, candidate_only=True)
+        recall_result = p1.admit_ui_model_sources(reversed_sources, candidate_only=True)
+        self.assertEqual(recall_result["variant"], "a26-recall-controls-coherent-pair")
+        self.assertEqual(browser_result["transition"]["recall_transition"], recall_result["transition"])
+        for mode in (False, True):
+            original_result = p1.admit_ui_model_sources(self.original, candidate_only=mode)
+            self.assertEqual(original_result["accepted_sha256"], self.ORIGINAL)
+            self.assertIsNone(original_result["transition"])
+
+    def test_all_six_mixed_original_a26_and_browser_pairs_are_refused(self):
+        variants = (("original", self.original), ("a26", self.recalled), ("browser", self.browser))
+        pairs = 0
+        for header_name, header_sources in variants:
+            for cpp_name, cpp_sources in variants:
+                if header_name == cpp_name:
+                    continue
+                pairs += 1
+                sources = {self.HEADER: header_sources[self.HEADER],
+                           self.IMPLEMENTATION: cpp_sources[self.IMPLEMENTATION]}
+                for mode in (False, True):
+                    with self.subTest(header=header_name, implementation=cpp_name, candidate_only=mode), \
+                            self.assertRaises(ValueError):
+                        p1.admit_ui_model_sources(sources, candidate_only=mode)
+        self.assertEqual(pairs, 6)
+
+    def test_current_browser_pair_is_refused_in_paired_mode(self):
+        with self.assertRaisesRegex(ValueError, "paired mode requires original UiModel pair"):
+            p1.admit_ui_model_sources(self.browser, candidate_only=False)
+
+    def test_every_partial_browser_hunk_is_refused_even_after_repinning(self):
+        for path, blocks in self.REPLACEMENTS.items():
+            for index, (before, _) in enumerate(blocks):
+                changed = self.replacement_mutant(path, index, before)
+                for repin in (False, True):
+                    with self.subTest(path=path, hunk=index, repin=repin):
+                        self.assert_browser_refused(changed, repin=repin)
+
+    def test_missing_duplicate_and_old_context_blocks_are_refused(self):
+        for path, blocks in self.REPLACEMENTS.items():
+            for index, (before, after) in enumerate(blocks):
+                cases = {
+                    "missing": self.replacement_mutant(path, index, b""),
+                    "duplicate": {**self.browser, path: self.browser[path] + after},
+                    "old-context-added": {**self.browser, path: self.browser[path] + before},
+                }
+                for name, changed in cases.items():
+                    for repin in (False, True):
+                        with self.subTest(path=path, hunk=index, mutation=name, repin=repin):
+                            self.assert_browser_refused(changed, repin=repin)
+
+    def test_browser_contract_data_guards_and_drag_changes_are_refused(self):
+        edits = (
+            (self.HEADER, 0, b"Return true exactly", b"Return false exactly"),
+            (self.HEADER, 0, b"restore_focus(UiControlId control) noexcept;",
+             b"restore_focus(UiControlId control);"),
+            (self.HEADER, 1, b"bool browser_input_active_{false};", b"bool browser_input_active_{true};"),
+            (self.IMPLEMENTATION, 0, b"if (!active) return;", b"if (active) return;"),
+            (self.IMPLEMENTATION, 0, b"browser_input_active_ || !valid_control(control)",
+             b"browser_input_active_ && !valid_control(control)"),
+            (self.IMPLEMENTATION, 1, b"suppressed_keys_[key_index] = true;",
+             b"suppressed_keys_[key_index] = false;"),
+            (self.IMPLEMENTATION, 2, b"        if (browser_input_active_) return {};\n", b""),
+            (self.IMPLEMENTATION, 3, b"pointer_suppressed_ = false;", b"pointer_suppressed_ = true;"),
+            (self.IMPLEMENTATION, 4, b"browser_input_active_ || pointer_suppressed_",
+             b"pointer_suppressed_"),
+        )
+        for path, index, old, new in edits:
+            after = self.REPLACEMENTS[path][index][1]
+            self.assertEqual(after.count(old), 1)
+            changed = self.replacement_mutant(path, index, after.replace(old, new, 1))
+            for repin in (False, True):
+                with self.subTest(path=path, hunk=index, old=old, repin=repin):
+                    self.assert_browser_refused(changed, repin=repin)
+
+    def test_every_relocated_context_block_fails_complete_reversal_after_repinning(self):
+        for path, blocks in self.REPLACEMENTS.items():
+            for index, (_, after) in enumerate(blocks):
+                moved = self.browser[path].replace(after, b"", 1) + after
+                self.assertNotEqual(moved, self.browser[path])
+                self.assertEqual(moved.count(after), 1)
+                changed = {**self.browser, path: moved}
+                self.assert_browser_refused(changed)
+                pins = {name: hashlib.sha256(data).hexdigest() for name, data in changed.items()}
+                with self.subTest(path=path, hunk=index), mock.patch.object(p1, "BROWSER_SOURCE_SHA256", pins), \
+                        self.assertRaisesRegex(ValueError, "reversal does not reconstruct"):
+                    p1.admit_ui_model_sources(changed, candidate_only=True)
+
+    def test_reordered_complete_context_blocks_are_refused(self):
+        marker = b"\x00independent-browser-context-swap\x00"
+        for path, blocks in self.REPLACEMENTS.items():
+            self.assertNotIn(marker, self.browser[path])
+            for first in range(len(blocks)):
+                for second in range(first + 1, len(blocks)):
+                    first_after, second_after = blocks[first][1], blocks[second][1]
+                    reordered = self.browser[path].replace(first_after, marker, 1)
+                    reordered = reordered.replace(second_after, first_after, 1).replace(marker, second_after, 1)
+                    self.assertNotEqual(reordered, self.browser[path])
+                    changed = {**self.browser, path: reordered}
+                    for repin in (False, True):
+                        with self.subTest(path=path, first=first, second=second, repin=repin):
+                            self.assert_browser_refused(changed, repin=repin)
+
+    def test_crlf_and_unrelated_source_edits_are_refused(self):
+        for path, data in self.browser.items():
+            for name, mutant in (("crlf", data.replace(b"\n", b"\r\n")),
+                                 ("trailer", data + b"\n"),
+                                 ("comment", data + b"// unrelated browser source edit\n")):
+                changed = {**self.browser, path: mutant}
+                for repin in (False, True):
+                    with self.subTest(path=path, mutation=name, repin=repin):
+                        self.assert_browser_refused(changed, repin=repin)
+        old = b"    saved_controls_ = controls;\n"
+        self.assertEqual(self.browser[self.IMPLEMENTATION].count(old), 1)
+        changed = {**self.browser, self.IMPLEMENTATION: self.browser[self.IMPLEMENTATION].replace(
+            old, b"    saved_controls_ = view_.controls;\n", 1)}
+        self.assert_browser_refused(changed)
+        self.assert_browser_refused(changed, repin=True)
+
+    def test_repinning_browser_pair_cannot_admit_unrelated_whole_file_bytes(self):
+        for path in self.browser:
+            changed = {**self.browser, path: self.browser[path] + b"// unrelated\n"}
+            pins = {name: hashlib.sha256(data).hexdigest() for name, data in changed.items()}
+            with self.subTest(path=path), mock.patch.object(p1, "BROWSER_SOURCE_SHA256", pins), \
+                    self.assertRaisesRegex(ValueError, "reversal does not reconstruct"):
+                p1.admit_ui_model_sources(changed, candidate_only=True)
+
+    def test_repinning_browser_and_a26_pairs_cannot_replace_original_reversal(self):
+        for path in self.browser:
+            changed = {**self.browser, path: self.browser[path] + b"// unrelated\n"}
+            intermediate = dict(changed)
+            for name, blocks in self.REPLACEMENTS.items():
+                for before, after in reversed(blocks):
+                    intermediate[name] = intermediate[name].replace(after, before, 1)
+            browser_pins = {name: hashlib.sha256(data).hexdigest() for name, data in changed.items()}
+            recall_pins = {name: hashlib.sha256(data).hexdigest() for name, data in intermediate.items()}
+            with self.subTest(path=path), mock.patch.object(p1, "BROWSER_SOURCE_SHA256", browser_pins), \
+                    mock.patch.object(p1, "RECALL_SOURCE_SHA256", recall_pins), \
+                    self.assertRaisesRegex(ValueError, "recall reversal does not reconstruct original bytes"):
+                p1.admit_ui_model_sources(changed, candidate_only=True)
+
+    def test_complete_reversal_does_not_replace_exact_current_pair_identity(self):
+        for path in self.BROWSER:
+            with self.subTest(path=path), \
+                    mock.patch.object(p1, "BROWSER_SOURCE_SHA256", {**self.BROWSER, path: "0" * 64}), \
+                    self.assertRaises(ValueError):
+                p1.admit_ui_model_sources(self.browser, candidate_only=True)
+
+    def test_browser_requires_both_exact_byte_sources_and_boolean_mode(self):
+        class BytesSubclass(bytes):
+            pass
+        for mode in (0, 1, None, "candidate-only"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "mode must be boolean"):
+                p1.admit_ui_model_sources(self.browser, candidate_only=mode)
+        for path in self.browser:
+            data = self.browser[path]
+            for value in (bytearray(data), memoryview(data), BytesSubclass(data), data.decode()):
+                with self.subTest(path=path, type=type(value)), \
+                        self.assertRaisesRegex(ValueError, "exactly both complete byte sources"):
+                    p1.admit_ui_model_sources({**self.browser, path: value}, candidate_only=True)
+        for sources in ({self.HEADER: self.browser[self.HEADER]},
+                        {**self.browser, "extra.cpp": b""}):
+            with self.subTest(paths=list(sources)), self.assertRaisesRegex(ValueError, "exactly both complete byte sources"):
+                p1.admit_ui_model_sources(sources, candidate_only=True)
+
+    def test_current_pinning_records_both_patches_and_original_source_identities(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.write_root(directory)
+            inputs = {}
+            result = p1.pin_ui_model_sources(inputs, root, candidate_only=True)
+            self.assertEqual(result["variant"], "prealpha-browser-input-coherent-pair")
+            self.assertEqual(set(inputs), {self.HEADER, self.IMPLEMENTATION,
+                                          "ui_model_recall_patch", "ui_model_browser_patch"})
+            for path in self.BROWSER:
+                self.assertEqual(inputs[path]["sha256"], self.BROWSER[path])
+                self.assertEqual(inputs[path]["expected_sha256"], self.BROWSER[path])
+                self.assertEqual(inputs[path]["original_pinned_sha256"], self.ORIGINAL[path])
+            for label, relative, expected in (("ui_model_recall_patch", self.RECALL_PATCH, self.RECALL_PATCH_SHA256),
+                                              ("ui_model_browser_patch", self.BROWSER_PATCH, self.BROWSER_PATCH_SHA256)):
+                self.assertEqual(inputs[label]["path"], str((root / relative).resolve()))
+                self.assertEqual(inputs[label]["sha256"], expected)
+                self.assertEqual(inputs[label]["expected_sha256"], expected)
+            audit = p1.Audit()
+            p1.check_inputs_unchanged(audit, inputs)
+            self.assertEqual(audit.failures, [])
+
+    def test_historical_pairs_keep_their_existing_patch_dependencies(self):
+        cases = (("original", self.original, False), ("original", self.original, True),
+                 ("a26", self.recalled, True))
+        for name, sources, mode in cases:
+            with self.subTest(variant=name, candidate_only=mode), tempfile.TemporaryDirectory() as directory:
+                root = self.write_root(directory, sources)
+                (root / self.BROWSER_PATCH).unlink()
+                expected_inputs = set(self.ORIGINAL)
+                if name == "original":
+                    (root / self.RECALL_PATCH).unlink()
+                    expected_sources = self.ORIGINAL
+                else:
+                    expected_inputs.add("ui_model_recall_patch")
+                    expected_sources = self.RECALLED
+                inputs = {}
+                result = p1.pin_ui_model_sources(inputs, root, candidate_only=mode)
+                self.assertEqual(set(inputs), expected_inputs)
+                self.assertEqual(result["accepted_sha256"], expected_sources)
+                self.assertNotIn("ui_model_browser_patch", inputs)
+
+    def test_current_pinning_refuses_each_missing_or_changed_patch(self):
+        patches = (("ui_model_recall_patch", self.RECALL_PATCH, self.recall_patch_bytes),
+                   ("ui_model_browser_patch", self.BROWSER_PATCH, self.browser_patch_bytes))
+        for label, relative, data in patches:
+            for mutation in ("missing", "changed"):
+                with self.subTest(patch=label, mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                    root = self.write_root(directory)
+                    target = root / relative
+                    if mutation == "missing":
+                        target.unlink()
+                        with self.assertRaises(FileNotFoundError):
+                            p1.pin_ui_model_sources({}, root, candidate_only=True)
+                    else:
+                        target.write_bytes(data + b"\n")
+                        with self.assertRaisesRegex(ValueError, "reviewed input SHA-256 mismatch: " + label):
+                            p1.pin_ui_model_sources({}, root, candidate_only=True)
+
+    def test_both_source_identity_read_races_refuse_changed_size_and_digest(self):
+        for relative, source in self.browser.items():
+            for mutation, changed in (("size", source + b"\n"), ("digest", b"!" + source[1:])):
+                with self.subTest(path=relative, mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                    root = self.write_root(directory)
+                    target = (root / relative).resolve()
+                    real_identity = p1.identity
+
+                    def identify_then_change(path):
+                        item = real_identity(path)
+                        if Path(path).resolve() == target:
+                            target.write_bytes(changed)
+                        return item
+
+                    with mock.patch.object(p1, "identity", side_effect=identify_then_change), \
+                            self.assertRaisesRegex(ValueError, "UiModel source changed while reading registered input"):
+                        p1.pin_ui_model_sources({}, root, candidate_only=True)
+
+    def test_each_patch_identity_read_race_is_retained_for_final_stability(self):
+        # Patch pinning deliberately retains its existing single identity read;
+        # a change after that read is rejected by the unchanged final guard.
+        patches = (("ui_model_recall_patch", self.RECALL_PATCH, self.recall_patch_bytes),
+                   ("ui_model_browser_patch", self.BROWSER_PATCH, self.browser_patch_bytes))
+        for label, relative, data in patches:
+            with self.subTest(patch=label), tempfile.TemporaryDirectory() as directory:
+                root = self.write_root(directory)
+                target = (root / relative).resolve()
+                real_identity = p1.identity
+
+                def identify_then_change(path):
+                    item = real_identity(path)
+                    if Path(path).resolve() == target:
+                        target.write_bytes(data + b"\n")
+                    return item
+
+                inputs = {}
+                with mock.patch.object(p1, "identity", side_effect=identify_then_change):
+                    result = p1.pin_ui_model_sources(inputs, root, candidate_only=True)
+                self.assertEqual(result["variant"], "prealpha-browser-input-coherent-pair")
+                audit = p1.Audit()
+                p1.check_inputs_unchanged(audit, inputs)
+                self.assertEqual(len(audit.failures), 1)
+                self.assertEqual(audit.failures[0]["check"], "final-input-stability:" + label)
+
+    def test_both_sources_and_both_patches_remain_subject_to_final_stability(self):
+        targets = ((self.HEADER, self.HEADER), (self.IMPLEMENTATION, self.IMPLEMENTATION),
+                   ("ui_model_recall_patch", self.RECALL_PATCH), ("ui_model_browser_patch", self.BROWSER_PATCH))
+        for label, relative in targets:
+            with self.subTest(input=label), tempfile.TemporaryDirectory() as directory:
+                root = self.write_root(directory)
+                inputs = {}
+                p1.pin_ui_model_sources(inputs, root, candidate_only=True)
+                audit = p1.Audit()
+                p1.check_inputs_unchanged(audit, inputs)
+                self.assertEqual(audit.failures, [])
+                target = root / relative
+                target.write_bytes(target.read_bytes() + b"\n")
+                p1.check_inputs_unchanged(audit, inputs)
+                self.assertEqual(len(audit.failures), 1)
+                self.assertEqual(audit.failures[0]["check"], "final-input-stability:" + label)
+
+    def test_execute_refuses_browser_source_changes_before_any_native_launch(self):
+        variants = (("original", self.original), ("a26", self.recalled), ("browser", self.browser))
+        cases = []
+        for header_name, header_sources in variants:
+            for cpp_name, cpp_sources in variants:
+                if header_name != cpp_name:
+                    cases.append((header_name + "-" + cpp_name,
+                                  {self.HEADER: header_sources[self.HEADER],
+                                   self.IMPLEMENTATION: cpp_sources[self.IMPLEMENTATION]}, True))
+        before, _ = self.REPLACEMENTS[self.HEADER][0]
+        key_after = self.REPLACEMENTS[self.IMPLEMENTATION][1][1]
+        cases += [
+            ("partial-header", self.replacement_mutant(self.HEADER, 0, before), True),
+            ("changed-key-guard", self.replacement_mutant(self.IMPLEMENTATION, 1,
+                key_after.replace(b"if (browser_input_active_)", b"if (!browser_input_active_)", 1)), True),
+            ("crlf", {**self.browser, self.HEADER: self.browser[self.HEADER].replace(b"\n", b"\r\n")}, True),
+            ("unrelated", {**self.browser, self.IMPLEMENTATION: self.browser[self.IMPLEMENTATION] + b"\n"}, True),
+            ("paired-current", self.browser, False),
+        ]
+        for name, sources, candidate_only in cases:
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as directory:
+                root = self.write_root(directory, sources, include_fixed=True)
+                self.execute_refusal(root, Path(directory) / "report", candidate_only=candidate_only)
+
+    def test_execute_refuses_each_patch_identity_failure_before_any_native_launch(self):
+        patches = (("ui_model_recall_patch", self.RECALL_PATCH, self.recall_patch_bytes),
+                   ("ui_model_browser_patch", self.BROWSER_PATCH, self.browser_patch_bytes))
+        for label, relative, data in patches:
+            for mutation in ("missing", "changed"):
+                with self.subTest(patch=label, mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                    root = self.write_root(directory, include_fixed=True)
+                    if mutation == "missing":
+                        (root / relative).unlink()
+                        error = relative
+                    else:
+                        (root / relative).write_bytes(data + b"\n")
+                        error = "reviewed input SHA-256 mismatch: " + label
+                    self.execute_refusal(root, Path(directory) / "report", expected_error=error)
+
+    def test_execute_refuses_each_source_read_race_before_any_native_launch(self):
+        for relative, source in self.browser.items():
+            with self.subTest(path=relative), tempfile.TemporaryDirectory() as directory:
+                root = self.write_root(directory, include_fixed=True)
+                target = (root / relative).resolve()
+                real_identity = p1.identity
+                changed = False
+
+                def identify_then_change(path):
+                    nonlocal changed
+                    item = real_identity(path)
+                    if not changed and Path(path).resolve() == target:
+                        target.write_bytes(b"!" + source[1:])
+                        changed = True
+                    return item
+
+                with mock.patch.object(p1, "identity", side_effect=identify_then_change):
+                    self.execute_refusal(root, Path(directory) / "report",
+                                         expected_error="UiModel source changed while reading registered input")
 
 
 if __name__ == "__main__":

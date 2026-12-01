@@ -396,7 +396,7 @@ jobs:
           ctest --test-dir build-standalone -C Release --show-only=json-v1 --no-tests=error \
             -R "$HAMMOND_NATIVE_CTEST_FILTER" > standalone-ci-logs/ctest-discovered.json
           python - <<'PY'
-          import json, pathlib
+          import json, pathlib, shutil
           tests = json.loads(pathlib.Path("standalone-ci-logs/ctest-discovered.json").read_text(encoding="utf-8"))
           names = {test["name"] for test in tests["tests"]}
           required = {"test_standalone_midi_cli", "test_standalone_drawing", "test_standalone_install",
@@ -421,6 +421,14 @@ jobs:
                       "test_standalone_library_model", "test_standalone_library_session",
                       "test_standalone_library_storage", "test_standalone_library_recall",
                       "test_standalone_library_roundtrip",
+                      "test_standalone_browser_input", "test_standalone_browser_navigation",
+                      "test_standalone_browser_editor", "test_standalone_browser_holds",
+                      "test_standalone_library_availability", "test_standalone_library_recovery_recall",
+                      "test_standalone_ui_recovery_dispatch",
+                      "test_standalone_browser_raster", "test_standalone_input_replay",
+                      "test_standalone_library_app", "test_standalone_browser_input_app",
+                      "test_standalone_library_midi_app", "test_standalone_library_cli",
+                      "test_standalone_library_stopped_app",
                       "test_standalone_header_statistics", "test_standalone_header_grain_bounds",
                       "test_standalone_replay_paint_boundary",
                       "test_standalone_semantic_paint_boundary",
@@ -439,6 +447,23 @@ jobs:
           for name in sorted(required):
               properties = {item["name"]: item["value"] for item in by_name[name].get("properties", [])}
               assert by_name[name].get("command") and not properties.get("DISABLED", False), name
+          library_apps = {"test_standalone_library_app", "test_standalone_browser_input_app",
+                          "test_standalone_library_midi_app", "test_standalone_library_cli",
+                          "test_standalone_library_stopped_app"}
+          application_assignment = by_name["test_standalone_app"]["command"][3]
+          assert application_assignment.startswith("HAMMOND_STANDALONE_EXECUTABLE="), application_assignment
+          assert pathlib.Path(application_assignment.split("=", 1)[1]).is_file(), application_assignment
+          cmake = pathlib.Path(shutil.which("cmake")).resolve(strict=True)
+          for name in sorted(library_apps):
+              command = by_name[name]["command"]
+              script = pathlib.Path("apps/standalone/native_tests/" + name + ".py").resolve(strict=True)
+              assert len(command) == 6 and command[1:3] == ["-E", "env"], command
+              assert pathlib.Path(command[0]).resolve(strict=True) == cmake, command
+              assert command[3] == application_assignment, command
+              assert pathlib.Path(command[4]).is_file() and pathlib.Path(command[5]).resolve(strict=True) == script, command
+              properties = {item["name"]: item["value"] for item in by_name[name].get("properties", [])}
+              assert properties.get("RUN_SERIAL") is True and properties.get("TIMEOUT") == 90, properties
+              assert {"standalone", "native", "library"} <= set(properties.get("LABELS", [])), properties
           for name, source in python_tools.items():
               command = by_name[name]["command"]
               assert len(command) == 2 and pathlib.Path(command[0]).is_file(), command
@@ -684,6 +709,20 @@ jobs:
         test_standalone_library_storage=test_standalone_library_storage
         test_standalone_library_recall=test_standalone_library_recall
         test_standalone_library_roundtrip=test_standalone_library_roundtrip
+        test_standalone_browser_input=test_standalone_browser_input
+        test_standalone_browser_navigation=test_standalone_browser_navigation
+        test_standalone_browser_editor=test_standalone_browser_editor
+        test_standalone_browser_holds=test_standalone_browser_holds
+        test_standalone_library_availability=test_standalone_library_availability
+        test_standalone_library_recovery_recall=test_standalone_library_recovery_recall
+        test_standalone_ui_recovery_dispatch=test_standalone_ui_recovery_dispatch
+        test_standalone_browser_raster=test_standalone_browser_raster
+        test_standalone_input_replay=test_standalone_input_replay
+        test_standalone_library_app=hammond_standalone
+        test_standalone_browser_input_app=hammond_standalone
+        test_standalone_library_midi_app=hammond_standalone
+        test_standalone_library_cli=hammond_standalone
+        test_standalone_library_stopped_app=hammond_standalone
         test_standalone_workspaces_author=test_standalone_workspaces_author
         test_standalone_workspace_acceptance=test_standalone_workspace_acceptance
         test_standalone_projection=test_standalone_projection
@@ -746,11 +785,11 @@ jobs:
           assert all(len(pair) == 2 and all(re.fullmatch(r"[a-z][a-z0-9_]*", name) for name in pair)
                      for pair in pairs), pairs
           test_targets = dict(pairs)
-          assert len(test_targets) == len(pairs) == 41, "Required CTest names must be unique"
+          assert len(test_targets) == len(pairs) == 55, "Required CTest names must be unique"
           assert test_targets["test_standalone_title_density"] == "test_standalone_footage_typography_raster"
           assert test_targets["test_standalone_performance_plate_numerical"] == "test_standalone_performance_plate"
           build_targets = sorted(set(test_targets.values()))
-          assert len(build_targets) == 37
+          assert len(build_targets) == 46
           (logs / "build-targets.txt").write_text(" ".join(build_targets) + "\n")
           sources = (".github/workflows/standalone.yml", "CMakeLists.txt",
                      "apps/standalone/CMakeLists.txt", "cmake/VerifySdl2.cmake",
@@ -758,6 +797,8 @@ jobs:
                      "apps/standalone/main.cpp", "apps/standalone/MidiDevice.cpp",
                      "apps/standalone/MidiInput.cpp", "apps/standalone/Session.cpp",
                      "apps/standalone/LibraryModel.h", "apps/standalone/LibraryModel.cpp",
+                     "apps/standalone/RegistrationBrowserModel.h", "apps/standalone/RegistrationBrowserModel.cpp",
+                     "apps/standalone/RegistrationBrowserView.h", "apps/standalone/RegistrationBrowserView.cpp",
                      "apps/standalone/UiModel.h", "apps/standalone/UiModel.cpp",
                      "apps/standalone/RegistrationLibrary.h", "apps/standalone/RegistrationLibrary.cpp",
                      "apps/standalone/StateFiles.h", "apps/standalone/StateFiles.cpp",
@@ -766,6 +807,21 @@ jobs:
                      "apps/standalone/tests/test_standalone_library_storage.cpp",
                      "apps/standalone/tests/test_standalone_library_recall.cpp",
                      "apps/standalone/tests/test_standalone_library_roundtrip.cpp",
+                     "apps/standalone/tests/test_standalone_browser_input.cpp",
+                     "apps/standalone/tests/test_standalone_browser_navigation.cpp",
+                     "apps/standalone/tests/test_standalone_browser_editor.cpp",
+                     "apps/standalone/tests/test_standalone_browser_holds.cpp",
+                     "apps/standalone/tests/test_standalone_library_availability.cpp",
+                     "apps/standalone/tests/test_standalone_library_recovery_recall.cpp",
+                     "apps/standalone/tests/test_standalone_ui_recovery_dispatch.cpp",
+                     "apps/standalone/native_tests/test_standalone_browser_raster.cpp",
+                     "apps/standalone/native_tests/test_standalone_input_replay.cpp",
+                     "apps/standalone/native_tests/test_standalone_library_app.py",
+                     "apps/standalone/native_tests/test_standalone_browser_input_app.py",
+                     "apps/standalone/native_tests/test_standalone_library_midi_app.py",
+                     "apps/standalone/native_tests/test_standalone_library_cli.py",
+                     "apps/standalone/native_tests/test_standalone_library_stopped_app.py",
+                     "apps/standalone/InstrumentView.h", "apps/standalone/ScriptedInput.h",
                      "apps/standalone/InstrumentView.cpp", "apps/standalone/AudioDevice.cpp",
                      "apps/standalone/Drawing.cpp", "apps/standalone/Drawing.h",
                      "apps/standalone/ScriptedInput.cpp",
@@ -784,6 +840,10 @@ jobs:
                      "tools/capture_standalone_interface.py", "tests/test_capture_standalone_interface.py",
                      "docs/design/PERFORMANCE_PLATE_P1_CONTRACT.md",
                      "docs/development/2026-11-16-console-completion/reports/p1-authoring.json",
+                     "docs/development/2026-12-01-prealpha/reports/UiModel-browser-input.patch",
+                     "docs/development/2026-11-16-console-completion/reports/UiModel-recall-controls.patch",
+                     "docs/development/2026-11-16-console-completion/reports/source-history/pre-integration-apps__standalone__UiModel.h.txt",
+                     "docs/development/2026-11-16-console-completion/reports/source-history/pre-integration-apps__standalone__UiModel.cpp.txt",
                      "apps/standalone/native_tests/test_standalone_header_statistics.py",
                      "apps/standalone/native_tests/test_standalone_header_grain_bounds.cpp",
                      "apps/standalone/native_tests/test_standalone_replay_paint_boundary.py",
@@ -801,6 +861,7 @@ jobs:
                      "apps/standalone/native_tests/test_standalone_native_calibration.py",
                      "apps/standalone/native_tests/test_standalone_app.py",
                      "apps/standalone/native_tests/test_standalone_midi_replay.py")
+          assert len(sources) == len(set(sources)) == 87
           record = {
               "source_commit": revision, "source_tree": git("rev-parse", "HEAD^{tree}"),
               "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
@@ -872,11 +933,11 @@ jobs:
             '-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer' \
             2>&1 | tee standalone-sanitizer-logs/configure.log
 
-      - name: Build the thirty-seven selected acceptance inputs
+      - name: Build the forty-six selected acceptance inputs
         run: |
           set -euo pipefail
           read -r -a targets < standalone-sanitizer-logs/build-targets.txt
-          [[ ${#targets[@]} -eq 37 ]]
+          [[ ${#targets[@]} -eq 46 ]]
           cmake --build build-standalone-sanitizers --config Release \
             --target "${targets[@]}" --parallel 2 --verbose \
             2>&1 | tee standalone-sanitizer-logs/build.log
@@ -891,7 +952,7 @@ jobs:
           provenance = json.loads((logs / "provenance.json").read_text())
           test_targets = provenance["test_targets"]
           required = provenance["build_targets"]
-          assert len(test_targets) == 41 and len(required) == 37 and set(required) == set(test_targets.values())
+          assert len(test_targets) == 55 and len(required) == 46 and set(required) == set(test_targets.values())
           libraries = {"SDL2-static": "_sdl2/libSDL2.a", "hammond_core": "libhammond_core.a",
                        "hammond_standalone_support": "apps/standalone/libhammond_standalone_support.a",
                        "hammond_standalone_drawing": "apps/standalone/libhammond_standalone_drawing.a",
@@ -935,6 +996,15 @@ jobs:
               "test_standalone_library_storage": {"apps/standalone/tests/test_standalone_library_storage.cpp"},
               "test_standalone_library_recall": {"apps/standalone/tests/test_standalone_library_recall.cpp"},
               "test_standalone_library_roundtrip": {"apps/standalone/tests/test_standalone_library_roundtrip.cpp"},
+              "test_standalone_browser_input": {"apps/standalone/tests/test_standalone_browser_input.cpp"},
+              "test_standalone_browser_navigation": {"apps/standalone/tests/test_standalone_browser_navigation.cpp"},
+              "test_standalone_browser_editor": {"apps/standalone/tests/test_standalone_browser_editor.cpp"},
+              "test_standalone_browser_holds": {"apps/standalone/tests/test_standalone_browser_holds.cpp"},
+              "test_standalone_library_availability": {"apps/standalone/tests/test_standalone_library_availability.cpp"},
+              "test_standalone_library_recovery_recall": {"apps/standalone/tests/test_standalone_library_recovery_recall.cpp"},
+              "test_standalone_ui_recovery_dispatch": {"apps/standalone/tests/test_standalone_ui_recovery_dispatch.cpp"},
+              "test_standalone_browser_raster": {"apps/standalone/native_tests/test_standalone_browser_raster.cpp"},
+              "test_standalone_input_replay": {"apps/standalone/native_tests/test_standalone_input_replay.cpp"},
               "test_standalone_channel_modes": {"apps/standalone/tests/test_standalone_channel_modes.cpp"},
               "test_standalone_expression_calibration": {"apps/standalone/tests/test_standalone_expression_calibration.cpp"},
               "test_standalone_channel_acceptance": {"apps/standalone/tests/test_standalone_channel_acceptance.cpp"},
@@ -969,10 +1039,12 @@ jobs:
                   "apps/standalone/native_tests/reference_apron_unavailable_texture.cpp",
                   "apps/standalone/InstrumentView.cpp"},
               "hammond_standalone_drawing_apron_unavailable": {"apps/standalone/Drawing.cpp"},
+              "hammond_standalone_drawing": {"apps/standalone/Drawing.cpp", "apps/standalone/RegistrationBrowserView.cpp"},
               probe: {"apps/standalone/native_tests/calibration_lifecycle_driver.cpp",
                       "apps/standalone/MidiDevice.cpp", "apps/standalone/InstrumentView.cpp"},
               "hammond_standalone_support": {"apps/standalone/Session.cpp", "apps/standalone/MidiInput.cpp",
                                              "apps/standalone/LibraryModel.cpp", "apps/standalone/UiModel.cpp",
+                                             "apps/standalone/RegistrationBrowserModel.cpp",
                                              "apps/standalone/RegistrationLibrary.cpp", "apps/standalone/StateFiles.cpp"},
               "hammond_standalone_audio": {"apps/standalone/AudioDevice.cpp"},
               "hammond_standalone_replay": {"apps/standalone/ScriptedInput.cpp"},
@@ -1000,13 +1072,19 @@ jobs:
               if name in (probe, "hammond_standalone"):
                   assert probe_libraries <= {
                       pathlib.Path(arg).name for arg in link_arguments}, "Real native application must link all six instrumented archives"
-              if name.startswith("test_standalone_library_"):
+              if name.startswith("test_standalone_library_") or name in (
+                      "test_standalone_browser_input", "test_standalone_browser_navigation",
+                      "test_standalone_browser_editor", "test_standalone_browser_holds",
+                      "test_standalone_ui_recovery_dispatch"):
                   assert {"libhammond_standalone_support.a", "libhammond_core.a"} <= {
                       pathlib.Path(arg).name for arg in link_arguments}, "Library gates must link the instrumented model and core"
-              if name == "test_standalone_performance_plate":
+              if name in ("test_standalone_performance_plate", "test_standalone_browser_raster"):
                   assert {"libhammond_standalone_drawing.a", "libhammond_standalone_support.a",
                           "libhammond_core.a", "libSDL2.a"} <= {
-                      pathlib.Path(arg).name for arg in link_arguments}, "P1 fixture must link the instrumented painter inputs"
+                      pathlib.Path(arg).name for arg in link_arguments}, "Paint fixtures must link the instrumented painter inputs"
+              if name == "test_standalone_input_replay":
+                  assert {"libhammond_standalone_replay.a", "libSDL2.a"} <= {
+                      pathlib.Path(arg).name for arg in link_arguments}, "Input replay must link the instrumented replay and SDL archives"
               if name == "test_standalone_reference_apron_unavailable":
                   assert "libhammond_standalone_drawing_apron_unavailable.a" in {
                       pathlib.Path(arg).name for arg in link_arguments}, "Fallback gate must link the instrumented fault seam"
@@ -1029,18 +1107,18 @@ jobs:
           (logs / "instrumentation.json").write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")
           PY
 
-      - name: Discover exactly forty-one gates and run with leak checking
+      - name: Discover exactly fifty-five gates and run with leak checking
         env:
           HAMMOND_NATIVE_CALIBRATION_EVIDENCE: ${{ github.workspace }}/standalone-sanitizer-logs/native-calibration
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json, pathlib, re, subprocess
+          import json, pathlib, re, shutil, subprocess
           logs = pathlib.Path("standalone-sanitizer-logs")
           provenance = json.loads((logs / "provenance.json").read_text())
           test_targets = provenance["test_targets"]
           required = provenance["required_tests"]
-          assert len(required) == len(set(required)) == 41 and set(required) == set(test_targets)
+          assert len(required) == len(set(required)) == 55 and set(required) == set(test_targets)
           selection = "^(" + "|".join(re.escape(name) for name in required) + ")$"
           (logs / "ctest-filter.txt").write_text(selection + "\n")
           command = ["ctest", "--test-dir", "build-standalone-sanitizers", "-C", "Release",
@@ -1049,7 +1127,7 @@ jobs:
               subprocess.run(command, stdout=output, check=True)
           discovered = json.loads((logs / "ctest-discovered.json").read_text())["tests"]
           names = [test["name"] for test in discovered]
-          assert len(names) == len(set(names)) == 41 and set(names) == set(required), names
+          assert len(names) == len(set(names)) == 55 and set(names) == set(required), names
           sanitizer_limits = {"test_standalone_workspace_raster": 180,
                               "test_standalone_scaled_view": 360,
                               "test_standalone_preset_raster": 300,
@@ -1072,12 +1150,28 @@ jobs:
                               "test_standalone_reference_apron_raster": 60,
                               "test_standalone_reference_apron_unavailable": 60,
                               "test_standalone_native_calibration": 180}
+          app_scripts = {
+              "test_standalone_library_app": "test_standalone_library_app.py",
+              "test_standalone_browser_input_app": "test_standalone_browser_input_app.py",
+              "test_standalone_library_midi_app": "test_standalone_library_midi_app.py",
+              "test_standalone_library_cli": "test_standalone_library_cli.py",
+              "test_standalone_library_stopped_app": "test_standalone_library_stopped_app.py",
+          }
+          sanitizer_limits.update({name: 90 for name in app_scripts})
+          sanitizer_limits.update({"test_standalone_browser_raster": 60, "test_standalone_input_replay": 15})
+          cmake = pathlib.Path(shutil.which("cmake")).resolve(strict=True)
           for test in discovered:
               assert test.get("command"), "Missing built test command: " + test["name"]
               executable = (pathlib.Path("build-standalone-sanitizers/apps/standalone") /
                             test_targets[test["name"]]).resolve(strict=True)
               command = test["command"]
-              if test["name"] == "test_standalone_native_calibration":
+              if test["name"] in app_scripts:
+                  script = (pathlib.Path("apps/standalone/native_tests") / app_scripts[test["name"]]).resolve(strict=True)
+                  assert len(command) == 6 and command[1:3] == ["-E", "env"], command
+                  assert pathlib.Path(command[0]).resolve(strict=True) == cmake, command
+                  assert command[3] == "HAMMOND_STANDALONE_EXECUTABLE=" + str(executable), command
+                  assert pathlib.Path(command[4]).is_file() and pathlib.Path(command[5]).resolve(strict=True) == script, command
+              elif test["name"] == "test_standalone_native_calibration":
                   script = pathlib.Path("apps/standalone/native_tests/test_standalone_native_calibration.py").resolve(strict=True)
                   assert len(command) == 6 and command[1:3] == ["-E", "env"], command
                   assert command[3] == "HAMMOND_STANDALONE_CALIBRATION_PROBE=" + str(executable), command
@@ -1104,6 +1198,9 @@ jobs:
                   assert len(command) == 1 and pathlib.Path(command[0]).resolve(strict=True) == executable, command
               properties = {item["name"]: item["value"] for item in test.get("properties", [])}
               assert not properties.get("DISABLED", False), "Disabled required gate: " + test["name"]
+              if test["name"] in app_scripts:
+                  assert properties.get("RUN_SERIAL") is True, properties
+                  assert {"standalone", "native", "library"} <= set(properties.get("LABELS", [])), properties
               if test["name"] == "test_standalone_performance_plate_numerical":
                   assert {"standalone", "native", "material", "performance-plate", "numerical"} <= set(
                       properties.get("LABELS", [])), properties
@@ -1112,7 +1209,7 @@ jobs:
               overrides = properties.get("ENVIRONMENT", []) + properties.get("ENVIRONMENT_MODIFICATION", []) + command
               assert not any(value.startswith(("ASAN_OPTIONS=", "UBSAN_OPTIONS=", "LSAN_OPTIONS="))
                              for value in overrides), (test["name"], overrides)
-          print("Discovered exactly 41 gates from 37 built interface, channel, calibration, library, product paint, title, header, P1, replay and apron inputs; job sanitizer policy applies to every gate.", flush=True)
+          print("Discovered exactly 55 gates from 46 built interface, channel, calibration, browser, library, product paint, title, header, P1, replay and apron inputs; job sanitizer policy applies to every gate.", flush=True)
           PY
           ctest --test-dir build-standalone-sanitizers -C Release -V --parallel 1 \
             --no-tests=error --timeout 180 -R "$(cat standalone-sanitizer-logs/ctest-filter.txt)" \
@@ -1145,6 +1242,24 @@ jobs:
           git diff --exit-code --quiet HEAD --
           python tools/acquire_sdl2.py --verify-existing "$RUNNER_TEMP/hammond-sdl2" \
             2>&1 | tee standalone-sanitizer-logs/sdl-final-verification.log
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          provenance = json.loads(pathlib.Path("standalone-sanitizer-logs/provenance.json").read_text())
+          git = lambda *args: subprocess.check_output(["git", *args], text=True).strip()
+          assert provenance["source_commit"] == git("rev-parse", "HEAD") == os.environ["GITHUB_SHA"]
+          assert provenance["source_tree"] == git("rev-parse", "HEAD^{tree}")
+          pairs = [value.split("=", 1) for value in os.environ["HAMMOND_SANITIZER_TEST_TARGETS"].split()]
+          test_targets = dict(pairs)
+          assert len(test_targets) == len(pairs) == 55 and provenance["test_targets"] == test_targets
+          assert provenance["required_tests"] == list(test_targets)
+          build_targets = sorted(set(test_targets.values()))
+          assert len(build_targets) == 46 and provenance["build_targets"] == build_targets
+          sources = provenance["source_sha256"]
+          assert len(sources) == 87
+          for name, expected in sources.items():
+              assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() == expected, name
+          print("Reverified all 87 source hashes and the exact 55-test/46-target inventory after acceptance.", flush=True)
+          PY
 
       - name: Retain native sanitizer diagnostics
         if: ${{ always() }}

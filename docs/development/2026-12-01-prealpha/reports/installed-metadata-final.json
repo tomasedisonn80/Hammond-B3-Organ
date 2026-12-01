@@ -1,0 +1,97 @@
+{
+  "kind": "copy-only-final-documentation-install-v1",
+  "observed_utc": "2026-12-01T16:34:07.837528+00:00",
+  "result": "pass",
+  "configure_observed_terminal_success": true,
+  "install_command": [
+    "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake",
+    "--install",
+    "/workspace/scratch/f0f97bf6bf11/build-native",
+    "--config",
+    "Release",
+    "--component",
+    "Standalone",
+    "--prefix",
+    "/workspace/scratch/f0f97bf6bf11/evidence/installed-guide-metadata-final/staged after-complete"
+  ],
+  "install_returncode": 0,
+  "moved_prefix": "/workspace/scratch/f0f97bf6bf11/evidence/installed-guide-metadata-final/moved after-complete",
+  "payload_count": 17,
+  "payload_sha256": {
+    "bin/hammond_standalone": "7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3",
+    "share/hammond-b3-organ/standalone/INTERFACE_RUNBOOK.md": "a9e87298b9ab14564b9799d23b872f978bbda1d759bfe2c9ce85be5f06c00674",
+    "share/hammond-b3-organ/standalone/LICENSE-DejaVu.txt": "22308e512b54800ba9fe6f9aecd6bea42b71f68f77dbc83196715aac50e631d6",
+    "share/hammond-b3-organ/standalone/LICENSE-SDL2.txt": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127",
+    "share/hammond-b3-organ/standalone/MIDI_EXPRESSION_GUIDE.md": "1b494029b063afa32918ce4ba8ec820e134946bd781458cdd55a41dc43af8a7c",
+    "share/hammond-b3-organ/standalone/MIDI_UI_RUNBOOK.md": "e519fec270928c864f358e617a7750de8968ef02786c8c6a7b7261d0031c63e9",
+    "share/hammond-b3-organ/standalone/PRESET_RUNBOOK.md": "8a2a8a2eed10ff69871e86a2d914ad9278d03433ed96e8c621fe6730b2e29cde",
+    "share/hammond-b3-organ/standalone/STANDALONE_APP.md": "38a7be0a963b59857b8fe188db3eb52883ff148275575f79be2cdc1928de0c8e",
+    "share/hammond-b3-organ/standalone/STANDALONE_INSTALL.md": "7eab2b1e6419b08c8e2c5a045b67c3155f15ceab9279d757863713d650f06abb",
+    "share/hammond-b3-organ/standalone/STANDALONE_MODEL.md": "4a55fa2437c3b988f8ecfa347ea8122d72002504b3bde3420d128783215f31f3",
+    "share/hammond-b3-organ/standalone/THIRD_PARTY_NOTICES.md": "3fbf149e1e5636e21c4ebffbd27c82b66fbc6131fb87a0cca3a355391fa8b43b",
+    "share/hammond-b3-organ/standalone/atlas-reference.json": "896b09b07b794ecb02d9b3be350b3166a22136fa920432c99dc7a73904c3dc50",
+    "share/hammond-b3-organ/standalone/font-source-manifest.json": "8bc668338513949846f758db5acd170dc6f73977fc14b8ba5f113a062740d4eb",
+    "share/hammond-b3-organ/standalone/reference-apron-manifest.json": "41a8a503a8cef8c1df102599de83f6c2a3cf86c23cb2fbc8eedb18a6e52670d8",
+    "share/hammond-b3-organ/standalone/reference-source-manifest.json": "bf1bec09c0dd15d09ab0129f950ccb5370532f92cb9217e347ba69e96d24bc87",
+    "share/hammond-b3-organ/standalone/sdl2-lock.json": "ddc78f8cbe3deea26a71109f24e4121551af798f8347bbc3f6fabb8f87950e84",
+    "share/hammond-b3-organ/standalone/standalone-capabilities.json": "36f1af1f7ef32a312af3bc7c3c010355bdda2156bd0baf0cc807b67a88b761a6"
+  },
+  "changed_from_executed_install": {
+    "share/hammond-b3-organ/standalone/STANDALONE_APP.md": {
+      "old": "f94de7c372a92d0023b591bfe633c67ae7d4076944f615a4cdbe72a7a72808fb",
+      "current": "38a7be0a963b59857b8fe188db3eb52883ff148275575f79be2cdc1928de0c8e"
+    }
+  },
+  "prior_actual_execution_summary_sha256": "2c5ad43ca2ea23396d49d7b6fecf946ad49edb43dfb16d38c0dea271e5cf0ba9",
+  "guide_script_transition_sha256": "187b8506d94ba33293dbe4318d8bde4f65dcd7855adffabbe4a6b3d702ec1c71",
+  "configuration_inputs_compared": 70,
+  "configuration_inputs_unchanged": true,
+  "application_executed": false,
+  "original_failures": [
+    {
+      "stdout": "install.stdout",
+      "stderr": "install.stderr",
+      "classification": "stale configured documentation hash; correct fail-closed refusal before any install/app execution"
+    },
+    {
+      "stdout": "install-after-reconfigure.stdout",
+      "stderr": "install-after-reconfigure.stderr",
+      "classification": "root sequencing error: install attempted before reconfiguration completed, despite filename; same correct refusal, no app execution"
+    }
+  ],
+  "streams": {
+    "configure-inputs-before.json": {
+      "sha256": "def3608effe84d9c9cbc6ad294716a67e30760353026fe8c147db4eb517f6989",
+      "bytes": 15623
+    },
+    "install-after-complete.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "install-after-complete.stdout": {
+      "sha256": "0f9831dd969526fca6f8792eb38ac3a7bb04904298b4817f222ebfca523c4519",
+      "bytes": 2774
+    },
+    "install-after-reconfigure.stderr": {
+      "sha256": "da027554332f44103030eb78840712f038c79b2757a91932a6fa0379b6499ec3",
+      "bytes": 275
+    },
+    "install-after-reconfigure.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "install.stderr": {
+      "sha256": "da027554332f44103030eb78840712f038c79b2757a91932a6fa0379b6499ec3",
+      "bytes": 275
+    },
+    "install.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "reconfigure.log": {
+      "sha256": "9b4cbcee966d08fe83bc461b4950ab8c1e037c307fa37d4e5fc2f7bf7d4c0b20",
+      "bytes": 9658
+    }
+  },
+  "qualification": "17-file MIDI-OFF copy and relocation verified. Only operator documentation changed; prior actual installed-script execution remains its own source-bound receipt. No new application, device, signing or platform execution."
+}

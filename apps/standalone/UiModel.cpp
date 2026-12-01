@@ -1196,8 +1196,31 @@ bool UiModel::set_presentation(UiPresentation presentation) noexcept {
     return true;
 }
 
+void UiModel::set_browser_input_active(bool active) noexcept {
+    browser_input_active_ = active;
+    if (!active) return;
+    for (std::size_t index = 0; index < physical_keys_down_.size(); ++index) {
+        if (physical_keys_down_[index]) suppressed_keys_[index] = true;
+    }
+    if (pointer_down_) pointer_suppressed_ = true;
+}
+
+bool UiModel::close_parameter_gesture() noexcept {
+    const bool closed_capture = drag_.active && view_.pointer_captured && !pointer_hold_.active;
+    drag_ = {};
+    if (pointer_down_) pointer_suppressed_ = true;
+    if (closed_capture) view_.pointer_captured = false;
+    return closed_capture;
+}
+
+bool UiModel::restore_focus(UiControlId control) noexcept {
+    if (!ui_control_visible(layout_, control)) return false;
+    focus_control(view_, layout_, control);
+    return true;
+}
+
 UiActions UiModel::activate(UiControlId control) noexcept {
-    if (!valid_control(control)) return {};
+    if (browser_input_active_ || !valid_control(control)) return {};
     const bool compatibility = view_.workspace == UiWorkspace::Play &&
         (control.kind == UiControlKind::SoundingBank || control.kind == UiControlKind::CancelManual);
     if (!compatibility && !ui_control_visible(layout_, control)) return {};
@@ -1283,6 +1306,12 @@ UiActions UiModel::key(const UiKeyInput& input) noexcept {
     }
     const bool was_down = physical_keys_down_[key_index];
     physical_keys_down_[key_index] = true;
+    // Browser Downs belong to their real physical press even when repeated.
+    // Gate before Escape and activation; original releases above remain live.
+    if (browser_input_active_) {
+        suppressed_keys_[key_index] = true;
+        return {};
+    }
     if (was_down || input.repeat || suppressed_keys_[key_index]) return {};
     if (input.key == UiKey::Escape) return release_ui(UiReleaseReason::Escape);
     if (view_.text_entry_active || input.control || input.alt || input.meta) {
@@ -1400,6 +1429,7 @@ UiActions UiModel::pointer(const UiPointerInput& input) noexcept {
         if (pointer_down_) return {};
         pointer_down_ = true;
         pointer_suppressed_ = true;
+        if (browser_input_active_) return {};
         const auto control = ui_hit_test(layout_, input.point);
         if (!valid_control(control)) return {};
         if (control.kind == UiControlKind::Workspace || control.kind == UiControlKind::Presentation)
@@ -1419,6 +1449,7 @@ UiActions UiModel::pointer(const UiPointerInput& input) noexcept {
                 std::uint32_t parameter = 0;
                 if (!ui_parameter_id(control, parameter)) return {};
                 drag_ = {true, control, parameter, geometry.track};
+                pointer_suppressed_ = false;
                 view_.pointer_captured = true;
                 ControlSnapshot candidate;
                 if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
@@ -1428,13 +1459,13 @@ UiActions UiModel::pointer(const UiPointerInput& input) noexcept {
         }
         return activate(control);
     }
-    if (input.kind != UiPointerKind::Move || !pointer_down_ || !view_.pointer_captured) return {};
+    if (input.kind != UiPointerKind::Move || !pointer_down_ || !view_.pointer_captured ||
+        browser_input_active_ || pointer_suppressed_) return {};
     if (drag_.active) {
         ControlSnapshot candidate;
         if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
         return publish_controls(view_, saved_controls_, pending_control_sequence_, candidate);
     }
-    if (pointer_suppressed_) return {};
     const auto control = ui_hit_test(layout_, input.point);
     const bool on_key = valid_control(control) && is_playing_control(control);
     const auto note = on_key ? control_note(control) : UiNote{};

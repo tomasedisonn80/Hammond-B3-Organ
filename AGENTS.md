@@ -1,5 +1,42 @@
 # Development agent instructions
 
+## Current developer pre-alpha continuation — 1 December 2026
+
+This user request is for **100 actual distinct new workers**, dispatched in waves
+with at most three workers plus root concurrently. Use the current
+[scope](docs/development/2026-12-01-prealpha/SCOPE.md),
+[checkpoint](docs/development/2026-12-01-prealpha/CHECKPOINT.md),
+[actual ledger](docs/development/2026-12-01-prealpha/assignments.json) and
+[root integration record](docs/development/2026-12-01-prealpha/ROOT_INTEGRATION.md).
+The active checkout is `/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ`, based on
+`fa48edad313f8f888b5a256147527496589ae179`; its adjacent build/dependency/evidence
+paths belong to this session. Other owners' workspaces remain read-only.
+
+This increment implements the standalone named Registration/Performance browser,
+model-owned Save proof, lifecycle/storage/input routing and VST3 CC11 mapping.
+Root owns integration, builds, acceptance, shared navigation and guarded main
+publication. Workers edit only assigned paths and write substantive hashed notes;
+prior sessions and follow-ups add no worker credit. The ledger checker validates
+records, not dispatch, product quality or hostile concurrent filesystem safety.
+
+Preserve all original failures and their sources. The first coherent full run is
+269/272, with two exact-source P1 refusals and a legacy MIDI modal regression;
+separate admitted repairs and changed-source evidence are recorded in the current
+checkpoint. Never turn that run into a 272/272 claim. Original Intel preset-raster
+30.07 s / 30 s failure, local LeakSanitizer tracing failure and cancelled Apple jobs
+remain open historical observations. Preserve workloads, criteria and guards.
+
+The [nominal dry developer scope](docs/development/2026-12-01-prealpha/SCOPE.md)
+does not waive any M0–M9 exit, measured fidelity, connected scanner/rotary,
+whole-interface 1:1, native accessibility, devices/DAWs/displays, real callback
+retirement/deadlines, rights or signed-release requirement. Read this complete
+file and complete PLAN before work or recovery. Keep actual captures/provenance,
+coherent consumers and source-specific qualification; update current recovery
+records, then publish authorized accepted work with a fresh expected head and
+no force. Independently verify remote identity and observe exact-source CI.
+The older dated continuation entries below retain their original authorities
+and evidence; their old workspace and pending-browser descriptions are historical.
+
 Applies to all future sessions. This archival reorganization grants no permissions
 and changes no authorities, approvals, obligations or frozen criteria.
 

@@ -3,6 +3,7 @@
 #include "StateStream.h"
 #include "hammond/ParameterBridge.h"
 #include "hammond/detail/Decimal.h"
+#include "pluginterfaces/vst/ivstmidicontrollers.h"
 
 #include <array>
 #include <cstddef>
@@ -168,6 +169,19 @@ Steinberg::tresult PLUGIN_API Controller::terminate() {
     if (!initialized_) return Steinberg::kResultFalse;
     initialized_ = false;
     return EditController::terminate();
+}
+
+Steinberg::tresult PLUGIN_API Controller::getMidiControllerAssignment(
+    Steinberg::int32 busIndex, Steinberg::int16 channel,
+    Steinberg::Vst::CtrlNumber midiControllerNumber, ParamID& id) {
+    if (!initialized_ || busIndex < 0 || busIndex >= 3 || channel < 0 || channel >= 16 ||
+        midiControllerNumber != Steinberg::Vst::kCtrlExpression) {
+        return Steinberg::kResultFalse;
+    }
+    // Upper, Lower and Pedals all control the same saved global.expression.
+    // The host delivers its value through the ordinary parameter-change queue.
+    id = 0x2000U;
+    return Steinberg::kResultTrue;
 }
 
 Steinberg::tresult PLUGIN_API Controller::setComponentState(Steinberg::IBStream* state) {

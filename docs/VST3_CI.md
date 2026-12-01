@@ -14,6 +14,7 @@ the supported instrument and host behavior.
 | --- | --- | --- |
 | `ubuntu-24.04` | GCC, Unix Makefiles, Release | Actual runner architecture plus ELF header |
 | `macos-15` | AppleClang, Unix Makefiles, Release | Actual runner architecture plus Mach-O header/slices |
+| `macos-15-intel` | AppleClang, Unix Makefiles, Release | Actual Intel runner architecture plus Mach-O header/slices |
 | `windows-2022` | Visual Studio 2022 MSVC, Release, explicit `-A x64` | Actual runner architecture plus PE DLL header |
 
 The matrix uses `fail-fast: false`, a 35-minute job timeout, read-only repository
@@ -21,7 +22,9 @@ contents permission and a separate concurrency group. Checkout retains no Git
 credentials. Checkout, Python setup and artifact upload use the same reviewed,
 immutable action commits as the core workflow; no new action is introduced.
 Python 3.12 runs the repository helpers. The native input aggregate builds with
-two parallel jobs; each selected CTest has a 300-second timeout.
+two parallel jobs. CTest supplies a 300-second fallback; explicit registered
+180-second limits and the 240-second concurrency/install limits take precedence. The
+controller uses the fallback. These guards are unchanged.
 
 The acquisition step calls `tools/acquire_vst3_sdk.py --destination` with a new
 `hammond-vst3-sdk` directory under the existing `RUNNER_TEMP` parent, outside the

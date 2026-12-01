@@ -370,7 +370,23 @@ public:
     // values preserve all state; selecting the current value preserves gestures.
     [[nodiscard]] bool set_workspace(UiWorkspace workspace) noexcept;
     [[nodiscard]] bool set_presentation(UiPresentation presentation) noexcept;
+    // Browser entry/exit is presentation-only: retain every original note owner
+    // and physical press. Downs are recorded but cannot activate the instrument;
+    // original Ups still release their owners. Held input remains suppressed
+    // after Close until a real Up. This is independent of text-entry mode.
+    void set_browser_input_active(bool active) noexcept;
+    // Close only the parameter drag, retaining its last desired value and every
+    // note owner. A held pointer stays suppressed until Up. Return true exactly
+    // when this closes capture held solely by the active drag; the caller then
+    // releases native capture once. No note or parameter action is emitted.
+    [[nodiscard]] bool close_parameter_gesture() noexcept;
+    // Restore a valid, currently visible semantic target without activating it.
+    // Invalid/hidden targets preserve focus, roving keys and workspace memory.
+    [[nodiscard]] bool restore_focus(UiControlId control) noexcept;
     [[nodiscard]] UiActions key(const UiKeyInput& input) noexcept;
+    // Read the existing physical press without changing ownership. Native
+    // adapters must not manufacture capture loss for an ignored duplicate Down.
+    [[nodiscard]] bool pointer_press_active() const noexcept { return pointer_down_; }
     [[nodiscard]] UiActions pointer(const UiPointerInput& input) noexcept;
     [[nodiscard]] UiActions activate(UiControlId control) noexcept;
     [[nodiscard]] UiActions release_ui(UiReleaseReason reason) noexcept;
@@ -419,6 +435,7 @@ private:
     std::array<bool, static_cast<std::size_t>(UiKey::Count)> suppressed_keys_{};
     bool pointer_down_{false};
     bool pointer_suppressed_{false};
+    bool browser_input_active_{false};
     bool invalid_release_requested_{false};
     UiDrawbarGesture drag_{};
     std::uint64_t pending_control_sequence_{0};

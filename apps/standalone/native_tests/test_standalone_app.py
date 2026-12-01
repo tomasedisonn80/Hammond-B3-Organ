@@ -352,11 +352,13 @@ def assert_presentation(case: unittest.TestCase, report: dict) -> None:
             continue
         case.assertIn(frame["workspace"], ("play", "rotary", "service"))
         case.assertIn(frame["presentation"], ("dimensional", "flat"))
-        case.assertIn(frame["overlay"], ("none", "help", "audio", "midi"))
+        case.assertIn(frame["overlay"], ("none", "help", "audio", "midi", "registration"))
         case.assertGreaterEqual(frame["modal_focus"], 0)
         case.assertLess(frame["modal_focus"], 11)
         if frame["overlay"] in ("audio", "help"):
             case.assertLess(frame["modal_focus"], 6)
+        if frame["overlay"] == "registration":
+            case.assertLess(frame["modal_focus"], 7)
         assert_expression_calibration(case, frame["expression_calibration"])
         case.assertGreaterEqual(frame["window_width"], 960)
         case.assertGreaterEqual(frame["window_height"], 700)
@@ -432,6 +434,63 @@ SCHEMA = {
     },
     "state_path": str, "status": str, "errors": {"count": int, "last": str},
 }
+
+# The additive named-library document keeps the existing schema and every
+# earlier field check. Its copied states have exact members/types too; accepting
+# a top-level object without inspecting its payload would hide integration bugs.
+LIBRARY_AVAILABILITY_SCHEMA = {"available": bool, "outcome": str, "reason": str}
+LIBRARY_STATE_SCHEMA = {
+    "open": bool, "focus": str, "first_visible_row": int,
+    "name_caret": int, "name_anchor": int, "text_input_active": bool,
+    "native_text_input_active": bool, "window_input_active": bool,
+    "scrollbar_dragging": bool, "edit_reason": str,
+    "catalog": {
+        "generation": int, "stale": bool, "complete": bool,
+        "status": str, "reason": str, "row_count": int,
+        "candidate_count": int, "directory_items": int, "warning_count": int,
+        "entries": ArraySchema({"key": str, "valid": bool, "status": int, "scope": str}),
+    },
+    "selected_key": NullableSchema(str),
+    "selected_preview": NullableSchema({
+        "key": str, "name": str, "scope": str, "valid": bool, "status": int,
+        "reason": str, "controls": NullableSchema(SCHEMA["controls"]),
+    }),
+    "name_draft": str, "save_scope": str,
+    "current": NullableSchema({
+        "key": str, "name": str, "scope": str, "origin": str,
+        "modified": bool, "missing": bool,
+    }),
+    "operation": NullableSchema({
+        "id": int, "kind": str, "phase": str, "target_key": str,
+        "target_name": str, "target_scope": str, "sequence": int,
+        "outcome": str, "reason": str,
+    }),
+    "control_basis": {"phase": str, "desired_revision": int, "submitted_sequence": int},
+    "observation_fresh": bool, "controls_pending": bool, "mutations_exhausted": bool,
+    "action_outcome": str, "action_reason": str,
+    "model_save_availability": LIBRARY_AVAILABILITY_SCHEMA,
+    "save_availability": LIBRARY_AVAILABILITY_SCHEMA,
+    "recall_availability": LIBRARY_AVAILABILITY_SCHEMA,
+    "restore": {
+        "pending": bool, "origin": str, "desired_revision": int,
+        "submitted_sequence": int, "superseded": bool, "reason": str,
+        "controls": NullableSchema(SCHEMA["controls"]),
+    },
+    "desired_controls": SCHEMA["controls"], "actual_controls": SCHEMA["controls"],
+    "legacy_dirty": bool, "commands_enabled": bool,
+    "submission_results": int, "control_intents": int, "control_posts": int,
+    "submission_failures": int, "prepare_notifications": int,
+    "start_notifications": int, "stop_notifications": int,
+    "save_effects": int, "save_authorizations": int, "save_completions": int,
+}
+LIBRARY_SCHEMA = {
+    "model": str, "root": str, "root_resolved": bool, "root_reason": str,
+    "observation_capacity": int, "observations_truncated": bool,
+    "last_storage_microseconds": int, "maximum_storage_microseconds": int,
+    "final": LIBRARY_STATE_SCHEMA, "before_shutdown": NullableSchema(LIBRARY_STATE_SCHEMA),
+    "observations": ArraySchema({"elapsed_ms": int, "state": LIBRARY_STATE_SCHEMA}),
+}
+SCHEMA["library"] = LIBRARY_SCHEMA
 AUDIO_ERRORS = (
     "render_failures", "format_failures", "overrange_failures", "overrange_samples",
     "nonfinite_failures", "nonfinite_samples",

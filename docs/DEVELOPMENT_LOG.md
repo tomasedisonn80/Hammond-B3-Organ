@@ -1,5 +1,36 @@
 # Development log
 
+## 2026-12-01 — Native named library and VST3 expression pre-alpha increment
+
+A new 100-worker development request starts from `fa48edad313f8f888b5a256147527496589ae179`.
+The [scope](development/2026-12-01-prealpha/SCOPE.md),
+[checkpoint](development/2026-12-01-prealpha/CHECKPOINT.md),
+[ledger](development/2026-12-01-prealpha/assignments.json) and
+[root integration record](development/2026-12-01-prealpha/ROOT_INTEGRATION.md)
+retain actual work, original failures, independent admissions and pending gates.
+
+This increment adds initialized VST3 CC11 mapping and a standalone native named
+Registration/Performance library: preview, explicit Recall, create-only Save new,
+Refresh, visible resolved folder, bounded name editing, real post-Start proof,
+fresh final authorization, held-input safety and lifecycle/recovery integration.
+The 47 existing parameters, UUIDs, B3CONTROLS4/readers1–3 and nominal dry Engine
+remain. Browser code does not add a custom VST3 editor or connect research audio.
+
+Independent adversarial review found and repaired startup status/text lifetime,
+Recall/ordinary-control recovery ordering, duplicate-pointer capture suppression,
+capacity and Unconfirmed Save feedback. Exact original failures and separately
+qualified changes are retained. The first coherent full Release run is 269/272,
+not overwritten by later passes: P1 requires an exact complete browser→A26→original
+source admission, and the old MIDI dialog needs its established non-repeat
+navigation restored. Original numerical screens, historical assertions, workloads
+and timing limits remain unchanged.
+
+Current-source app, SDK-free pure suites, actual installed-guide workflows and
+nine-view software gallery have separate source-bound evidence. The checkpoint
+owns final acceptance, 100-worker closure, publication and hosted outcomes. All
+previous physical, platform, accessibility, rights and literal 1:1 gates remain
+unwaived; historical source-specific outcomes below are preserved verbatim.
+
 ## 2026-11-17 UTC — Later Intel raster timeout retained in final documentary merge
 
 The expected-head guard preserved the concurrent heading-owner documentation

@@ -1203,7 +1203,7 @@ void overlay(Drawing& drawing, const UiLayout& layout, const InstrumentViewInfo&
             "EDIT A/B shows a bank for editing without changing the route.",
             "Fixed A and adjustable A# are separate choices.",
             "Preset arrows move focus; Up / Down chooses the manual.",
-            "Ctrl+M opens MIDI. PANIC releases all notes.",
+            "Ctrl/Command+R: Registration library. Ctrl+M: MIDI. PANIC: all notes.",
             "Save/Load contains controls, not held notes or sound history."};
         for (std::size_t index = 0; index < help.size(); ++index) {
             text_line(drawing, help[index], {x, y + 64.0F + static_cast<float>(index) * 22.0F,

@@ -12,9 +12,10 @@ stderr is retained, including failed/truncated transports, in bounded zlib files
 The report distinguishes the numerical screen from preservation, timing, visual,
 physical and whole-interface acceptance. A successful candidate-only exit claims
 only the frozen canonical 62-screen gate and its canonical fixture validation.
-It admits either the original coherent UiModel source pair or the exact A26
-recall-only addition, with whole-block reversal to the original bytes. Paired
-mode retains the original pair and genuine baseline admission unchanged.
+It admits the original coherent UiModel source pair, the exact A26 recall-only
+addition, or the exact pre-alpha browser pair. Complete frozen context blocks
+reverse the browser pair to A26, whose whole-block reversal proves the original
+bytes. Paired mode retains the original pair and genuine baseline unchanged.
 Candidate-only fixture admission retains the original and exact helper-else
 forms, plus the exact indexed-array successor reversed through that helper form.
 
@@ -70,7 +71,7 @@ PINNED = {
     "docs/design/native-gallery-ui-delivery-title/images/play-reference-1672x941.png": "1df7d50cda9b61640702a4c4b516be1ae1b7be9879aa6bba0feb06c0bf9e5e60",
 }
 # Keep PINNED as the genuine original source identities. Only candidate-only
-# may admit the exact A26 pair below; paired comparisons retain the old pair.
+# may admit the exact successor pairs below; paired comparisons retain the old pair.
 UI_MODEL_FILES = ("apps/standalone/UiModel.h", "apps/standalone/UiModel.cpp")
 P1_HELPER_ELSE_SHA256 = "a446f44bf67768aa9d9885084c1809c99102cb24413c7e640485ad17d5b3888d"
 P1_ORIGINAL_HELPER = (b"    if constexpr (p1_fixture_helper_present<Drawer>) {\n"
@@ -104,6 +105,181 @@ RECALL_SOURCE_INSERTIONS = {
 }
 
 """,
+}
+# Exact browser successor of the admitted A26 pair. Every replacement includes
+# the complete frozen hunk context, so a new hash cannot authorize relocation.
+BROWSER_SOURCE_TRANSITION = "ui-model-browser-input-prealpha-v1"
+BROWSER_SOURCE_PATCH = "docs/development/2026-12-01-prealpha/reports/UiModel-browser-input.patch"
+BROWSER_SOURCE_PATCH_SHA256 = "71aa27a949435efd7dc42b739e07c4243a32f97e6278b37b1af39c4f312dd2ee"
+BROWSER_SOURCE_SHA256 = {
+    "apps/standalone/UiModel.h": "66992a720327a5c76484eadd080db92ce221746317d05849025deb6e79ed7638",
+    "apps/standalone/UiModel.cpp": "106ca22e461fa24d70ed673b89fcf4f2953d440d178dda62a71d51a6714d71e2",
+}
+# Each pair is (complete A26 context, complete browser context).
+BROWSER_SOURCE_REPLACEMENTS = {
+    "apps/standalone/UiModel.h": (
+        (b"""    // values preserve all state; selecting the current value preserves gestures.
+    [[nodiscard]] bool set_workspace(UiWorkspace workspace) noexcept;
+    [[nodiscard]] bool set_presentation(UiPresentation presentation) noexcept;
+    [[nodiscard]] UiActions key(const UiKeyInput& input) noexcept;
+    [[nodiscard]] UiActions pointer(const UiPointerInput& input) noexcept;
+    [[nodiscard]] UiActions activate(UiControlId control) noexcept;
+    [[nodiscard]] UiActions release_ui(UiReleaseReason reason) noexcept;
+""", b"""    // values preserve all state; selecting the current value preserves gestures.
+    [[nodiscard]] bool set_workspace(UiWorkspace workspace) noexcept;
+    [[nodiscard]] bool set_presentation(UiPresentation presentation) noexcept;
+    // Browser entry/exit is presentation-only: retain every original note owner
+    // and physical press. Downs are recorded but cannot activate the instrument;
+    // original Ups still release their owners. Held input remains suppressed
+    // after Close until a real Up. This is independent of text-entry mode.
+    void set_browser_input_active(bool active) noexcept;
+    // Close only the parameter drag, retaining its last desired value and every
+    // note owner. A held pointer stays suppressed until Up. Return true exactly
+    // when this closes capture held solely by the active drag; the caller then
+    // releases native capture once. No note or parameter action is emitted.
+    [[nodiscard]] bool close_parameter_gesture() noexcept;
+    // Restore a valid, currently visible semantic target without activating it.
+    // Invalid/hidden targets preserve focus, roving keys and workspace memory.
+    [[nodiscard]] bool restore_focus(UiControlId control) noexcept;
+    [[nodiscard]] UiActions key(const UiKeyInput& input) noexcept;
+    // Read the existing physical press without changing ownership. Native
+    // adapters must not manufacture capture loss for an ignored duplicate Down.
+    [[nodiscard]] bool pointer_press_active() const noexcept { return pointer_down_; }
+    [[nodiscard]] UiActions pointer(const UiPointerInput& input) noexcept;
+    [[nodiscard]] UiActions activate(UiControlId control) noexcept;
+    [[nodiscard]] UiActions release_ui(UiReleaseReason reason) noexcept;
+"""),
+        (b"""    std::array<bool, static_cast<std::size_t>(UiKey::Count)> suppressed_keys_{};
+    bool pointer_down_{false};
+    bool pointer_suppressed_{false};
+    bool invalid_release_requested_{false};
+    UiDrawbarGesture drag_{};
+    std::uint64_t pending_control_sequence_{0};
+""", b"""    std::array<bool, static_cast<std::size_t>(UiKey::Count)> suppressed_keys_{};
+    bool pointer_down_{false};
+    bool pointer_suppressed_{false};
+    bool browser_input_active_{false};
+    bool invalid_release_requested_{false};
+    UiDrawbarGesture drag_{};
+    std::uint64_t pending_control_sequence_{0};
+"""),
+    ),
+    "apps/standalone/UiModel.cpp": (
+        (b"""    return true;
+}
+
+UiActions UiModel::activate(UiControlId control) noexcept {
+    if (!valid_control(control)) return {};
+    const bool compatibility = view_.workspace == UiWorkspace::Play &&
+        (control.kind == UiControlKind::SoundingBank || control.kind == UiControlKind::CancelManual);
+    if (!compatibility && !ui_control_visible(layout_, control)) return {};
+""", b"""    return true;
+}
+
+void UiModel::set_browser_input_active(bool active) noexcept {
+    browser_input_active_ = active;
+    if (!active) return;
+    for (std::size_t index = 0; index < physical_keys_down_.size(); ++index) {
+        if (physical_keys_down_[index]) suppressed_keys_[index] = true;
+    }
+    if (pointer_down_) pointer_suppressed_ = true;
+}
+
+bool UiModel::close_parameter_gesture() noexcept {
+    const bool closed_capture = drag_.active && view_.pointer_captured && !pointer_hold_.active;
+    drag_ = {};
+    if (pointer_down_) pointer_suppressed_ = true;
+    if (closed_capture) view_.pointer_captured = false;
+    return closed_capture;
+}
+
+bool UiModel::restore_focus(UiControlId control) noexcept {
+    if (!ui_control_visible(layout_, control)) return false;
+    focus_control(view_, layout_, control);
+    return true;
+}
+
+UiActions UiModel::activate(UiControlId control) noexcept {
+    if (browser_input_active_ || !valid_control(control)) return {};
+    const bool compatibility = view_.workspace == UiWorkspace::Play &&
+        (control.kind == UiControlKind::SoundingBank || control.kind == UiControlKind::CancelManual);
+    if (!compatibility && !ui_control_visible(layout_, control)) return {};
+"""),
+        (b"""    }
+    const bool was_down = physical_keys_down_[key_index];
+    physical_keys_down_[key_index] = true;
+    if (was_down || input.repeat || suppressed_keys_[key_index]) return {};
+    if (input.key == UiKey::Escape) return release_ui(UiReleaseReason::Escape);
+    if (view_.text_entry_active || input.control || input.alt || input.meta) {
+""", b"""    }
+    const bool was_down = physical_keys_down_[key_index];
+    physical_keys_down_[key_index] = true;
+    // Browser Downs belong to their real physical press even when repeated.
+    // Gate before Escape and activation; original releases above remain live.
+    if (browser_input_active_) {
+        suppressed_keys_[key_index] = true;
+        return {};
+    }
+    if (was_down || input.repeat || suppressed_keys_[key_index]) return {};
+    if (input.key == UiKey::Escape) return release_ui(UiReleaseReason::Escape);
+    if (view_.text_entry_active || input.control || input.alt || input.meta) {
+"""),
+        (b"""        if (pointer_down_) return {};
+        pointer_down_ = true;
+        pointer_suppressed_ = true;
+        const auto control = ui_hit_test(layout_, input.point);
+        if (!valid_control(control)) return {};
+        if (control.kind == UiControlKind::Workspace || control.kind == UiControlKind::Presentation)
+""", b"""        if (pointer_down_) return {};
+        pointer_down_ = true;
+        pointer_suppressed_ = true;
+        if (browser_input_active_) return {};
+        const auto control = ui_hit_test(layout_, input.point);
+        if (!valid_control(control)) return {};
+        if (control.kind == UiControlKind::Workspace || control.kind == UiControlKind::Presentation)
+"""),
+        (b"""                std::uint32_t parameter = 0;
+                if (!ui_parameter_id(control, parameter)) return {};
+                drag_ = {true, control, parameter, geometry.track};
+                view_.pointer_captured = true;
+                ControlSnapshot candidate;
+                if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+""", b"""                std::uint32_t parameter = 0;
+                if (!ui_parameter_id(control, parameter)) return {};
+                drag_ = {true, control, parameter, geometry.track};
+                pointer_suppressed_ = false;
+                view_.pointer_captured = true;
+                ControlSnapshot candidate;
+                if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+"""),
+        (b"""        }
+        return activate(control);
+    }
+    if (input.kind != UiPointerKind::Move || !pointer_down_ || !view_.pointer_captured) return {};
+    if (drag_.active) {
+        ControlSnapshot candidate;
+        if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+        return publish_controls(view_, saved_controls_, pending_control_sequence_, candidate);
+    }
+    if (pointer_suppressed_) return {};
+    const auto control = ui_hit_test(layout_, input.point);
+    const bool on_key = valid_control(control) && is_playing_control(control);
+    const auto note = on_key ? control_note(control) : UiNote{};
+""", b"""        }
+        return activate(control);
+    }
+    if (input.kind != UiPointerKind::Move || !pointer_down_ || !view_.pointer_captured ||
+        browser_input_active_ || pointer_suppressed_) return {};
+    if (drag_.active) {
+        ControlSnapshot candidate;
+        if (!parameter_at_point(drag_, input.point, view_.controls, candidate)) return {};
+        return publish_controls(view_, saved_controls_, pending_control_sequence_, candidate);
+    }
+    const auto control = ui_hit_test(layout_, input.point);
+    const bool on_key = valid_control(control) && is_playing_control(control);
+    const auto note = on_key ? control_note(control) : UiNote{};
+"""),
+    ),
 }
 SDL_PINNED = {
     "src/render/SDL_render.c": "ae904d0fd11c6122c77d78909538b26694b4d57a9b6b722c51e0417d4709be54",
@@ -1317,6 +1493,42 @@ def admit_ui_model_sources(source_bytes, *, candidate_only):
             "paired mode requires original UiModel pair; recall transition is candidate-only")
     require(not any(observed[path] == original[path] for path in UI_MODEL_FILES),
             "mixed original/recall UiModel pair is forbidden")
+    # Whole-pair identity and literal full-context reversal are both required.
+    # All other inputs retain the historical original/A26 refusal path below.
+    if observed == BROWSER_SOURCE_SHA256:
+        recall_sources, intermediate_sha256, replacements = {}, {}, {}
+        for path in UI_MODEL_FILES:
+            restored = source_bytes[path]
+            blocks = []
+            for before, after in BROWSER_SOURCE_REPLACEMENTS[path]:
+                count = restored.count(after)
+                require(count == 1 and before not in restored,
+                        "UiModel browser requires one exact complete replacement block: " + path)
+                restored = restored.replace(after, before, 1)
+                blocks.append(dict(before_bytes=len(before), before_sha256=sha(before),
+                                   after_bytes=len(after), after_sha256=sha(after),
+                                   occurrences=count))
+            intermediate_sha256[path] = sha(restored)
+            require(intermediate_sha256[path] == RECALL_SOURCE_SHA256[path],
+                    "UiModel browser reversal does not reconstruct admitted A26 bytes: " + path)
+            recall_sources[path] = restored
+            replacements[path] = blocks
+        recall_admission = admit_ui_model_sources(recall_sources, candidate_only=True)
+        require(recall_admission["variant"] == "a26-recall-controls-coherent-pair" and
+                recall_admission["transition"] is not None,
+                "UiModel browser requires the exact A26 predecessor")
+        recall_transition = recall_admission["transition"]
+        admission.update(variant="prealpha-browser-input-coherent-pair",
+                         accepted_sha256=dict(BROWSER_SOURCE_SHA256),
+                         transition=dict(id=BROWSER_SOURCE_TRANSITION, scope="candidate-only",
+                                         patch=BROWSER_SOURCE_PATCH,
+                                         patch_sha256=BROWSER_SOURCE_PATCH_SHA256,
+                                         intermediate_ui_model_sha256=intermediate_sha256,
+                                         reversed_sha256=recall_transition["reversed_sha256"],
+                                         whole_file_reversal_verified=True,
+                                         recall_transition=recall_transition,
+                                         replacements=replacements))
+        return admission
     reversed_sha256, blocks = {}, {}
     for path in UI_MODEL_FILES:
         block = RECALL_SOURCE_INSERTIONS[path]
@@ -1356,6 +1568,8 @@ def pin_ui_model_sources(inputs, root, *, candidate_only):
         inputs[path]["original_pinned_sha256"] = PINNED[path]
     if admission["transition"] is not None:
         pin_input(inputs, "ui_model_recall_patch", root / RECALL_SOURCE_PATCH, RECALL_SOURCE_PATCH_SHA256)
+    if admission["variant"] == "prealpha-browser-input-coherent-pair":
+        pin_input(inputs, "ui_model_browser_patch", root / BROWSER_SOURCE_PATCH, BROWSER_SOURCE_PATCH_SHA256)
     return admission
 
 

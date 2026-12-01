@@ -14,7 +14,7 @@ namespace hammond::standalone {
 
 struct InspectionDocument;
 
-enum class ViewOverlay { None, Help, Audio, Midi };
+enum class ViewOverlay { None, Help, Audio, Midi, Registration };
 
 struct InstrumentViewInfo {
     bool audio_running{false};
