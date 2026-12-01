@@ -16,6 +16,16 @@ session closure remain blocked by a missing worker-routing metadata field; a
 [candidate preservation record](docs/development/2026-12-01-prealpha/reports/candidate-preservation-decision.json)
 distinguishes draft review/CI from final publication.
 
+[Draft PR #1](https://github.com/tomasedisonn80/Hammond-B3-Organ/pull/1) preserves
+the candidate and its exact-source checks. Two independently reviewed
+[Windows portability corrections](docs/development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md)
+address an SDL event conversion and a test's native-path expectation. Their local
+qualification is separate from the retained first CI failures; assess later hosted
+results at the actual successor revision. Cancelled `macos-15` jobs have no acquired
+runner or executed steps; actual architecture remains unobserved. Intel standalone
+also retains its preset-raster timeout at 30.06 seconds under the 30-second guard;
+the Windows corrections do not repair that timing issue.
+
 | Interface | Current behavior |
 | --- | --- |
 | **Standalone GUI** | Open the Registration/Performance browser with **Ctrl+R / Command+R** from the instrument or Help. Select a row to preview it, then explicitly choose **Recall**. **Save new** creates a named file without overwriting an existing entry. Use `--library DIR` to choose its folder. |
@@ -50,8 +60,10 @@ belong to this increment's source-specific record.
 
 ![Actual standalone named-registration browser at 1672×941](docs/development/2026-12-01-prealpha/gallery-final/browser-reference.png)
 
-These are actual application captures from the current source, using SDL dummy
-audio/video and software rendering. The [nine-view manifest](docs/development/2026-12-01-prealpha/gallery-final/manifest.json)
+These are actual application captures of executable `7436d961`, using SDL dummy
+audio/video and software rendering. The later explicit-conversion rebuild retains
+identical application bytes; the gallery preserves its original source manifest.
+The [nine-view manifest](docs/development/2026-12-01-prealpha/gallery-final/manifest.json)
 and [independent visual/provenance admission](docs/development/2026-12-01-prealpha/notes/A075.md)
 cover canonical, minimum and Flat views, long names and both closed-instrument
 comparisons. Both complete closed frames have zero changed pixels and identical

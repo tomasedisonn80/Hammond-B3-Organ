@@ -194,3 +194,41 @@ The existing pull_request events can run all6core+6native+4VST3 jobs without cha
 triggers or guards. Bind any outcome to its actual checkout/merge revision and
 candidate/base identities; observe terminal outcomes, retain failures and do not retry
 unchanged source merely for green. Candidate CI does not imply main qualification.
+
+## First draft publication and separately qualified Windows corrections
+
+The verified first draft candidate is `ecd89b5e30496375f458d07ec340bbfc6cb34b03`,
+sole parent `fa48edad313f8f888b5a256147527496589ae179`. API and Git independently
+verify all214 intended files and707 qualified inputs. Draft PR#1 tests synthetic
+merge `058fb2f73cf5544a03670c00e810a38dd43cbd9e`, with the identical8,853-file tree
+`430ea5288bc024d93beebc3673c82d9071eed408`. Main was not updated.
+
+The first hosted attempt is now terminal. Core has4 successful jobs, Windows
+215/216 with two missing-path diagnostic subtest failures, and one `macos-15`
+cancellation without a runner or steps. VST3 has3 successful x86_64 jobs,22/22
+executed CTests and47 validator passes per module; its fourth `macos-15` job
+was also cancelled without execution. Native has3 successes (LinuxON/OFF and
+strict), two failures (Windows compilation and Intel preset-raster30.06s/30s),
+and a runner-less `macos-15` cancellation. Root independently observed all16 jobs
+terminal at17:58:50UTC and retained the [complete original matrix](reports/first-candidate-ci.json):
+10 successes,3 failures,3 cancellations. A090 admits strict55/55 with actual leak
+checking,46 executable targets,87 inputs and final source/SDL rehash. Actual
+cancelled-runner architecture and cancellation causes remain unestablished.
+
+The [Windows corrections](WINDOWS_PORTABILITY.md) are exactly one explicit
+Uint8 conversion and one test-only native-path expected string. A089/A090
+independently admit source reversals and retained local executions:7/7 native
+gates in205.81s and95-method P1 source CTest1/1 in2.13s. All five rebuilt GNU
+Release replay artifacts are byte-identical;705/707 source inputs remain
+unchanged relative to the first candidate. A100 independently reviews the
+handoff and all100 unchanged note hashes. The separate Intel timing investigation
+retains the full workload and30-second guard; Windows fixes are no timing repair.
+
+Next: finish the compact original CI record and documentary integrity gate;
+publish the reviewed changed candidate with a fresh expected branch head and no
+force; independently verify its commit/tree/parent and actual PR merge; observe
+all16 successor jobs at their own source. Keep every original failure, local
+LSan limit, missing-report limit and cancelled execution. No unchanged-source
+retry for green, timeout widening, automatic merge or release tag is admitted.
+A087's canonical route is still missing, so final main/session closure remains
+blocked; no further worker is counted for any follow-up.

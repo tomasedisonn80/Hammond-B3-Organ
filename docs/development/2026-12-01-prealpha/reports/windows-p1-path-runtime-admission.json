@@ -1,0 +1,75 @@
+{
+  "kind": "A089 independent one-line Windows P1 expected-path repair admission",
+  "decision": "Admit exact bounded test-only change and separately retained Linux local gate; actual Windows repair execution remains unrun at review",
+  "original_source_commit": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+  "original_test_sha256": "2c8f651d7a3eec728fa2f79dd3c11634bda70dac38242e9aee6abcc50ae847fd",
+  "repaired_test_sha256": "b002aa86a59df522d7358653ff83173a4ab0845db79005a149a225ec1aa62a4b",
+  "comparator_sha256": "9dfc07abc98fdc63d5258667a4fc7a3e406c1e6f40513da310eeaeec737fd00a",
+  "checks": {
+    "one_original_occurrence": true,
+    "one_repaired_occurrence": true,
+    "exact_declared_replacement": true,
+    "complete_byte_reversal": true,
+    "test_names_and_signatures_preserved": true,
+    "assertion_call_bodies_preserved": true,
+    "methods95": true,
+    "assertion_calls277": true,
+    "comparator_unchanged": true,
+    "before_after707_equal": true,
+    "current707_matches": true,
+    "exact_two_changed_inputs": true,
+    "log_hash_matches": true,
+    "xml_hash_matches": true,
+    "one_enabled_passed_ctest": true,
+    "ninetyfive_method_result": true,
+    "wall2point13": true
+  },
+  "changed_inputs_against_committed_candidate": [
+    "apps/standalone/ScriptedInput.cpp",
+    "tests/test_compare_performance_plate.py"
+  ],
+  "source_map_mismatches": [],
+  "xml_result": {
+    "name": "Linux-c++",
+    "tests": "1",
+    "failures": "0",
+    "disabled": "0",
+    "skipped": "0",
+    "hostname": "855e89abfb82",
+    "time": "2",
+    "timestamp": "2026-12-01T10:42:00"
+  },
+  "ctest_cases": [
+    {
+      "name": "python_test_compare_performance_plate",
+      "classname": "python_test_compare_performance_plate",
+      "time": "2.11727",
+      "status": "run"
+    }
+  ],
+  "original_refusal_evidence": "windows-p1-diagnosis.md",
+  "local_log": {
+    "path": "../windows-p1-path-repair/ctest.log",
+    "sha256": "64ba3f9a17d5b89d46992593da56b74d2e439d996beb8712afe805c232a61073"
+  },
+  "local_xml": {
+    "path": "../windows-p1-path-repair/ctest.xml",
+    "sha256": "4fc812bdcd13ad127037a4898ba05a59faa083b3ee0a215985077f28a6e5df15"
+  },
+  "root_before_receipt_sha256": "b6a3ed22cae6d87fa9aca707f1ed13a496275b8bcdc09edef25c104f5c75deaf",
+  "root_after_receipt_sha256": "5e4b35143589a23ec17dfcf1267582b12cd13c4971ee5d75f8bb35d5d04eb259",
+  "limits": [
+    "This is read-only source/receipt analysis; A089 executed no project tests or builds.",
+    "95 method names/signatures and 277 assertion-call bodies are unchanged; one expected-value assignment inside one method changed.",
+    "Original Windows exception-detail bodies remain unavailable; path-formatting diagnosis remains source-supported inference.",
+    "The independent ScriptedInput.cpp repair is outside this Python-only admission.",
+    "Original failed candidate admission.json/admission.md remain unchanged.",
+    "A fresh source-specific Windows run is required; Linux local success does not replace original Windows failure."
+  ],
+  "issues": [],
+  "python_method_summary_source": "Retained JUnit testcase system-out; successful methods are not echoed in non-verbose ctest.log.",
+  "python_method_summary": [
+    "Ran 95 tests in 1.655s",
+    "OK"
+  ]
+}

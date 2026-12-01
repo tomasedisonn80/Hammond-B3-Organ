@@ -27,6 +27,19 @@ admission and remaining execution/publication gates are recorded in the checkpoi
 Local address/undefined diagnostics disable leak detection only after the retained
 LSan tracing-environment failure; they are not strict leak qualification.
 
+The first candidate is published on an unmerged draft branch as `ecd89b5e`;
+GitHub's tested merge `058fb2f` has the same complete tree. The
+[original CI record](development/2026-12-01-prealpha/reports/first-candidate-ci.json)
+retains actual outcomes, including strict hosted leak checks, two Windows failures,
+the Intel preset-raster 30.06-second timeout under its 30-second guard, and
+`macos-15` cancellations without a runner or steps. The actual architecture
+of those cancelled slots remains unobserved. The separately admitted
+[Windows corrections](development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md)
+pass seven local native gates and the 95-method P1 source suite; later hosted
+qualification must name the successor revision. All100 handoffs are complete,
+but the missing A087 canonical route still blocks strict records and final main
+integration. No release tag or session-closure claim follows from the draft.
+
 The nominal dry Engine has no connected scanner/rotary/electronics fidelity claim.
 Actual hardware/DAW/display/DPI, native accessibility, callback deadlines and OS
 retirement, rights, signed distribution and literal whole-interface 1:1 stay open.

@@ -1,0 +1,237 @@
+Start testing: Dec 01 10:36 MST
+----------------------------------------------------------
+257/272 Testing: test_standalone_browser_input_app
+257/272 Test: test_standalone_browser_input_app
+Command: "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake" "-E" "env" "HAMMOND_STANDALONE_EXECUTABLE=/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/hammond_standalone" "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12" "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_browser_input_app.py"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_browser_input_app" start time: Dec 01 10:36 MST
+Output:
+----------------------------------------------------------
+Browser input executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_actual_text_starts_only_in_name_and_stops_on_leave_and_close (__main__.NativeBrowserInputAcceptance.test_actual_text_starts_only_in_name_and_stops_on_leave_and_close) ... ok
+test_browser_pointer_press_stays_suppressed_through_close_until_real_up (__main__.NativeBrowserInputAcceptance.test_browser_pointer_press_stays_suppressed_through_close_until_real_up) ... ok
+test_capture_refusal_and_late_pointer_up_do_not_release_keyboard_owner (__main__.NativeBrowserInputAcceptance.test_capture_refusal_and_late_pointer_up_do_not_release_keyboard_owner) ... ok
+test_duplicate_browser_pointer_downs_cannot_attempt_capture_before_real_up (__main__.NativeBrowserInputAcceptance.test_duplicate_browser_pointer_downs_cannot_attempt_capture_before_real_up) ... ok
+test_focus_loss_stops_native_text_and_gain_resumes_only_the_name_field (__main__.NativeBrowserInputAcceptance.test_focus_loss_stops_native_text_and_gain_resumes_only_the_name_field) ... ok
+test_modal_key_and_held_open_shortcut_need_real_up_before_reactivation (__main__.NativeBrowserInputAcceptance.test_modal_key_and_held_open_shortcut_need_real_up_before_reactivation) ... ok
+test_original_keyboard_and_space_releases_survive_name_and_escape (__main__.NativeBrowserInputAcceptance.test_original_keyboard_and_space_releases_survive_name_and_escape) ... ok
+test_outside_panel_clicks_cannot_activate_underlying_controls_or_notes (__main__.NativeBrowserInputAcceptance.test_outside_panel_clicks_cannot_activate_underlying_controls_or_notes) ... ok
+Actual native browser input subprocesses: 9
+
+----------------------------------------------------------------------
+Ran 8 tests in 22.383s
+
+OK
+<end of output>
+Test time =  22.51 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_browser_input_app" end time: Dec 01 10:37 MST
+"test_standalone_browser_input_app" time elapsed: 00:00:22
+----------------------------------------------------------
+
+263/272 Testing: test_standalone_native_calibration
+263/272 Test: test_standalone_native_calibration
+Command: "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake" "-E" "env" "HAMMOND_STANDALONE_CALIBRATION_PROBE=/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/hammond_standalone_calibration_probe" "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12" "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_native_calibration.py"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_native_calibration" start time: Dec 01 10:37 MST
+Output:
+----------------------------------------------------------
+Native calibration fixture SHA-256: a35e770213d56b9286b9a356af01b51092245699c92ac7e0663f9196d9ae2b14
+test_changed_calibration_reopens_only_after_ack_and_awaits_next_cc11 (__main__.NativeCalibrationLifecycle.test_changed_calibration_reopens_only_after_ack_and_awaits_next_cc11) ... ok
+test_changed_exact_port_reconnects_with_unchanged_calibration (__main__.NativeCalibrationLifecycle.test_changed_exact_port_reconnects_with_unchanged_calibration) ... ok
+test_changed_route_retires_old_owners_and_rejects_old_wire_channel (__main__.NativeCalibrationLifecycle.test_changed_route_retires_old_owners_and_rejects_old_wire_channel) ... ok
+test_failed_reopen_discards_callback_prefix_and_requires_explicit_retry (__main__.NativeCalibrationLifecycle.test_failed_reopen_discards_callback_prefix_and_requires_explicit_retry) ... ok
+test_fixture_inventory_calibrates_real_enumeration_without_audio (__main__.NativeCalibrationLifecycle.test_fixture_inventory_calibrates_real_enumeration_without_audio) ... ok
+test_fixture_rejects_missing_or_unknown_scenario_before_app_entry (__main__.NativeCalibrationLifecycle.test_fixture_rejects_missing_or_unknown_scenario_before_app_entry) ... ok
+test_healthy_identical_apply_preserves_epoch_notes_and_expression (__main__.NativeCalibrationLifecycle.test_healthy_identical_apply_preserves_epoch_notes_and_expression) ... ok
+test_native_fault_retires_midi_owners_while_original_ui_owner_survives (__main__.NativeCalibrationLifecycle.test_native_fault_retires_midi_owners_while_original_ui_owner_survives) ... ok
+test_no_input_apply_retains_calibration_without_touching_expression (__main__.NativeCalibrationLifecycle.test_no_input_apply_retains_calibration_without_touching_expression) ... ok
+Actual calibration fixture subprocesses: 10; native lifecycles: 7; deliberately failed replays: 2
+
+----------------------------------------------------------------------
+Ran 9 tests in 20.336s
+
+OK
+<end of output>
+Test time =  20.44 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_native_calibration" end time: Dec 01 10:37 MST
+"test_standalone_native_calibration" time elapsed: 00:00:20
+----------------------------------------------------------
+
+264/272 Testing: test_standalone_native_midi_replay
+264/272 Test: test_standalone_native_midi_replay
+Command: "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake" "-E" "env" "HAMMOND_STANDALONE_EXECUTABLE=/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/hammond_standalone" "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12" "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_midi_replay.py"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_native_midi_replay" start time: Dec 01 10:37 MST
+Output:
+----------------------------------------------------------
+Native MIDI replay executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_audio_restart_retires_midi_preserves_controls_and_requires_reconnect (__main__.NativeMidiReplayAcceptance.test_audio_restart_retires_midi_preserves_controls_and_requires_reconnect) ... ok
+test_calibrated_cc11_and_cc121_reset_preserve_all_division_owners (__main__.NativeMidiReplayAcceptance.test_calibrated_cc11_and_cc121_reset_preserve_all_division_owners) ... ok
+test_cc11_and_bank_b_edits_share_pending_ui_controls (__main__.NativeMidiReplayAcceptance.test_cc11_and_bank_b_edits_share_pending_ui_controls) ... ok
+test_cc120_releases_only_its_external_division_and_preserves_ui (__main__.NativeMidiReplayAcceptance.test_cc120_releases_only_its_external_division_and_preserves_ui) ... ok
+test_cc123_releases_only_its_external_division_and_preserves_ui (__main__.NativeMidiReplayAcceptance.test_cc123_releases_only_its_external_division_and_preserves_ui) ... ok
+test_division_channel_range_routing_and_ignored_packets (__main__.NativeMidiReplayAcceptance.test_division_channel_range_routing_and_ignored_packets) ... ok
+test_fault_discard_and_fresh_epoch_barriers_preserve_ui_owner (__main__.NativeMidiReplayAcceptance.test_fault_discard_and_fresh_epoch_barriers_preserve_ui_owner) ... ok
+test_focus_resize_help_and_midi_apply_preserve_external_owners (__main__.NativeMidiReplayAcceptance.test_focus_resize_help_and_midi_apply_preserve_external_owners) ... ok
+test_full_inbox_drains_in_bounded_batches_without_overflow (__main__.NativeMidiReplayAcceptance.test_full_inbox_drains_in_bounded_batches_without_overflow) ... ok
+test_global_panic_retires_midi_and_suppresses_old_ui_press (__main__.NativeMidiReplayAcceptance.test_global_panic_retires_midi_and_suppresses_old_ui_press) ... ok
+test_interruption_is_a_failed_replay_but_shutdown_still_joins (__main__.NativeMidiReplayAcceptance.test_interruption_is_a_failed_replay_but_shutdown_still_joins) ... ok
+test_midi_bank_edits_preserve_fixed_cancel_memory_until_bank_reselection (__main__.NativeMidiReplayAcceptance.test_midi_bank_edits_preserve_fixed_cancel_memory_until_bank_reselection) ... ok
+test_real_overflow_discards_stale_packets_and_requires_reconnect (__main__.NativeMidiReplayAcceptance.test_real_overflow_discards_stale_packets_and_requires_reconnect) ... ok
+test_repeated_fifo_owners_velocity_zero_and_both_release_orders (__main__.NativeMidiReplayAcceptance.test_repeated_fifo_owners_velocity_zero_and_both_release_orders) ... ok
+test_script_apply_validates_selected_calibration_before_retaining_active_epoch (__main__.NativeMidiReplayAcceptance.test_script_apply_validates_selected_calibration_before_retaining_active_epoch) ... ok
+Actual native MIDI replay subprocesses: 33; expected interrupted replays: 2
+
+----------------------------------------------------------------------
+Ran 15 tests in 41.044s
+
+OK
+<end of output>
+Test time =  41.16 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_native_midi_replay" end time: Dec 01 10:38 MST
+"test_standalone_native_midi_replay" time elapsed: 00:00:41
+----------------------------------------------------------
+
+265/272 Testing: test_standalone_workflows
+265/272 Test: test_standalone_workflows
+Command: "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake" "-E" "env" "HAMMOND_STANDALONE_EXECUTABLE=/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/hammond_standalone" "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12" "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_workflows.py"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_workflows" start time: Dec 01 10:38 MST
+Output:
+----------------------------------------------------------
+Workflow executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_all_twenty_four_presets_at_minimum_size_preserve_owners (__main__.NativeWorkflowAcceptance.test_all_twenty_four_presets_at_minimum_size_preserve_owners) ... ok
+test_cancel_retains_held_notes_and_panic_releases_every_ui_part (__main__.NativeWorkflowAcceptance.test_cancel_retains_held_notes_and_panic_releases_every_ui_part) ... ok
+test_ctrl_save_load_roundtrip_exact_bytes_excludes_transient_notes (__main__.NativeWorkflowAcceptance.test_ctrl_save_load_roundtrip_exact_bytes_excludes_transient_notes) ... ok
+test_edit_bank_and_sounding_bank_remain_independent (__main__.NativeWorkflowAcceptance.test_edit_bank_and_sounding_bank_remain_independent) ... ok
+test_empty_replay_has_no_automatic_smoke_note_or_file_write (__main__.NativeWorkflowAcceptance.test_empty_replay_has_no_automatic_smoke_note_or_file_write) ... ok
+test_fixed_cancel_save_live_load_cold_load_and_audio_restart (__main__.NativeWorkflowAcceptance.test_fixed_cancel_save_live_load_cold_load_and_audio_restart) ... ok
+test_focus_loss_suppresses_repeat_and_duplicate_down_until_release (__main__.NativeWorkflowAcceptance.test_focus_loss_suppresses_repeat_and_duplicate_down_until_release) ... ok
+test_help_open_close_releases_notes_without_retriggering_held_keys (__main__.NativeWorkflowAcceptance.test_help_open_close_releases_notes_without_retriggering_held_keys) ... ok
+test_keyboard_audio_apply_retains_all_controls_and_clears_notes (__main__.NativeWorkflowAcceptance.test_keyboard_audio_apply_retains_all_controls_and_clears_notes) ... ok
+test_off_window_pointer_release_preserves_independent_keyboard_owner (__main__.NativeWorkflowAcceptance.test_off_window_pointer_release_preserves_independent_keyboard_owner) ... ok
+test_original_note_ownership_survives_target_and_octave_changes (__main__.NativeWorkflowAcceptance.test_original_note_ownership_survives_target_and_octave_changes) ... ok
+test_replay_cli_errors_preserve_state_and_output_sentinels (__main__.NativeWorkflowAcceptance.test_replay_cli_errors_preserve_state_and_output_sentinels) ... ok
+test_resize_preserves_control_focus_and_original_note_release (__main__.NativeWorkflowAcceptance.test_resize_preserves_control_focus_and_original_note_release) ... ok
+Actual native workflow subprocesses: 52
+
+----------------------------------------------------------------------
+Ran 13 tests in 64.459s
+
+OK
+<end of output>
+Test time =  64.57 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_workflows" end time: Dec 01 10:39 MST
+"test_standalone_workflows" time elapsed: 00:01:04
+----------------------------------------------------------
+
+266/272 Testing: test_standalone_workspace_replay
+266/272 Test: test_standalone_workspace_replay
+Command: "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake" "-E" "env" "HAMMOND_STANDALONE_EXECUTABLE=/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/hammond_standalone" "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12" "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_workspace_replay.py"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_workspace_replay" start time: Dec 01 10:39 MST
+Output:
+----------------------------------------------------------
+Native workspace executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_capture_failure_closes_parameter_gesture_before_view_and_resize (__main__.NativeWorkspaceReplayAcceptance.test_capture_failure_closes_parameter_gesture_before_view_and_resize) ... ok
+test_focus_memory_restores_drawbar_save_and_load_after_returns (__main__.NativeWorkspaceReplayAcceptance.test_focus_memory_restores_drawbar_save_and_load_after_returns) ... ok
+test_hidden_play_regions_cannot_edit_redirect_or_audition (__main__.NativeWorkspaceReplayAcceptance.test_hidden_play_regions_cannot_edit_redirect_or_audition) ... ok
+test_pointer_capture_failure_preserves_keyboard_owner_during_navigation (__main__.NativeWorkspaceReplayAcceptance.test_pointer_capture_failure_preserves_keyboard_owner_during_navigation) ... ok
+test_pointer_header_matrix_preserves_keyboard_space_and_exact_save (__main__.NativeWorkspaceReplayAcceptance.test_pointer_header_matrix_preserves_keyboard_space_and_exact_save) ... ok
+test_synthetic_midi_and_ui_owners_survive_pointer_navigation_and_resize (__main__.NativeWorkspaceReplayAcceptance.test_synthetic_midi_and_ui_owners_survive_pointer_navigation_and_resize) ... ok
+Actual native workspace subprocesses: 37
+test_chronology_rejects_inconsistent_sequences_and_bounds (__main__.WorkspaceStartupChronology.test_chronology_rejects_inconsistent_sequences_and_bounds) ... ok
+test_chronology_rejects_regressed_applied_sequence (__main__.WorkspaceStartupChronology.test_chronology_rejects_regressed_applied_sequence) ... ok
+test_chronology_rejects_regressed_elapsed_time (__main__.WorkspaceStartupChronology.test_chronology_rejects_regressed_elapsed_time) ... ok
+test_chronology_rejects_regressed_submitted_sequence (__main__.WorkspaceStartupChronology.test_chronology_rejects_regressed_submitted_sequence) ... ok
+test_command_counts_delta_and_final_acknowledgment_remain_strict (__main__.WorkspaceStartupChronology.test_command_counts_delta_and_final_acknowledgment_remain_strict) ... ok
+test_existing_header_full_prefix_coalescing_remains_legal (__main__.WorkspaceStartupChronology.test_existing_header_full_prefix_coalescing_remains_legal) ... ok
+test_existing_upper_prefix_can_first_copy_after_origin (__main__.WorkspaceStartupChronology.test_existing_upper_prefix_can_first_copy_after_origin) ... ok
+test_final_copy_cannot_change_state_without_application (__main__.WorkspaceStartupChronology.test_final_copy_cannot_change_state_without_application) ... ok
+test_first_loaded_state_requires_full_controls_and_empty_holds (__main__.WorkspaceStartupChronology.test_first_loaded_state_requires_full_controls_and_empty_holds) ... ok
+test_full_run_must_retain_the_first_loaded_origin (__main__.WorkspaceStartupChronology.test_full_run_must_retain_the_first_loaded_origin) ... ok
+test_nonpositive_origin_and_empty_chronology_are_rejected (__main__.WorkspaceStartupChronology.test_nonpositive_origin_and_empty_chronology_are_rejected) ... ok
+test_queued_ahead_loaded_startup_is_accepted (__main__.WorkspaceStartupChronology.test_queued_ahead_loaded_startup_is_accepted) ... ok
+test_same_applied_sequence_cannot_change_musical_state (__main__.WorkspaceStartupChronology.test_same_applied_sequence_cannot_change_musical_state) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 51.744s
+
+OK
+<end of output>
+Test time =  51.86 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_workspace_replay" end time: Dec 01 10:40 MST
+"test_standalone_workspace_replay" time elapsed: 00:00:51
+----------------------------------------------------------
+
+269/272 Testing: test_standalone_replay_boundaries
+269/272 Test: test_standalone_replay_boundaries
+Command: "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/cmake" "-E" "env" "HAMMOND_STANDALONE_EXECUTABLE=/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/hammond_standalone" "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12" "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ/apps/standalone/native_tests/test_standalone_replay_boundaries.py"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_replay_boundaries" start time: Dec 01 10:40 MST
+Output:
+----------------------------------------------------------
+Replay boundary executable SHA-256: 7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3
+test_equal_time_actions_preserve_source_order (__main__.ReplayBoundaryAcceptance.test_equal_time_actions_preserve_source_order) ... ok
+test_held_completion_captures_before_joined_shutdown (__main__.ReplayBoundaryAcceptance.test_held_completion_captures_before_joined_shutdown) ... ok
+test_input_aliases_never_overwrite_input_or_other_destinations (__main__.ReplayBoundaryAcceptance.test_input_aliases_never_overwrite_input_or_other_destinations) ... ok
+test_maximum_byte_file_preserves_unicode_path_and_loads (__main__.ReplayBoundaryAcceptance.test_maximum_byte_file_preserves_unicode_path_and_loads) ... ok
+test_maximum_resize_plan_drains_without_extending_grace (__main__.ReplayBoundaryAcceptance.test_maximum_resize_plan_drains_without_extending_grace) ... ok
+test_quit_interrupts_and_does_not_handle_later_save_or_note (__main__.ReplayBoundaryAcceptance.test_quit_interrupts_and_does_not_handle_later_save_or_note) ... ok
+test_rejected_input_files_and_mixed_mode_preserve_sentinels (__main__.ReplayBoundaryAcceptance.test_rejected_input_files_and_mixed_mode_preserve_sentinels) ... ok
+test_tied_resizes_preserve_each_pointer_geometry_and_note_owner (__main__.ReplayBoundaryAcceptance.test_tied_resizes_preserve_each_pointer_geometry_and_note_owner) ... ok
+test_zero_and_maximum_nonmutating_events_have_no_smoke_note (__main__.ReplayBoundaryAcceptance.test_zero_and_maximum_nonmutating_events_have_no_smoke_note) ... ok
+Actual replay boundary subprocesses: 29; preserved setup rejections: 19
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.093s
+
+OK
+<end of output>
+Test time =   5.20 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_replay_boundaries" end time: Dec 01 10:40 MST
+"test_standalone_replay_boundaries" time elapsed: 00:00:05
+----------------------------------------------------------
+
+272/272 Testing: test_standalone_input_replay
+272/272 Test: test_standalone_input_replay
+Command: "/workspace/scratch/f0f97bf6bf11/build-native/apps/standalone/test_standalone_input_replay"
+Directory: /workspace/scratch/f0f97bf6bf11/build-native/apps/standalone
+"test_standalone_input_replay" start time: Dec 01 10:40 MST
+Output:
+----------------------------------------------------------
+standalone replay acceptance (SDL dummy): 772 valid parses, 241 atomic parser rejections, 4 regular-file loads, 13 atomic file rejections, 74 forged-plan rejections, 172 checked queue actions, 21 acknowledged markers, 11 expected runtime failures, 4 lifetime cycles
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"test_standalone_input_replay" end time: Dec 01 10:40 MST
+"test_standalone_input_replay" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 01 10:40 MST
+
+input =  22.51 sec*proc
+
+library =  22.51 sec*proc
+
+midi =  61.60 sec*proc
+
+native = 205.75 sec*proc
+
+standalone = 205.75 sec*proc
+
+workspace =  51.86 sec*proc
+

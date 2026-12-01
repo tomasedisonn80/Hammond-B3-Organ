@@ -10,14 +10,22 @@ Recover all of [AGENTS](../AGENTS.md) and [PLAN](PLAN.md), then the current
 The old pending native-browser descriptions below are dated history; this
 increment implements that standalone workflow and preserves its separate gates.
 
-1. Close the source-specific acceptance queue in the current checkpoint: preserve
-   the original 269/272 run, independently admitted P1 and legacy-modal repairs,
-   rebuilt header/main consumers, exact test results and actual capture/install
-   identities. Complete 100 actual distinct handoffs and strict record validation.
-2. Publish accepted work through root with fresh remote inspection, expected-head
-   guard and no force; independently verify commit/tree/parents/contents and
-   observe every required hosted job at that exact source. Retain failures and
-   cancellations. Do not retry unchanged source merely for green or widen guards.
+1. Recover the first draft candidate `ecd89b5e`, its exact tested merge `058fb2f`,
+   the [original CI matrix](development/2026-12-01-prealpha/reports/first-candidate-ci.json)
+   and the separately reviewed [Windows corrections](development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md).
+   All100 actual handoffs are accepted. Recover A087's actual original canonical
+   route to close strict records; do not guess it or count another worker in its place.
+   Preserve original269/272 and all separate source-bound failures and repairs.
+   The [Intel timing review](development/2026-12-01-prealpha/reports/intel-preset-timing-review.txt)
+   calls for bounded target profiling under the unchanged complete workload and
+   30-second guard. CI already runs serially; RUN_SERIAL is not a supported repair.
+2. Root publishes the changed candidate only after every prior job is terminal,
+   using a fresh expected branch head and no force. Independently verify its
+   commit/tree/parents/contents and every source-specific hosted job, retaining
+   cancellations and unexecuted `macos-15` scope. Do not infer an actual architecture
+   from those runner-less slots or retry unchanged source
+   for green or widen guards. Keep final main integration blocked until the strict
+   record and remaining acceptance gates are satisfied; a draft PR is preservation.
 3. With the developer increment closed, perform real VST3 host loading, automation,
    saved-state restoration and CC11 bus/channel journeys on named platforms;
    standalone audio/MIDI device, real display/DPI and input journeys. Software

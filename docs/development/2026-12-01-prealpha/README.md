@@ -12,6 +12,15 @@ The [scope](SCOPE.md), [readiness matrix](READINESS.md),
 platform and product gates. This document records the reviewed local candidate;
 the exact published commit and its hosted outcomes must be assessed separately.
 
+The first candidate is retained in
+[draft PR #1](https://github.com/tomasedisonn80/Hammond-B3-Organ/pull/1).
+Its [original hosted record](reports/first-candidate-ci.json) and separately
+reviewed [Windows portability corrections](WINDOWS_PORTABILITY.md) preserve
+failed, successful and cancelled observations. The successor changes one explicit
+SDL conversion and one test's path expectation, with separate local qualification.
+Use the PR's actual revision for later hosted results; main/session closure still
+requires the missing A087 worker route and the remaining acceptance gates.
+
 ## Start with the standalone
 
 For keyboard and pointer use, start with physical MIDI disabled. The following
@@ -93,7 +102,7 @@ bump, tagged binary release or signing operation is implied.
 | Legacy modal repair | Eight current-app suites in the first 9/9 batch, followed by a separate 3/3 rebuilt-consumer batch. Its first old-probe observation is excluded from final-main qualification. |
 | SDK-free build | All-target Release build and 7/7 new pure suites; 216 registered tests are inventory, not a full 216-test execution. |
 | VST3 | 8/8 local gates and 47 actual-module validator successes, with unsupported-rate and teardown diagnostics retained. No DAW qualification follows from this. |
-| Sanitizers | Final browser-input and maximum MIDI-navigation wrappers pass 2/2 with address/undefined checks. Local leaks are disabled because the original tracing environment rejects LSan; hosted strict policy remains unchanged. |
+| Sanitizers | First-candidate/pre-portability browser-input and maximum MIDI-navigation wrappers pass 2/2 with address/undefined checks. Local leaks are disabled because the original tracing environment rejects LSan; hosted strict policy remains unchanged. |
 | Visuals | Nine actual application captures and an independent admission. Two complete closed-instrument frames remain pixel- and PNG-identical to their genuine retained baseline. |
 | Installation | Two literal installed-guide workflows ran from a relocated 17-file MIDI-OFF package. The final documentation-only copy refresh preserves the executable, scripts and the other 16 payload files. |
 

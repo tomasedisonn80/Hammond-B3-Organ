@@ -1,0 +1,75 @@
+{
+  "kind": "a100-windows-portability-handoff-review-v1",
+  "reviewer": "/root/a100_final_readiness_handoff; same worker, no additional credit",
+  "observed_utc": "2026-12-01T17:55:23.084096+00:00",
+  "decision": "Admit the bounded Windows repair handoff and retained local evidence; no new production blocker. Final original-CI aggregation and successor exact-source hosted admission remain separate.",
+  "scope": "Read-only source/document/evidence review. No build, application, test suite, checker, repository edit, immutable-note change or publication executed.",
+  "original_candidate": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+  "actual_tested_merge": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+  "verified_common_git_tree": "430ea5288bc024d93beebc3673c82d9071eed408",
+  "independent_checks": {
+    "current_inputs": 707,
+    "source_hash_mismatches": 0,
+    "exact_changed_inputs": [
+      "apps/standalone/ScriptedInput.cpp",
+      "tests/test_compare_performance_plate.py"
+    ],
+    "both_complete_source_reversals_match_candidate": true,
+    "python_method_names_and_signatures_preserved": 95,
+    "assertion_call_bodies_preserved": 277,
+    "copied_evidence_and_runtime_review_hashes_verified": 10,
+    "focus_xml": "7 cases, zero failures/skips/disabled; retained CTest wall 205.81 seconds",
+    "p1_xml": "1 case, zero failures/skips/disabled; 95 methods, retained CTest wall 2.13 seconds",
+    "rebuilt_release_artifacts_hash_and_original_byte_equality_verified": 5,
+    "immutable_note_hashes_verified": 100,
+    "ledger_and_checker_equal_candidate_bytes": true,
+    "a087_canonical_route": null,
+    "original_windows_warning_seen_in_retained_job_log": "C4244 SDL_WindowEventID to Uint8; C2220 with warnings treated as errors"
+  },
+  "corrections_reported_and_rechecked": [
+    "WINDOWS_PORTABILITY and DEVELOPMENT_LOG now preserve method names/signatures and assertion bodies without claiming the edited method body unchanged.",
+    "READINESS acceptance rows label the older 2/2 instrumented observations first-candidate/pre-portability; Release binary equality supplies no sanitizer equality.",
+    "Current cancellation wording names macos-15, no acquired runner/no steps, and unobserved actual architecture."
+  ],
+  "additional_label_followups": {
+    "session_readme_sanitizer_row_explicitly_first_candidate": false,
+    "readiness_main_repair_row_no_ambiguous_current_source": false,
+    "requested_text": "Consistently label the session README sanitizer row and READINESS historical eleven-gate main-repair row as first-candidate/pre-portability observations; no new execution requested."
+  },
+  "pending_handoff_inputs": [
+    "reports/first-candidate-ci.json is intentionally absent pending all original native jobs becoming terminal; its current Markdown links are expected placeholders, not an admitted complete matrix.",
+    "CHECKPOINT and ROOT_INTEGRATION append remain root-owned pending that complete original matrix.",
+    "Original native strict and Intel jobs were reported nonterminal by root; this review grants no terminal outcome or leak pass.",
+    "Publish the changed candidate only after original jobs terminate; verify successor remote identity and actual tested CI revision without modifying guards."
+  ],
+  "preserved_boundaries": [
+    "Original Windows exception-detail bodies are unavailable; native-path spelling remains a source-supported diagnosis.",
+    "Local GNU Release passes and byte equality do not establish a repaired Windows outcome or new gallery/device/DAW execution.",
+    "Original 269/272, separate later repair observations, historical failures and strict leak policy remain intact.",
+    "Main integration/session closure remain blocked by the unrecovered A087 route; no invented route or weakened checker.",
+    "Physical/connected-model, host/device/display/accessibility, callback retirement/deadline, rights/signing and whole-interface 1:1 exits remain unwaived."
+  ],
+  "reviewed_document_sha256": {
+    "README.md": "64c7d07b44b8fddefae8868e525118fdfcfd85766ced1976d8a844c6eb06753d",
+    "docs/STATUS.md": "4615861f2e16bc706b95d3ce06c20ff8ece95d22dc587df3bbee09948a8b5395",
+    "docs/NEXT_STEPS.md": "1be1d265f97f03ad10cc8424ed0fda6ddcc064158725e9758ac9e0fa3d0debb0",
+    "docs/DEVELOPMENT_LOG.md": "fbb54647093518bc9e9a34b94a54141327be1e3195327f9dd1640adea289d9ec",
+    "docs/development/2026-12-01-prealpha/README.md": "a89e73bf6c82e256f58678789280c1596cf52e2f4b50f04d2bfe6e51c8a38204",
+    "docs/development/2026-12-01-prealpha/READINESS.md": "aaa81780e82087168cb9e49f3f9287437acdfa3ba6ffbe7dccbb8bbc846e5962",
+    "docs/development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md": "90511d36a600fc29d48341b2189e36f80723943ec2a93eb45fbe39a038e3e236"
+  },
+  "reviewed_repair_report_sha256": {
+    "windows-focus-conversion-LastTest.log": "c2c081f7864e3ea23dc13b2be54502c863d028685240a0dbf46bef592cf8b74f",
+    "windows-focus-conversion-local.log": "cb98806bfadfef43bba0fc9563b1cb3b1a2f17674c7e3dbf2951d4dd3f5544aa",
+    "windows-focus-conversion-local.xml": "41d2697dbd51a2cd53dc2d38ed259c462ffab2118b570ff235e649e3e2f9ec01",
+    "windows-focus-conversion-review.json": "57855597240c61e96ea8d59edfb5c041ae2f19cd607b0be8cbb68f007e058f54",
+    "windows-focus-conversion-runtime-admission.json": "518e61e16e01ee7d5dd0136fd0898b7125091c9171b384e0a4819532112f0628",
+    "windows-p1-path-diagnosis.md": "13b8ec0ef4d888cd2b97e1430761ee97111f8c0539bcc349fe662950a3af32af",
+    "windows-p1-path-local.log": "64ba3f9a17d5b89d46992593da56b74d2e439d996beb8712afe805c232a61073",
+    "windows-p1-path-local.xml": "4fc812bdcd13ad127037a4898ba05a59faa083b3ee0a215985077f28a6e5df15",
+    "windows-p1-path-runtime-admission.json": "5ea09f41eac34a317fb1fdb417fc199efd84bae109bd75a97ee86e5464020cca",
+    "windows-p1-source-identities.json": "21ca2a7a90c563b050170fd18277206360d52b701a1a1631f89fbfba424d0c6b",
+    "windows-portability-inputs.json": "ba93977f6a2dc73c17b40f890eb050c965f48c37156f29448e232d0897a33dd8",
+    "windows-portability-local.json": "133c7df719b36dd47e0e257aa93a56a127487fbe2cbcc23ff9112554a3f992c0"
+  }
+}

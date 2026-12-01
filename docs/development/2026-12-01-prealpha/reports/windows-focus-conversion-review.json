@@ -1,0 +1,96 @@
+{
+  "attempt": 1,
+  "candidate_commit": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+  "consumer_targets": [
+    "hammond_standalone_replay",
+    "hammond_standalone",
+    "hammond_standalone_calibration_probe",
+    "test_standalone_input_replay"
+  ],
+  "decision": "ADMIT_ONLY_EXPLICIT_UINT8_CONVERSION_OF_THE_UNCHANGED_TWO_FOCUS_ENUM_VALUES",
+  "excluded_changes": [
+    "No warning suppression, /WX removal, timeout/workload/test expectation changes, SDK changes or broad enum conversions.",
+    "No repository, note, build, application, test or remote mutation by this review."
+  ],
+  "existing_direct_cases": [
+    "test_focus_gained_parser_rejections",
+    "test_focus_gained_queue",
+    "test_focus_gained_plan_pointer",
+    "test_focus_gained_failures"
+  ],
+  "full_source_reversal_exact": true,
+  "limits": [
+    "Static source admission is not a successful Windows compilation or native runtime result.",
+    "A later passing source cannot rewrite this attempt-1 build failure or resolve prior Intel timing, cancellations, hardware or full-product gates."
+  ],
+  "observed_error": {
+    "column": 77,
+    "compiler": "MSVC 19.44.35230.0",
+    "error": "C2220 warning treated as error",
+    "exit_code": 1,
+    "line": 523,
+    "log_sha256": "6d30da6ef9b2d9722cef6b77162244fff4c05e5c90f20b51d9ef53f4bbf85ff2",
+    "native_acceptance_executed": false,
+    "source": "apps/standalone/ScriptedInput.cpp",
+    "step": "Build the application and every standalone acceptance input",
+    "target": "hammond_standalone_replay",
+    "warning": "C4244 conversion from SDL_WindowEventID to Uint8, possible loss of data",
+    "warning_occurrences": [
+      "2026-12-01T17:27:01.4420286Z     17>D:\\a\\Hammond-B3-Organ\\Hammond-B3-Organ\\apps\\standalone\\ScriptedInput.cpp(523,77): warning C4244: '=': conversion from 'SDL_WindowEventID' to 'Uint8', possible loss of data [D:\\a\\Hammond-B3-Organ\\Hammond-B3-Organ\\build-standalone\\apps\\standalone\\hammond_standalone_replay.vcxproj]",
+      "2026-12-01T17:30:20.7984939Z          D:\\a\\Hammond-B3-Organ\\Hammond-B3-Organ\\apps\\standalone\\ScriptedInput.cpp(523,77): warning C4244: '=': conversion from 'SDL_WindowEventID' to 'Uint8', possible loss of data [D:\\a\\Hammond-B3-Organ\\Hammond-B3-Organ\\build-standalone\\apps\\standalone\\hammond_standalone_replay.vcxproj]"
+    ]
+  },
+  "proposed_exact_replacement": "            event.window.event = static_cast<Uint8>(input.kind == ScriptedInputKind::FocusLost ?\n                SDL_WINDOWEVENT_FOCUS_LOST : SDL_WINDOWEVENT_FOCUS_GAINED);",
+  "proposed_source_sha256": "58a3a0f6563ba4669a689e7a7f8d9a19d129e57f73d8c3f7c0f6d9b9c54c6dfe",
+  "qualification_required": [
+    "Review actual one-expression diff and rebuild replay archive plus all three direct executable consumers coherently.",
+    "Execute unchanged input-replay, browser-input-app and native-calibration gates plus affected ordinary application replay selection; preserve existing method assertions, event counts and timeouts.",
+    "Obtain fresh exact-source Windows build with unchanged /W4 /WX and actual ordinary 91-gate acceptance; observe all six native successor jobs including strict55/46/87 without overriding leak policy.",
+    "Keep candidate build failure and skipped downstream gates immutable; wait all current 16 jobs terminal before any same-ref push."
+  ],
+  "reasoning": [
+    "The two operands of the conditional are SDL_WindowEventID enumerators; the condition is runtime input.kind.",
+    "Within this switch arm, FocusLost chooses 13 and FocusGained chooses 12. Both fit the exact Uint8 field without loss.",
+    "The proposed cast makes this existing conversion explicit without changing the condition, values, control flow, event type/window ID, marker accounting, scheduling, pointer ownership or error behavior.",
+    "Adjacent SIZE_CHANGED assigns the single constant 6; key/button state and repeat assignments use bounded integer/macro alternatives, not this enum conditional. No second window.event enum conditional was found in apps/standalone; the original hosted log contains only this C4244 warning, repeated in the build summary."
+  ],
+  "recorded_utc": "2026-12-01T17:34:53.854235+00:00",
+  "replaced_exact_bytes": "            event.window.event = input.kind == ScriptedInputKind::FocusLost ?\n                SDL_WINDOWEVENT_FOCUS_LOST : SDL_WINDOWEVENT_FOCUS_GAINED;",
+  "reviewer": "A090, same worker; no additional credit",
+  "sdl": {
+    "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+    "field_type": "SDL_WindowEvent.event: Uint8",
+    "header_sha256": {
+      "SDL_events.h": "ceb7bc717342e652e2c432fd1dd08a5508575cea6bd8615fb4ddea63c071ddc4",
+      "SDL_stdinc.h": "33edc0b35512b86162d1affe9df95165b4bc514a90b17238420efe85d24ca8a1",
+      "SDL_video.h": "82ab63ff37834cd4bfcee490b8e37fb892bbb0b31a1a7913ec13c329271ca5ff"
+    },
+    "uint8_definition": "typedef uint8_t Uint8; range 0..255",
+    "version": "2.32.10",
+    "window_event_enum": {
+      "SDL_WINDOWEVENT_CLOSE": 14,
+      "SDL_WINDOWEVENT_DISPLAY_CHANGED": 18,
+      "SDL_WINDOWEVENT_ENTER": 10,
+      "SDL_WINDOWEVENT_EXPOSED": 3,
+      "SDL_WINDOWEVENT_FOCUS_GAINED": 12,
+      "SDL_WINDOWEVENT_FOCUS_LOST": 13,
+      "SDL_WINDOWEVENT_HIDDEN": 2,
+      "SDL_WINDOWEVENT_HIT_TEST": 16,
+      "SDL_WINDOWEVENT_ICCPROF_CHANGED": 17,
+      "SDL_WINDOWEVENT_LEAVE": 11,
+      "SDL_WINDOWEVENT_MAXIMIZED": 8,
+      "SDL_WINDOWEVENT_MINIMIZED": 7,
+      "SDL_WINDOWEVENT_MOVED": 4,
+      "SDL_WINDOWEVENT_NONE": 0,
+      "SDL_WINDOWEVENT_RESIZED": 5,
+      "SDL_WINDOWEVENT_RESTORED": 9,
+      "SDL_WINDOWEVENT_SHOWN": 1,
+      "SDL_WINDOWEVENT_SIZE_CHANGED": 6,
+      "SDL_WINDOWEVENT_TAKE_FOCUS": 15
+    }
+  },
+  "source_sha256": "c09ca655eee402520beba17676caf5b99dccbf8c2e777d20fab0660ddb87f91d",
+  "tested_merge_commit": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+  "windows_job": 142840912870,
+  "workflow_run": 46702866686
+}

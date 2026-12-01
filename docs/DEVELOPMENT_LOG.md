@@ -1,5 +1,31 @@
 # Development log
 
+## 2026-12-01 — Draft candidate publication and Windows portability corrections
+
+All100 distinct new workers completed substantive accepted handoffs. The ledger
+retains100 note hashes and99 known canonical routes; missing A087 routing metadata
+still fails the unchanged strict checker. Main and final session closure remain
+blocked. Candidate `ecd89b5e30496375f458d07ec340bbfc6cb34b03` was independently
+verified through API and Git, then preserved in
+[draft PR #1](https://github.com/tomasedisonn80/Hammond-B3-Organ/pull/1).
+Its actual test merge `058fb2f73cf5544a03670c00e810a38dd43cbd9e` has the identical
+8,853-file tree, including all214 intended changed files and707 source inputs.
+
+The first [hosted record](development/2026-12-01-prealpha/reports/first-candidate-ci.json)
+preserves Windows standalone C4244/C2220 during compilation and Windows core
+215/216 with two P1 missing-path diagnostic subtest failures, plus Intel native
+90/91 with preset-raster30.06s/30s. It also retains named successful configurations and `macos-15` cancellations with runner ID 0 and no steps; actual runner architecture remains unobserved.
+Original logs, archives, source identities and unavailable child-report limits
+remain intact; later results cannot rewrite them.
+
+The [reviewed correction](development/2026-12-01-prealpha/WINDOWS_PORTABILITY.md)
+adds one explicit Uint8 conversion and changes one test-only expected path string.
+The comparator, all95 method names/signatures and277 assertion-call bodies, workflows,
+warning policy, criteria and timeouts remain. Seven local native CTests pass in
+205.81s; all five rebuilt replay artifacts are byte-identical. The existing P1
+source CTest passes95 methods /1CTest in2.13s. Fresh successor Windows and complete
+hosted outcomes remain separate from these local observations.
+
 ## 2026-12-01 — Native named library and VST3 expression pre-alpha increment
 
 A new 100-worker development request starts from `fa48edad313f8f888b5a256147527496589ae179`.

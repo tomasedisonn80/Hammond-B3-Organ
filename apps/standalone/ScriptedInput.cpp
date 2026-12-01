@@ -520,8 +520,8 @@ bool ScriptedInput::pump(std::uint64_t elapsed_ms, std::string& error) {
         case ScriptedInputKind::FocusGained:
             event.type = SDL_WINDOWEVENT;
             event.window.windowID = window_id_;
-            event.window.event = input.kind == ScriptedInputKind::FocusLost ?
-                SDL_WINDOWEVENT_FOCUS_LOST : SDL_WINDOWEVENT_FOCUS_GAINED;
+            event.window.event = static_cast<Uint8>(input.kind == ScriptedInputKind::FocusLost ?
+                SDL_WINDOWEVENT_FOCUS_LOST : SDL_WINDOWEVENT_FOCUS_GAINED);
             break;
         case ScriptedInputKind::Quit:
             event.type = SDL_QUIT;

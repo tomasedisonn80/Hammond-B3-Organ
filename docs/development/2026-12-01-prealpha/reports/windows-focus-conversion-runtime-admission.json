@@ -1,0 +1,166 @@
+{
+  "candidate_commit": "ecd89b5e30496375f458d07ec340bbfc6cb34b03",
+  "changed_from_candidate_at_seven_gate_run": [
+    "apps/standalone/ScriptedInput.cpp"
+  ],
+  "complete_source_reversal": true,
+  "ctest_wall_seconds": 205.81,
+  "decision": "ADMIT_EXACT_CAST_AND_RETAINED_LOCAL_SEVEN_GATE_QUALIFICATION_ONLY",
+  "discovery_matches_original_commands_and_properties": true,
+  "hosted_original_merge": "058fb2f73cf5544a03670c00e810a38dd43cbd9e",
+  "input_count": 707,
+  "junit": {
+    "disabled": "0",
+    "failures": "0",
+    "hostname": "855e89abfb82",
+    "name": "Linux-c++",
+    "skipped": "0",
+    "tests": "7",
+    "time": "205",
+    "timestamp": "2026-12-01T10:36:51"
+  },
+  "kind": "a090-independent-c4244-local-runtime-admission-v1",
+  "later_change_scope": "The separate P1 Python expectation change occurred after these seven native gates; it is outside this cast qualification.",
+  "limits": [
+    "GNU 14.2 Release in the same Linux build only; no new Windows compilation, leak qualification, actual capture or device evidence.",
+    "Current original candidate hosted C4244 failure and its unexecuted downstream gates remain failed/unrun.",
+    "The retained 707-entry pre/post maps and original raw process receipts establish the recorded run identity; the current worktree contains the separate later P1 test expectation edit.",
+    "Full hosted successor six-job qualification remains required, without retries solely for green results or changes to workload, warnings, guards or leak policy."
+  ],
+  "live_later_changes_from_qualified_run": [
+    "tests/test_compare_performance_plate.py"
+  ],
+  "note_sha256": "d2aec6658e1215d61e0e9a4cc014f105226e87e1f7fe88daaa3a455eca2cd353",
+  "observed_utc": "2026-12-01T17:48:05.258083+00:00",
+  "process": {
+    "command": [
+      "/workspace/scratch/f0f97bf6bf11/tooling/cmake/data/bin/ctest",
+      "--test-dir",
+      "/workspace/scratch/f0f97bf6bf11/build-native",
+      "-C",
+      "Release",
+      "-R",
+      "^test_standalone_(input_replay|browser_input_app|native_calibration|native_midi_replay|workspace_replay|workflows|replay_boundaries)$",
+      "--no-tests=error",
+      "--output-on-failure",
+      "--output-junit",
+      "/workspace/scratch/f0f97bf6bf11/evidence/windows-c4244-repair/ctest.xml"
+    ],
+    "cwd": "/workspace/scratch/f0f97bf6bf11/Hammond-B3-Organ",
+    "elapsed_seconds": 205.8261060849909,
+    "exit_code": 0,
+    "selected_names": [
+      "test_standalone_browser_input_app",
+      "test_standalone_native_calibration",
+      "test_standalone_native_midi_replay",
+      "test_standalone_workflows",
+      "test_standalone_workspace_replay",
+      "test_standalone_replay_boundaries",
+      "test_standalone_input_replay"
+    ],
+    "started_utc": "2026-12-01T17:36:51.822746+00:00"
+  },
+  "python_methods_from_full_lasttest": {
+    "test_standalone_browser_input_app": 8,
+    "test_standalone_native_calibration": 9,
+    "test_standalone_native_midi_replay": 15,
+    "test_standalone_replay_boundaries": 9,
+    "test_standalone_workflows": 13,
+    "test_standalone_workspace_replay": 19
+  },
+  "qualified_source_sha256": "58a3a0f6563ba4669a689e7a7f8d9a19d129e57f73d8c3f7c0f6d9b9c54c6dfe",
+  "rebuilt_artifacts": [
+    {
+      "bytes": 4530064,
+      "exact_original_byte_equality": true,
+      "name": "hammond_standalone",
+      "sha256": "7436d9618e958f362085d9750713cda439b62785bb9a1a24d458836509a2bbd3"
+    },
+    {
+      "bytes": 4574760,
+      "exact_original_byte_equality": true,
+      "name": "hammond_standalone_calibration_probe",
+      "sha256": "a35e770213d56b9286b9a356af01b51092245699c92ac7e0663f9196d9ae2b14"
+    },
+    {
+      "bytes": 2349128,
+      "exact_original_byte_equality": true,
+      "name": "test_standalone_input_replay",
+      "sha256": "67fec6647f3ed48c7f5917192de1b56740cef61659ad971d2610d0e022397649"
+    },
+    {
+      "bytes": 65744,
+      "exact_original_byte_equality": true,
+      "name": "ScriptedInput.cpp.o",
+      "sha256": "ce305da8ea1f0b6696e8f12ac617cb1bbfce7c4d877495606780b9c0d12dd9cc"
+    },
+    {
+      "bytes": 67218,
+      "exact_original_byte_equality": true,
+      "name": "libhammond_standalone_replay.a",
+      "sha256": "69d031e00ca689f0891de670e9294dc5ae8cfc8813de5e800d682b851f3e6b0a"
+    }
+  ],
+  "receipt_sha256": {
+    "a090-retained-LastTest.log": "c2c081f7864e3ea23dc13b2be54502c863d028685240a0dbf46bef592cf8b74f",
+    "a090-source-review.json": "57855597240c61e96ea8d59edfb5c041ae2f19cd607b0be8cbb68f007e058f54",
+    "build.log": "e8979fd310284227e05267bc8d2d18865c66453431033bb73ead3f1607735f2d",
+    "configure.log": "f2f69838e04dd12c896ee67ccd7b5cc3b96deb98cddaefa8e28f1a13e47ae242",
+    "ctest-discovery.json": "a58f9c774520306732c76b3767d01903a9f4e5ec5a875eb6eaa65a4e936f8a8d",
+    "ctest-process.json": "2a2a6b02fb748a8c73782295afa0d4c8352641403695261c8d46c54308733b91",
+    "ctest.log": "cb98806bfadfef43bba0fc9563b1cb3b1a2f17674c7e3dbf2951d4dd3f5544aa",
+    "ctest.xml": "41d2697dbd51a2cd53dc2d38ed259c462ffab2118b570ff235e649e3e2f9ec01",
+    "local-admission-root.json": "5d7060c1848b2a19f8cb585f34804b5906c6a1a83839ed9dfa340771edcc6bb8",
+    "original-inputs.json": "65fc329bd3dcf0ba64b7b5270012e8c1d34a0f9d40a6ee2c1b3b878843f63097",
+    "rebuilt-artifact-identity.json": "f5f5d795d2b4cd9298cf1b7594a1f2092083dae3b804afcaba02c0c8d25e06a3",
+    "source-inputs-before.json": "994b8c5e7b1b2f13d2b0c61b140afef4f2e15cdf6bb662acff1a1bcaeca74af0"
+  },
+  "reported_python_skips": [],
+  "retained_pre_post_input_hash_maps_equal": true,
+  "reviewer": "A090 reused, no new worker credit",
+  "source_build_workflow_guards_unchanged": true,
+  "test_cases": [
+    {
+      "classname": "test_standalone_browser_input_app",
+      "name": "test_standalone_browser_input_app",
+      "status": "run",
+      "time": "22.5134"
+    },
+    {
+      "classname": "test_standalone_native_calibration",
+      "name": "test_standalone_native_calibration",
+      "status": "run",
+      "time": "20.4417"
+    },
+    {
+      "classname": "test_standalone_native_midi_replay",
+      "name": "test_standalone_native_midi_replay",
+      "status": "run",
+      "time": "41.1591"
+    },
+    {
+      "classname": "test_standalone_workflows",
+      "name": "test_standalone_workflows",
+      "status": "run",
+      "time": "64.5714"
+    },
+    {
+      "classname": "test_standalone_workspace_replay",
+      "name": "test_standalone_workspace_replay",
+      "status": "run",
+      "time": "51.8621"
+    },
+    {
+      "classname": "test_standalone_replay_boundaries",
+      "name": "test_standalone_replay_boundaries",
+      "status": "run",
+      "time": "5.20238"
+    },
+    {
+      "classname": "test_standalone_input_replay",
+      "name": "test_standalone_input_replay",
+      "status": "run",
+      "time": "0.0462682"
+    }
+  ]
+}

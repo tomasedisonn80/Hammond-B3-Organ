@@ -1615,7 +1615,7 @@ UiActions UiModel::activate(UiControlId control) noexcept {
                     root = self.write_root(directory, include_fixed=True)
                     if mutation == "missing":
                         (root / relative).unlink()
-                        error = relative
+                        error = repr(str(Path(relative)))[1:-1]
                     else:
                         (root / relative).write_bytes(data + b"\n")
                         error = "reviewed input SHA-256 mismatch: " + label
