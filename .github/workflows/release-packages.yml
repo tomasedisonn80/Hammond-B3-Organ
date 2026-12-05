@@ -1,0 +1,113 @@
+name: Release Packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package VST3 & Standalone (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            os: ubuntu-24.04
+            is_windows: false
+            is_macos: false
+          - platform: windows-x64
+            os: windows-2022
+            is_windows: true
+            is_macos: false
+          - platform: macos-arm64
+            os: macos-15
+            is_windows: false
+            is_macos: true
+          - platform: macos-x86_64
+            os: macos-15-intel
+            is_windows: false
+            is_macos: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libx11-dev libasound2-dev
+
+      - name: Acquire pinned VST3 SDK and SDL2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/acquire_vst3_sdk.py --destination "$RUNNER_TEMP/vst3-sdk"
+          python tools/acquire_sdl2.py --destination "$RUNNER_TEMP/sdl2"
+
+      - name: Configure and build VST3 + Standalone Studio (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-release-pkg \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON \
+            -DHAMMOND_BUILD_VST3=ON \
+            -DHAMMOND_VST3_SDK_ROOT="$RUNNER_TEMP/vst3-sdk" \
+            -DHAMMOND_BUILD_STANDALONE=ON \
+            -DHAMMOND_SDL2_ROOT="$RUNNER_TEMP/sdl2"
+          cmake --build build-release-pkg --config Release \
+            --target HammondB3 validator hammond_b3_studio hammond_standalone --parallel 2
+          ctest --test-dir build-release-pkg -C Release -R '^hammond_vst3_validator$' --output-on-failure
+
+      - name: Configure and build VST3 + Standalone Studio (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-release-pkg -G "Visual Studio 17 2022" -A x64 \
+            -DBUILD_TESTING=ON \
+            -DHAMMOND_BUILD_VST3=ON \
+            -DHAMMOND_VST3_SDK_ROOT="$RUNNER_TEMP/vst3-sdk" \
+            -DHAMMOND_BUILD_STANDALONE=ON \
+            -DHAMMOND_SDL2_ROOT="$RUNNER_TEMP/sdl2"
+          cmake --build build-release-pkg --config Release \
+            --target HammondB3 validator hammond_b3_studio hammond_standalone --parallel 2
+          ctest --test-dir build-release-pkg -C Release -R '^hammond_vst3_validator$' --output-on-failure
+
+      - name: Assemble release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="dist/HammondB3-${{ matrix.platform }}"
+          mkdir -p "$STAGE"
+          VST3_PATH="$(cat build-release-pkg/hammond-vst3-path-Release.txt | tr -d '\r\n')"
+          cp -R "$VST3_PATH" "$STAGE/"
+          if [ "${{ matrix.is_windows }}" = "true" ]; then
+            cp build-release-pkg/apps/standalone/Release/hammond_b3_studio.exe "$STAGE/"
+            cp build-release-pkg/apps/standalone/Release/hammond_standalone.exe "$STAGE/"
+          else
+            cp build-release-pkg/apps/standalone/hammond_b3_studio "$STAGE/"
+            cp build-release-pkg/apps/standalone/hammond_standalone "$STAGE/"
+          fi
+          cp README.md THIRD_PARTY_NOTICES.md "$STAGE/"
+          ls -la "$STAGE"
+
+      - name: Upload release package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HammondB3-${{ matrix.platform }}
+          path: dist/HammondB3-${{ matrix.platform }}

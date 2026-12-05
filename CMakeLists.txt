@@ -234,6 +234,11 @@ target_link_libraries(hammond_rotary_render PRIVATE hammond_core)
 target_include_directories(hammond_rotary_render PRIVATE "${HAMMOND_GENERATED_INCLUDE_DIR}")
 hammond_configure_target(hammond_rotary_render)
 
+add_executable(hammond_production_verify tools/production_verify.cpp)
+target_link_libraries(hammond_production_verify PRIVATE hammond_core hammond_ui)
+hammond_configure_target(hammond_production_verify)
+add_dependencies(hammond_production_verify hammond_profile)
+
 # All offline tools receive lossless Windows argv through wmain. Keep this
 # executable-only startup option away from the core, tests and optional plugin.
 if(MINGW)

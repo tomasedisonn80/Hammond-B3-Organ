@@ -27,7 +27,7 @@
         nullptr, surf.rgba_data(), static_cast<size_t>(w) * static_cast<size_t>(h) * 4U, nullptr);
     CGImageRef img = CGImageCreate(
         static_cast<size_t>(w), static_cast<size_t>(h), 8, 32, static_cast<size_t>(w) * 4U,
-        cs, kCGBitmapByteOrderDefault | kCGImageAlphaNoneSkipLast,
+        cs, static_cast<CGBitmapInfo>(kCGBitmapByteOrderDefault) | static_cast<CGBitmapInfo>(kCGImageAlphaNoneSkipLast),
         provider, nullptr, false, kCGRenderingIntentDefault);
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
     if (ctx && img) {

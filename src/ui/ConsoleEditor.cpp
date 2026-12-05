@@ -33,15 +33,6 @@ constexpr std::array<std::string_view, 9> kFootageLabels{
 constexpr std::array<std::string_view, 8> kCategories{
     "All", "Jazz", "Gospel", "Rock", "Blues & Soul", "Funk & R&B", "Ballad & Pop", "Solo & Reference"};
 
-constexpr std::array<std::uint32_t, 9> kUpperBankBIds{
-    3101, 3102, 3103, 3104, 3105, 3106, 3107, 3108, 3109};
-constexpr std::array<std::uint32_t, 9> kUpperBankAIds{
-    3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009};
-constexpr std::array<std::uint32_t, 9> kLowerBankBIds{
-    4101, 4102, 4103, 4104, 4105, 4106, 4107, 4108, 4109};
-constexpr std::array<std::uint32_t, 9> kLowerBankAIds{
-    4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009};
-
 // Lookup exact compiled parameter IDs from ParameterBridge (preserving all 47 frozen IDs).
 [[nodiscard]] std::uint32_t console_param_id(EventType type, Manual manual, std::uint8_t index) noexcept {
     for (const auto& d : parameter_descriptors()) {
@@ -237,8 +228,8 @@ void ConsoleEditor::render_header(SoftwareSurface* s, float w, float h) {
 void ConsoleEditor::draw_knob(SoftwareSurface* s, Rect bounds, std::string_view label,
                               std::uint32_t param_id, double norm, std::string_view val_text) {
     const float cx = bounds.x + bounds.w * 0.5F;
-    const float cy = bounds.y + bounds.h * 0.45F;
-    const float r = std::min(bounds.w, bounds.h) * 0.28F;
+    const float cy = bounds.y + bounds.h * 0.51F;
+    const float r = std::min(std::min(bounds.w, bounds.h) * 0.27F, 44.0F);
     if (s) {
         s->fill_circle(cx, cy, r, {32, 31, 29, 255});
         s->outline_circle(cx, cy, r, kPanelBorder, 1.5F);

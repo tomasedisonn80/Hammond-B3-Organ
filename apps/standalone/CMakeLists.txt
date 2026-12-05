@@ -668,12 +668,26 @@ if(HAMMOND_BUILD_STANDALONE)
         list(APPEND HAMMOND_STANDALONE_TEST_TARGETS
             test_standalone_audio_device test_standalone_device_removal test_standalone_callback_allocation
             test_standalone_input_replay hammond_standalone)
+    endif()
+
+    add_executable(hammond_b3_studio StudioMain.cpp "${HAMMOND_STANDALONE_PROFILE}")
+    target_link_libraries(hammond_b3_studio PRIVATE hammond_core hammond_ui SDL2::SDL2-static)
+    target_include_directories(hammond_b3_studio PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    target_compile_definitions(hammond_b3_studio PRIVATE SDL_MAIN_HANDLED)
+    hammond_configure_target(hammond_b3_studio)
+    add_dependencies(hammond_b3_studio hammond_profile)
+    if(BUILD_TESTING)
+        add_test(NAME test_studio_headless_smoke COMMAND hammond_b3_studio --headless-smoke)
+        set_tests_properties(test_studio_headless_smoke PROPERTIES TIMEOUT 30 LABELS "standalone;native")
+        list(APPEND HAMMOND_STANDALONE_TEST_TARGETS hammond_b3_studio)
         add_custom_target(hammond_standalone_test_inputs
             DEPENDS hammond_profile hammond_registration ${HAMMOND_STANDALONE_TEST_TARGETS})
     endif()
 
     if(MINGW)
         target_link_options(hammond_standalone PRIVATE -municode)
+        target_link_options(hammond_b3_studio PRIVATE -municode)
     endif()
 endif()
 

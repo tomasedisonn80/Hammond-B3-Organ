@@ -2,6 +2,15 @@
 
 A C++20 Hammond B-3/AO-28 and Leslie research instrument, guided by the repository's **500-page atlas**. The playable instrument is a **nominal dry organ** with a native standalone application, an offline renderer and an optional VST3 adapter. Its musical core has 91 continuously running sources, two 61-key manuals, 25 pedals, eighteen documentary fixed registrations, four retained drawbar banks, percussion and shared expression.
 
+## Production B-3 Organ VST3 & Standalone Studio
+
+In addition to the nominal dry reference core and legacy `hammond_standalone` console, the repository includes the full production DSP, shared native GUI, VST3 plugin, and desktop studio application:
+
+- **Full Vintage B-3 + Leslie 122/147 DSP Chain** ([`ProductionEngine`](include/hammond/ProductionEngine.h)): 91 free-running tonewheels with 9-contact keyclick, crosstalk leakage, and busbar tap-loading → 9-stage LC scanner vibrato/chorus (`V1–V3` / `C1–C3`) → oversampled AO-28 tube preamp & swell contour → Hammond spring reverb → oversampled Leslie 122/147 6550 power amp, 800 Hz passive crossover, independent horn/drum Doppler rotors, and stereo cabinet mics → studio room ambience, 3-band EQ, and soft-limiter. Toggle `dry_bypass_mode` for bit-exact dry engine output.
+- **83 VST3 Parameters & Backward-Compatible State** ([`ProductionParams`](include/hammond/ProductionParams.h)): Preserves all 47 frozen console parameter IDs (`0..46`), plugin UUIDs, and `B3CONTROLS1`–`B3CONTROLS4` state readers, adding 36 production parameters (`5001..5036`) and `B3CONTROLS5` serialization.
+- **Shared Native Cross-Platform GUI** ([`ConsoleEditor`](include/hammond/ui/ConsoleEditor.h)): Pure C++20 4-tab interface (**Play**, **Rotary & FX** with live spinning horn/drum telemetry, **Setup & MIDI**, and **42-Preset Browser** across 7 musical categories) embedded natively in VST3 (`IPlugView`: Linux X11, Windows Win32 GDI, macOS Cocoa `NSView`) and SDL2 standalone (`hammond_b3_studio`).
+- **Full MIDI Playability**: Multi-channel (Ch 1 Upper, Ch 2 Lower, Ch 3 Pedals) + configurable Single-Keyboard Split, Mod Wheel & Sustain → Leslie Speed, CC11 Expression, and CC12–20 Upper Drawbars (`IMidiMapping`).
+
 <!-- console-completion-summary:start -->
 <a id="current-integrated-source"></a>
 <a id="current-development-combined-reference-interface-and-library-foundation"></a>

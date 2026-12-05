@@ -39,10 +39,8 @@ public:
             scale_x_ <= 0.0F || scale_y_ <= 0.0F) return;
         // SDL stores viewport/clip coordinates in output pixels. Reading them
         // at scale one avoids losing their physical edges to logical rounding.
-        if (scale_x_ != 1.0F || scale_y_ != 1.0F) {
-            if (SDL_RenderSetScale(renderer_, 1.0F, 1.0F) != 0) return;
-            restore_scale_ = true;
-        }
+        if (SDL_RenderSetScale(renderer_, 1.0F, 1.0F) != 0) return;
+        restore_scale_ = true;
         SDL_Rect viewport{};
         SDL_RenderGetViewport(renderer_, &viewport);
         if (viewport.w <= 0 || viewport.h <= 0) return;
@@ -87,13 +85,10 @@ public:
     }
     void span(int first, int end, int row) const noexcept {
         if (first >= end) return;
-        const SDL_Rect rect{first, row, end - first, 1};
-        SDL_RenderFillRect(renderer_, &rect);
-    }
-    void fill_band(int first, int end, int first_row, int end_row) const noexcept {
-        if (first >= end || first_row >= end_row) return;
-        const SDL_Rect rect{first, first_row, end - first, end_row - first_row};
-        SDL_RenderFillRect(renderer_, &rect);
+        // SDL software's blended closed line omits a coincident endpoint.
+        // A one-pixel span is a point, including for fully opaque blend colors.
+        if (end - first == 1) SDL_RenderDrawPoint(renderer_, first, row);
+        else SDL_RenderDrawLine(renderer_, first, row, end - 1, row);
     }
 
 private:
@@ -182,23 +177,10 @@ void quad_rows(const UiQuad& shape, const PixelRaster& raster, Paint paint) noex
         art.byte_count != static_cast<std::size_t>(art.pitch) * static_cast<std::size_t>(art.height)) {
         return nullptr;
     }
-    const auto pixel_count = static_cast<std::size_t>(art.width) * static_cast<std::size_t>(art.height);
-    std::vector<std::uint8_t> rgba;
-    try {
-        rgba.resize(pixel_count * 4);
-    } catch (...) {
-        return nullptr;
-    }
-    for (std::size_t i = 0; i < pixel_count; ++i) {
-        rgba[i * 4 + 0] = art.pixels[i * 3 + 0];
-        rgba[i * 4 + 1] = art.pixels[i * 3 + 1];
-        rgba[i * 4 + 2] = art.pixels[i * 3 + 2];
-        rgba[i * 4 + 3] = 255;
-    }
-    auto* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
+    auto* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24,
         SDL_TEXTUREACCESS_STATIC, art.width, art.height);
     if (texture == nullptr) return nullptr;
-    if (SDL_UpdateTexture(texture, nullptr, rgba.data(), art.width * 4) != 0 ||
+    if (SDL_UpdateTexture(texture, nullptr, art.pixels, art.pitch) != 0 ||
         SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_NONE) != 0 ||
         SDL_SetTextureScaleMode(texture, SDL_ScaleModeLinear) != 0) {
         SDL_DestroyTexture(texture);
@@ -293,9 +275,6 @@ void Drawing::rounded(UiRect bounds, float radius, UiColor value) const noexcept
     const int first_row = raster.y_boundary(bounds.y);
     const int end_row = raster.y_boundary(bottom);
     color(renderer_, value);
-    int band_start = first_row;
-    int band_first = 0;
-    int band_end = 0;
     for (int row = first_row; row < end_row; ++row) {
         const double y = raster.logical_y(row);
         const double edge = std::min(y - bounds.y, bottom - y);
@@ -305,21 +284,8 @@ void Drawing::rounded(UiRect bounds, float radius, UiColor value) const noexcept
             inset = corner_radius - std::sqrt(std::max(0.0,
                 corner_radius * corner_radius - distance * distance));
         }
-        const int first = raster.x_boundary(bounds.x + inset);
-        const int end = raster.x_boundary(right - inset);
-        if (row == first_row) {
-            band_start = row;
-            band_first = first;
-            band_end = end;
-        } else if (first != band_first || end != band_end) {
-            raster.fill_band(band_first, band_end, band_start, row);
-            band_start = row;
-            band_first = first;
-            band_end = end;
-        }
-    }
-    if (first_row < end_row) {
-        raster.fill_band(band_first, band_end, band_start, end_row);
+        raster.span(raster.x_boundary(bounds.x + inset),
+                    raster.x_boundary(right - inset), row);
     }
 }
 
@@ -340,10 +306,10 @@ void Drawing::gradient(UiRect bounds, UiColor top, UiColor bottom) const noexcep
     if (first >= end) return;
     const int first_row = raster.y_boundary(bounds.y);
     const int end_row = raster.y_boundary(static_cast<double>(bounds.y) + bounds.height);
-    if (first_row >= end_row) return;
-    int band_start = first_row;
-    UiColor band_color{};
     for (int row = first_row; row < end_row; ++row) {
+        // Anchor stops at the first/last logical pixel centers. This preserves
+        // the old integer-aligned scale-one palette while sampling every output
+        // row continuously at fractional scales, independently of clipping.
         const float fraction = bounds.height <= 1.0F ? 0.0F : static_cast<float>(std::clamp(
             (raster.logical_y(row) - bounds.y - 0.5) / (bounds.height - 1.0), 0.0, 1.0));
         const auto mix = [fraction](std::uint8_t first_channel, std::uint8_t last_channel) {
@@ -351,21 +317,10 @@ void Drawing::gradient(UiRect bounds, UiColor top, UiColor bottom) const noexcep
                 (static_cast<float>(last_channel) - static_cast<float>(first_channel)) * fraction;
             return static_cast<std::uint8_t>(std::clamp(std::round(value), 0.0F, 255.0F));
         };
-        const UiColor row_color{mix(top.red, bottom.red), mix(top.green, bottom.green),
-                                mix(top.blue, bottom.blue), mix(top.alpha, bottom.alpha)};
-        if (row == first_row) {
-            band_start = row;
-            band_color = row_color;
-        } else if (row_color.red != band_color.red || row_color.green != band_color.green ||
-                   row_color.blue != band_color.blue || row_color.alpha != band_color.alpha) {
-            color(renderer_, band_color);
-            raster.fill_band(first, end, band_start, row);
-            band_start = row;
-            band_color = row_color;
-        }
+        color(renderer_, {mix(top.red, bottom.red), mix(top.green, bottom.green),
+                          mix(top.blue, bottom.blue), mix(top.alpha, bottom.alpha)});
+        raster.span(first, end, row);
     }
-    color(renderer_, band_color);
-    raster.fill_band(first, end, band_start, end_row);
 }
 
 void Drawing::quad(const UiQuad& shape, UiColor top, UiColor bottom) const noexcept {
@@ -374,47 +329,16 @@ void Drawing::quad(const UiQuad& shape, UiColor top, UiColor bottom) const noexc
     if (!shape.contains(shape.points[0])) return;
     const PixelRaster raster(renderer_);
     if (!raster.visible()) return;
-    bool has_band = false;
-    int band_start = 0;
-    int band_last_row = 0;
-    int band_first = 0;
-    int band_end = 0;
-    UiColor band_color{};
-    quad_rows(shape, raster, [this, &raster, top, bottom, &has_band, &band_start,
-              &band_last_row, &band_first, &band_end, &band_color](
-              int row, int first, int end,
+    quad_rows(shape, raster, [this, &raster, top, bottom](int row, int first, int end,
               double, double, double, double fraction) noexcept {
         const auto mix = [fraction](std::uint8_t a, std::uint8_t b) noexcept {
             const double value = a + (static_cast<double>(b) - a) * fraction;
             return static_cast<std::uint8_t>(std::clamp(std::round(value), 0.0, 255.0));
         };
-        const UiColor row_color{mix(top.red, bottom.red), mix(top.green, bottom.green),
-                                mix(top.blue, bottom.blue), mix(top.alpha, bottom.alpha)};
-        if (!has_band) {
-            has_band = true;
-            band_start = row;
-            band_last_row = row;
-            band_first = first;
-            band_end = end;
-            band_color = row_color;
-        } else if (row == band_last_row + 1 && first == band_first && end == band_end &&
-                   row_color.red == band_color.red && row_color.green == band_color.green &&
-                   row_color.blue == band_color.blue && row_color.alpha == band_color.alpha) {
-            band_last_row = row;
-        } else {
-            color(renderer_, band_color);
-            raster.fill_band(band_first, band_end, band_start, band_last_row + 1);
-            band_start = row;
-            band_last_row = row;
-            band_first = first;
-            band_end = end;
-            band_color = row_color;
-        }
+        color(renderer_, {mix(top.red, bottom.red), mix(top.green, bottom.green),
+                          mix(top.blue, bottom.blue), mix(top.alpha, bottom.alpha)});
+        raster.span(first, end, row);
     });
-    if (has_band) {
-        color(renderer_, band_color);
-        raster.fill_band(band_first, band_end, band_start, band_last_row + 1);
-    }
 }
 
 void Drawing::quad_outline(const UiQuad& shape, UiColor value, float thickness) const noexcept {
