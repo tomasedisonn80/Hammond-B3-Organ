@@ -119,6 +119,19 @@ public:
                                         std::span<float> mono_output,
                                         std::span<const Event> events) noexcept;
 
+    // Additive per-manual/pedal dry stem renderer for downstream Scanner/AO-28/Leslie
+    // routing. Leaves Engine::process() bit-exact unchanged. Buffers must have size >= frames.
+    // Outputs are pre-expression normalized doubles scaled by profile_.output_gain;
+    // contact_transitions reports how many manual contacts changed state on each sample.
+    [[nodiscard]] ProcessResult process_split(
+        std::uint32_t frames,
+        std::span<double> upper_output,
+        std::span<double> lower_output,
+        std::span<double> pedal_output,
+        std::span<double> keyclick_excitation,
+        std::span<double> busbar_load,
+        std::span<const Event> events) noexcept;
+
     [[nodiscard]] std::uint64_t frame_clock() const noexcept { return frame_clock_; }
     [[nodiscard]] bool prepared() const noexcept { return prepared_; }
     // Installed samples per second, or zero before the first successful prepare.
@@ -198,7 +211,10 @@ private:
     PedalRenderDiagnostics pedal_frame_{};
     ControlState controls_{};
     std::array<double, kToneSourceCount> coefficients_{};
+    std::array<std::array<double, kToneSourceCount>, kManualCount> manual_coefficients_{};
     std::array<double, kToneSourceCount> percussion_coefficients_{};
+    double active_busbar_load_{0.0};
+    std::uint32_t pending_keyclick_events_{0};
     std::uint64_t frame_clock_{0};
     bool percussion_eligible_{false};
     bool coefficients_dirty_{false};
