@@ -64,6 +64,15 @@ add_library(hammond_core STATIC ${HAMMOND_CORE_SOURCES})
 target_include_directories(hammond_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 hammond_configure_target(hammond_core)
 
+add_library(hammond_ui STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/SoftwareSurface.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/ConsoleEditor.cpp")
+target_link_libraries(hammond_ui PUBLIC hammond_core)
+target_include_directories(hammond_ui
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/apps/standalone")
+hammond_configure_target(hammond_ui)
+
 # Documentary routing is compiled separately from the unchanged organ profile.
 # Both independent CSV readings and the comparison manifest are build inputs.
 set(HAMMOND_PEDAL_COMPILER "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile_pedal_routing.py")
@@ -244,7 +253,7 @@ if(HAMMOND_BUILD_VST3)
     endif()
     include(cmake/VerifyVst3Sdk.cmake)
     hammond_verify_vst3_sdk("${HAMMOND_VST3_SDK_ROOT}")
-    set_target_properties(hammond_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    set_target_properties(hammond_core hammond_ui PROPERTIES POSITION_INDEPENDENT_CODE ON)
     add_subdirectory(plugins/vst3)
 endif()
 
@@ -296,7 +305,7 @@ if(BUILD_TESTING)
     foreach(test_source IN LISTS HAMMOND_CPP_TESTS)
         get_filename_component(test_name "${test_source}" NAME_WE)
         add_executable(${test_name} "${test_source}")
-        target_link_libraries(${test_name} PRIVATE hammond_core)
+        target_link_libraries(${test_name} PRIVATE hammond_core hammond_ui)
         if(test_name STREQUAL "test_state_exchange")
             target_link_libraries(${test_name} PRIVATE Threads::Threads)
         endif()

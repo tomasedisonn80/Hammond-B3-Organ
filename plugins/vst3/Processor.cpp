@@ -104,6 +104,11 @@ using Steinberg::tresult;
 
 Processor::Processor() {
     setControllerClass(kControllerClassId);
+    for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
+        double norm = 0.0;
+        (void)read_extended_parameter(extended_, kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
+        extended_atomic_[i].store(norm, std::memory_order_relaxed);
+    }
 }
 
 Steinberg::FUnknown* Processor::createInstance(void* /*context*/) {
@@ -230,6 +235,10 @@ tresult PLUGIN_API Processor::setupProcessing(sv::ProcessSetup& setup) {
     if (result != Status::Ok) {
         return Steinberg::kResultFalse;
     }
+    if (production_post_.prepare_post_chain(setup.sampleRate, maximum) != Status::Ok) {
+        return Steinberg::kResultFalse;
+    }
+    (void)production_post_.set_extended_settings(extended_);
     processSetup = setup;
     prepared_ = true;
     return Steinberg::kResultOk;
@@ -306,7 +315,7 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
     const auto parameter_count = data.inputParameterChanges == nullptr ? 0 :
         data.inputParameterChanges->getParameterCount();
     if (event_count < 0 || event_count > static_cast<int32>(kMaxEventsPerBlock) ||
-        parameter_count < 0 || parameter_count > static_cast<int32>(kParameterCount)) {
+        parameter_count < 0 || parameter_count > static_cast<int32>(kTotalProductionParameterCount)) {
         return false;
     }
     auto raw_count = static_cast<std::size_t>(event_count) + timeline_.carry_count();
@@ -315,12 +324,38 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
     }
     report.raw_events = static_cast<std::uint32_t>(event_count);
     std::size_t point_count = 0;
+    std::array<bool, kExtendedParameterCount> seen_extended{};
     for (int32 queue_index = 0; queue_index < parameter_count; ++queue_index) {
         auto* const source = data.inputParameterChanges->getParameterData(queue_index);
         if (source == nullptr) {
             return false;
         }
         const auto id = source->getParameterId();
+        if (is_extended_parameter_id(id)) {
+            const auto ext_idx = static_cast<std::size_t>(id - kExtendedParameterIdBase);
+            if (seen_extended[ext_idx]) return false;
+            seen_extended[ext_idx] = true;
+            const auto count = source->getPointCount();
+            if (count < 0) return false;
+            int32 previous_offset = -1;
+            double last_val = 0.0;
+            for (int32 point_index = 0; point_index < count; ++point_index) {
+                int32 offset = -1;
+                double value = 0.0;
+                if (source->getPoint(point_index, offset, value) != Steinberg::kResultOk ||
+                    offset < 0 || offset > data.numSamples || offset < previous_offset ||
+                    !normalized(value)) {
+                    return false;
+                }
+                previous_offset = offset;
+                last_val = value;
+            }
+            if (count > 0) {
+                (void)apply_extended_parameter(extended_, id, last_val);
+                extended_atomic_[ext_idx].store(last_val, std::memory_order_relaxed);
+            }
+            continue;
+        }
         ParameterDescriptor descriptor{};
         if (!parameter_descriptor(id, descriptor)) {
             return false;
@@ -380,8 +415,6 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
             note_id < -1 || !std::isfinite(tuning)) {
             return false;
         }
-        // The nominal profile fixes all source frequencies. The optional native
-        // tuning and length fields do not add per-note oscillators or auto-off.
         if (tuning != 0.0F) {
             ++report.ignored_note_tuning;
         }
@@ -392,8 +425,6 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
         }
         const auto* const bus = getEventInput(event.busIndex);
         if (bus == nullptr || !bus->isActive()) {
-            // Reject a supported note sent to an inactive bus. In particular,
-            // a release is never silently filtered because of bus activation.
             return false;
         }
         const auto offset = static_cast<std::uint32_t>(event.sampleOffset);
@@ -404,9 +435,15 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
                 offset, on ? PedalNoteKind::On : PedalNoteKind::Off, 0, native_channel,
                 PedalId{static_cast<std::uint8_t>(pitch - 35)}, native_velocity, note_id};
         } else {
+            // Optional single-keyboard split: notes below split point on Upper bus route to Lower.
+            std::uint8_t target_bus = static_cast<std::uint8_t>(event.busIndex);
+            if (extended_.midi_split_enabled && target_bus == 0 &&
+                pitch < static_cast<int32>(extended_.midi_split_note)) {
+                target_bus = 1;
+            }
             musical_[musical_count++] = HostNoteEvent{
                 offset, on ? HostNoteKind::On : HostNoteKind::Off,
-                static_cast<std::uint8_t>(event.busIndex), native_channel,
+                target_bus, native_channel,
                 static_cast<std::uint8_t>(pitch), native_velocity, note_id};
         }
     }
@@ -427,6 +464,12 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
     if (!admit_output(data, output)) {
         return Steinberg::kInvalidArgument;
     }
+    if (extended_dirty_.exchange(false, std::memory_order_acquire)) {
+        for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
+            const double val = extended_atomic_[i].load(std::memory_order_relaxed);
+            (void)apply_extended_parameter(extended_, kExtendedParameterIdBase + static_cast<std::uint32_t>(i), val);
+        }
+    }
     NativeProcessDiagnostics report{};
     report.frames = static_cast<std::uint32_t>(data.numSamples);
     std::size_t queue_count = 0;
@@ -445,18 +488,30 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
     if (!report.timeline) {
         return Steinberg::kResultFalse;
     }
-    // Nonfailing after the preflight above: this is the sole audio consumer,
-    // no intervening commit exists, UI only appends, and Engine owns a valid
-    // snapshot. No new capacity/resource decision may follow timeline commit.
     (void)state_exchange_.audio_commit(batch, timeline_.engine().controls_snapshot());
 
-    report.rendered_silence = std::all_of(mono_.begin(), mono_.begin() + data.numSamples,
-                                        [](float sample) { return sample == 0.0F; });
+    (void)production_post_.set_extended_settings(extended_);
+    if (frames > 0) {
+        if (production_post_.process_post_chain(
+                report.frames, {mono_.data(), frames},
+                timeline_.engine().expression(),
+                {left_buf_.data(), frames}, {right_buf_.data(), frames}) != Status::Ok) {
+            return Steinberg::kResultFalse;
+        }
+    }
+
+    report.rendered_silence = true;
+    for (std::size_t i = 0; i < frames; ++i) {
+        if (left_buf_[i] != 0.0F || right_buf_[i] != 0.0F) {
+            report.rendered_silence = false;
+            break;
+        }
+    }
     report.connected_output = output.write_samples;
     if (output.write_samples) {
-        std::copy_n(mono_.data(), frames, output.left);
+        std::copy_n(left_buf_.data(), frames, output.left);
         if (output.right != output.left) {
-            std::copy_n(mono_.data(), frames, output.right);
+            std::copy_n(right_buf_.data(), frames, output.right);
         }
     }
     if (output.write_flags) {
@@ -471,23 +526,40 @@ tresult PLUGIN_API Processor::setState(Steinberg::IBStream* state) {
     if (!initialized_) {
         return Steinberg::kResultFalse;
     }
-    ControlSnapshot controls{};
-    const auto result = read_control_state(state, controls);
+    ProductionControls controls{};
+    for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
+        const double norm = extended_atomic_[i].load(std::memory_order_relaxed);
+        (void)apply_extended_parameter(controls.extended,
+                                       kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
+    }
+    const auto result = read_production_state(state, controls);
     if (result != Steinberg::kResultOk) {
         return result;
     }
-    return state_exchange_.ui_enqueue(controls) ? Steinberg::kResultOk : Steinberg::kResultFalse;
+    for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
+        double norm = 0.0;
+        (void)read_extended_parameter(controls.extended,
+                                      kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
+        extended_atomic_[i].store(norm, std::memory_order_relaxed);
+    }
+    extended_dirty_.store(true, std::memory_order_release);
+    return state_exchange_.ui_enqueue(controls.console) ? Steinberg::kResultOk : Steinberg::kResultFalse;
 }
 
 tresult PLUGIN_API Processor::getState(Steinberg::IBStream* state) {
     if (!initialized_ || state == nullptr) {
         return state == nullptr ? Steinberg::kInvalidArgument : Steinberg::kResultFalse;
     }
-    ControlSnapshot controls{};
-    if (!state_exchange_.ui_snapshot_for_save(controls)) {
+    ProductionControls controls{};
+    if (!state_exchange_.ui_snapshot_for_save(controls.console)) {
         return Steinberg::kResultFalse;
     }
-    return write_control_state(state, controls);
+    for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
+        const double norm = extended_atomic_[i].load(std::memory_order_relaxed);
+        (void)apply_extended_parameter(controls.extended,
+                                       kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
+    }
+    return write_production_state(state, controls);
 }
 
 } // namespace hammond::vst3

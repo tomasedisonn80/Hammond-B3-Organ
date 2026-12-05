@@ -42,6 +42,10 @@ public:
 
     [[nodiscard]] Status prepare(const RuntimeProfile& profile,
                                  const ProcessSpec& spec) noexcept;
+    // Lightweight preparation for callers (e.g. VST3 Processor / Standalone Session)
+    // that already run Engine/HostTimeline for tonewheels and feed dry mono frames in.
+    [[nodiscard]] Status prepare_post_chain(double sample_rate,
+                                            std::uint32_t max_block_frames) noexcept;
     [[nodiscard]] Status reconfigure_sample_rate(double sample_rate) noexcept;
 
     [[nodiscard]] bool prepared() const noexcept { return prepared_; }
@@ -65,6 +69,15 @@ public:
         std::span<float> left_output,
         std::span<float> right_output,
         std::span<const Event> events) noexcept;
+
+    // Real-time zero-allocation post-tonewheel stereo processor (Scanner -> AO-28 ->
+    // Spring Reverb -> Leslie 122/147 Amp + Crossover + Dual-Rotor -> Room -> EQ -> Limiter).
+    [[nodiscard]] Status process_post_chain(
+        std::uint32_t frames,
+        std::span<const float> mono_dry,
+        double expression,
+        std::span<float> left_output,
+        std::span<float> right_output) noexcept;
 
     // Access underlying dry Engine diagnostics (read-only).
     [[nodiscard]] const Engine& dry_engine() const noexcept { return engine_; }

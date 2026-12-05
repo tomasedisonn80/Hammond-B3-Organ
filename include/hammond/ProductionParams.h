@@ -18,7 +18,7 @@ inline constexpr std::size_t kExtendedParameterCount = 36;
 inline constexpr std::size_t kTotalProductionParameterCount =
     kParameterCount + kExtendedParameterCount;
 inline constexpr std::uint32_t kExtendedParameterIdBase = 5001;
-inline constexpr std::size_t kMaxProductionControlStateBytes = 32 * 1024;
+inline constexpr std::size_t kMaxProductionControlStateBytes = 16 * 1024;
 
 enum class TonewheelModel : std::uint8_t {
     Vintage1958 = 0,

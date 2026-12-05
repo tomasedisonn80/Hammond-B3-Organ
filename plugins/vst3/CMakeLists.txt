@@ -56,16 +56,34 @@ add_dependencies(hammond_embedded_profile hammond_profile)
 # Keep SDK validation as an explicit mandatory CTest gate. A validator failure
 # must not prevent an independent ABI harness from inspecting the linked module.
 # The SDK validator itself retains its own build-time selftest.
+set(HAMMOND_VST3_EDITOR_SOURCES EditorView.cpp EditorView.h)
+if(SMTG_MAC)
+    list(APPEND HAMMOND_VST3_EDITOR_SOURCES EditorViewMac.mm)
+    set_source_files_properties(EditorViewMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+
 set(SMTG_RUN_VST_VALIDATOR OFF)
 smtg_add_vst3plugin(HammondB3
     Processor.cpp Processor.h
     Controller.cpp Controller.h
     Factory.cpp PluginIds.h
     StateStream.cpp StateStream.h
+    ${HAMMOND_VST3_EDITOR_SOURCES}
     "${HAMMOND_EMBEDDED_PROFILE}")
 set(SMTG_RUN_VST_VALIDATOR ON)
 add_dependencies(HammondB3 hammond_embedded_profile)
-target_link_libraries(HammondB3 PRIVATE hammond_core sdk)
+target_link_libraries(HammondB3 PRIVATE hammond_core hammond_ui sdk)
+if(SMTG_LINUX)
+    find_package(X11 QUIET)
+    if(X11_FOUND)
+        target_compile_definitions(HammondB3 PRIVATE HAMMOND_VST3_HAS_X11=1)
+        target_include_directories(HammondB3 PRIVATE ${X11_INCLUDE_DIR})
+        target_link_libraries(HammondB3 PRIVATE ${X11_LIBRARIES})
+    endif()
+elseif(SMTG_MAC)
+    find_library(HAMMOND_VST3_COCOA_FRAMEWORK Cocoa REQUIRED)
+    target_link_libraries(HammondB3 PRIVATE "${HAMMOND_VST3_COCOA_FRAMEWORK}")
+endif()
 target_include_directories(HammondB3 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_include_directories(HammondB3 SYSTEM PRIVATE "${SDK_ROOT}")
 hammond_configure_native_target(HammondB3)
@@ -100,11 +118,18 @@ if(BUILD_TESTING)
     set(HAMMOND_VST3_TEST_TARGETS HammondB3 validator)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_native_controller.cpp")
         add_executable(test_native_controller
-            tests/test_native_controller.cpp Controller.cpp StateStream.cpp)
-        target_link_libraries(test_native_controller PRIVATE hammond_core sdk)
-        if(SMTG_MAC)
+            tests/test_native_controller.cpp Controller.cpp StateStream.cpp
+            ${HAMMOND_VST3_EDITOR_SOURCES})
+        target_link_libraries(test_native_controller PRIVATE hammond_core hammond_ui sdk)
+        if(SMTG_LINUX AND X11_FOUND)
+            target_compile_definitions(test_native_controller PRIVATE HAMMOND_VST3_HAS_X11=1)
+            target_include_directories(test_native_controller PRIVATE ${X11_INCLUDE_DIR})
+            target_link_libraries(test_native_controller PRIVATE ${X11_LIBRARIES})
+        elseif(SMTG_MAC)
             find_library(HAMMOND_COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
-            target_link_libraries(test_native_controller PRIVATE "${HAMMOND_COREFOUNDATION_FRAMEWORK}")
+            find_library(HAMMOND_TEST_COCOA_FRAMEWORK Cocoa REQUIRED)
+            target_link_libraries(test_native_controller PRIVATE
+                "${HAMMOND_COREFOUNDATION_FRAMEWORK}" "${HAMMOND_TEST_COCOA_FRAMEWORK}")
         endif()
         target_include_directories(test_native_controller PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
         target_include_directories(test_native_controller SYSTEM PRIVATE "${SDK_ROOT}")

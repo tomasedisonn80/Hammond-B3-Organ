@@ -1,23 +1,31 @@
 #pragma once
 
 #include "hammond/ControlState.h"
+#include "hammond/FactoryPresets.h"
 #include "hammond/ParameterBridge.h"
+#include "hammond/ProductionParams.h"
+#include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "public.sdk/source/vst/vsteditcontroller.h"
 
 #include <array>
+#include <cstddef>
 
 namespace hammond::vst3 {
 
-// Generic host controls for the 47 immutable compiled descriptors. All methods
-// belong to the host's serialized UI/control thread, never the audio callback.
-// No custom editor, processor pointer, stream retention or automation echo.
-class Controller final : public Steinberg::Vst::EditController {
+class EditorView;
+
+// Production VST3 EditController exposing all 47 frozen console parameter IDs
+// plus 36 additive DSP/Leslie/FX/MIDI parameters (83 total), B3CONTROLS1-5
+// state compatibility, IMidiMapping, 42 factory presets, and native IPlugView.
+class Controller final : public Steinberg::Vst::EditController,
+                         public Steinberg::Vst::IMidiMapping {
 public:
     [[nodiscard]] static Steinberg::FUnknown* createInstance(void* context);
 
     Steinberg::tresult PLUGIN_API initialize(Steinberg::FUnknown* context) override;
     Steinberg::tresult PLUGIN_API terminate() override;
     Steinberg::tresult PLUGIN_API setComponentState(Steinberg::IBStream* state) override;
+    Steinberg::IPlugView* PLUGIN_API createView(Steinberg::FIDString name) override;
 
     Steinberg::int32 PLUGIN_API getParameterCount() override;
     Steinberg::tresult PLUGIN_API getParameterInfo(
@@ -38,9 +46,27 @@ public:
     Steinberg::Vst::ParamValue PLUGIN_API plainParamToNormalized(
         Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue value) override;
 
+    // IMidiMapping (CC1/CC64 -> Leslie Speed, CC11 -> Expression, CC12-20 -> Upper Drawbars)
+    Steinberg::tresult PLUGIN_API getMidiControllerAssignment(
+        Steinberg::int32 busIndex, Steinberg::int16 channel,
+        Steinberg::Vst::CtrlNumber midiControllerNumber,
+        Steinberg::Vst::ParamID& id) override;
+
+    OBJ_METHODS(Controller, EditController)
+    DEFINE_INTERFACES
+        DEF_INTERFACE(Steinberg::Vst::IMidiMapping)
+    END_DEFINE_INTERFACES(EditController)
+    DELEGATE_REFCOUNT(EditController)
+
+    // Helpers for native EditorView synchronization & preset loading.
+    [[nodiscard]] ProductionControls current_production_controls() const noexcept;
+    void apply_factory_preset(std::size_t index);
+
 private:
     bool initialized_{false};
-    std::array<double, kParameterCount> values_{};
+    std::array<double, kTotalProductionParameterCount> values_{};
+    ControlSnapshot cached_console_{};
+    ExtendedSettings cached_extended_{};
 };
 
 } // namespace hammond::vst3

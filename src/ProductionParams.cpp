@@ -416,13 +416,13 @@ bool parse_production_controls(
 
     constexpr std::string_view kV5Header = "B3CONTROLS5\n";
     if (raw.compare(0, kV5Header.size(), kV5Header) != 0) {
-        // Delegate legacy B3CONTROLS1-4 streams cleanly.
+        // Delegate legacy B3CONTROLS1-4 streams cleanly; preserve caller's extended settings.
         std::istringstream legacy_stream(raw);
         ControlSnapshot legacy_console{};
         if (!parse_controls(legacy_stream, legacy_console, error)) {
             return false;
         }
-        destination = {legacy_console, ExtendedSettings{}};
+        destination.console = legacy_console;
         error.clear();
         return true;
     }

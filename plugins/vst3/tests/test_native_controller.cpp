@@ -262,7 +262,7 @@ void check_equal(const std::array<double, 47>& first, const std::array<double, 4
 }
 
 void descriptors_and_conversions(IEditController& controller) {
-    CHECK(controller.getParameterCount() == 47);
+    CHECK(controller.getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount));
     for (std::size_t index = 0; index < expected.size(); ++index) {
         const auto& record = expected[index];
         ParameterInfo info{};
@@ -301,7 +301,7 @@ void descriptors_and_conversions(IEditController& controller) {
     ParameterInfo marker{};
     marker.id = 17;
     CHECK(controller.getParameterInfo(-1, marker) != kResultOk && marker.id == 17);
-    CHECK(controller.getParameterInfo(47, marker) != kResultOk && marker.id == 17);
+    CHECK(controller.getParameterInfo(static_cast<int32>(hammond::kTotalProductionParameterCount), marker) != kResultOk && marker.id == 17);
 
     const int original_rounding = std::fegetround();
     CHECK(original_rounding != -1);
@@ -655,14 +655,16 @@ int main() {
         invalid_values(native);
         stream_and_restore_tests(native, handler);
         selector_restore_and_cache_tests(native, handler);
-        CHECK(native.createView(ViewType::kEditor) == nullptr);
+        auto* editor_view = native.createView(ViewType::kEditor);
+        CHECK(editor_view != nullptr);
+        if (editor_view != nullptr) editor_view->release();
         CHECK(handler.calls == 0);
         CHECK(controller.terminate() == kResultOk);
         CHECK(native.getParameterCount() == 0);
         CHECK(handler.references == 1);
         CHECK(controller.terminate() != kResultOk);
         CHECK(controller.initialize(nullptr) == kResultOk);
-        CHECK(native.getParameterCount() == 47);
+        CHECK(native.getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount));
         CHECK(native.getParamNormalized(8192U) == 1.0);
         CHECK(native.getParamNormalized(16384U) == 0.0);
         CHECK(controller.terminate() == kResultOk);
@@ -672,7 +674,7 @@ int main() {
         CHECK(created->queryInterface(IEditController::iid, reinterpret_cast<void**>(&native_interface)) == kResultOk);
         CHECK(native_interface != nullptr);
         CHECK(native_interface->initialize(nullptr) == kResultOk);
-        CHECK(native_interface->getParameterCount() == 47);
+        CHECK(native_interface->getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount));
         CHECK(native_interface->terminate() == kResultOk);
         native_interface->release();
         created->release();

@@ -1,4 +1,5 @@
 #include "NativeHarness.h"
+#include "hammond/ProductionParams.h"
 
 #include "hammond/ControlStateIO.h"
 
@@ -68,11 +69,11 @@ std::string snapshot_text(const ControlSnapshot& controls) {
 }
 
 ControlSnapshot parse_snapshot(std::string_view text) {
-    ControlSnapshot snapshot{};
+    ProductionControls prod{};
     std::istringstream stream{std::string(text)};
     std::string error;
-    require(parse_controls(stream, snapshot, error), "saved native state is invalid: " + error);
-    return snapshot;
+    require(parse_production_controls(stream, prod, error), "saved native state is invalid: " + error);
+    return prod.console;
 }
 
 MemoryStream::MemoryStream(std::string_view initial) : bytes(initial) {}
@@ -346,6 +347,15 @@ void NativePlugin::start(double sample_rate, Steinberg::int32 maximum,
     configure(sample_rate, maximum, mode);
     activate();
     begin_processing();
+    ParameterChanges dry_mode{};
+    dry_mode.add_queue(static_cast<Steinberg::Vst::ParamID>(ExtendedParamId::DryBypassMode))
+        .points.push_back({0, 1.0});
+    sv::ProcessData data{};
+    data.processMode = mode;
+    data.symbolicSampleSize = sv::kSample32;
+    data.numSamples = 0;
+    data.inputParameterChanges = &dry_mode;
+    require_ok(processor->process(data), "engage dry bypass for legacy dry-engine oracle");
 }
 
 Steinberg::tresult NativePlugin::load_state(std::string_view bytes) {

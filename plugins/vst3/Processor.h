@@ -1,10 +1,13 @@
 #pragma once
 
 #include "hammond/HostTimeline.h"
+#include "hammond/ProductionEngine.h"
+#include "hammond/ProductionParams.h"
 #include "hammond/StateExchange.h"
 #include "public.sdk/source/vst/vstaudioeffect.h"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -95,11 +98,17 @@ private:
 
     RuntimeProfile profile_{};
     HostTimeline timeline_{};
+    ProductionEngine production_post_{};
     StateExchange state_exchange_{};
+    ExtendedSettings extended_{};
+    std::array<std::atomic<double>, kExtendedParameterCount> extended_atomic_{};
+    std::atomic<bool> extended_dirty_{false};
     std::array<HostParameterPoint, kMaxEventsPerBlock> points_{};
     std::array<HostParameterQueue, kParameterCount> queues_{};
     std::array<HostMusicalEvent, kMaxEventsPerBlock> musical_{};
     std::array<float, kHardMaxBlockFrames> mono_{};
+    std::array<float, kHardMaxBlockFrames> left_buf_{};
+    std::array<float, kHardMaxBlockFrames> right_buf_{};
     NativeProcessDiagnostics last_process_{};
     bool initialized_{false};
     bool profile_loaded_{false};

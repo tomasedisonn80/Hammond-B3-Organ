@@ -309,6 +309,26 @@ Status ProductionEngine::prepare(const RuntimeProfile& profile,
     return Status::Ok;
 }
 
+Status ProductionEngine::prepare_post_chain(double sample_rate,
+                                            std::uint32_t max_block_frames) noexcept {
+    if (!dsp_ || !is_supported_sample_rate(sample_rate) ||
+        max_block_frames == 0 || max_block_frames > kHardMaxBlockFrames) {
+        return Status::InvalidSpec;
+    }
+    const Status scan_rotor_status = dsp_->scanner_rotor.prepare(sample_rate);
+    if (scan_rotor_status != Status::Ok) return scan_rotor_status;
+
+    const Status xo_status = dsp_->leslie_crossover.prepare(sample_rate);
+    if (xo_status != Status::Ok) return xo_status;
+
+    sample_rate_ = sample_rate;
+    max_block_frames_ = max_block_frames;
+    prepared_ = true;
+    reset_dsp_state();
+    update_filter_coefficients();
+    return Status::Ok;
+}
+
 Status ProductionEngine::reconfigure_sample_rate(double sample_rate) noexcept {
     if (!prepared_ || !dsp_) return Status::NotPrepared;
     if (sample_rate == sample_rate_) return Status::Ok;
@@ -842,6 +862,306 @@ ProcessResult ProductionEngine::process_stereo(
     telemetry_.peak_right = peak_r;
     telemetry_.leslie_active = extended_.leslie_enabled;
     return split_res;
+}
+
+Status ProductionEngine::process_post_chain(
+    std::uint32_t frames,
+    std::span<const float> mono_dry,
+    double expression,
+    std::span<float> left_output,
+    std::span<float> right_output) noexcept {
+    if (!prepared_ || !dsp_) return Status::NotPrepared;
+    if (frames > max_block_frames_) return Status::BlockTooLarge;
+    if (mono_dry.size() < frames ||
+        (!left_output.empty() && left_output.size() < frames) ||
+        (!right_output.empty() && right_output.size() < frames)) {
+        return Status::InvalidBuffer;
+    }
+    if (frames == 0) return Status::Ok;
+
+    if (extended_.dry_bypass_mode) {
+        float peak = 0.0F;
+        for (std::uint32_t i = 0; i < frames; ++i) {
+            const float s = mono_dry[i];
+            if (!left_output.empty()) left_output[i] = s;
+            if (!right_output.empty()) right_output[i] = s;
+            peak = std::max(peak, std::fabs(s));
+        }
+        telemetry_.peak_left = peak;
+        telemetry_.peak_right = peak;
+        telemetry_.leslie_active = false;
+        return Status::Ok;
+    }
+
+    const double fs = sample_rate_;
+    const double dt = 1.0 / fs;
+    const double expr = std::clamp(expression, 0.0, 1.0);
+    const int os_factor = extended_.oversampling == OversamplingFactor::X4 ? 4
+                        : extended_.oversampling == OversamplingFactor::X2 ? 2 : 1;
+
+    const double hum_inc = 60.0 * dt;
+    const double hum_gain = (extended_.tonewheel_model == TonewheelModel::AgedGritty ? 0.0045
+                           : extended_.tonewheel_model == TonewheelModel::RecappedClean ? 0.0008
+                           : 0.0020) * extended_.leakage_level;
+
+    const double rate_scale = fs / 48000.0;
+    const std::array<std::size_t, 4> sp_ap_len{
+        std::clamp(static_cast<std::size_t>(142.0 * rate_scale), std::size_t{8}, DspStorage::kSpringAllpassCap - 2),
+        std::clamp(static_cast<std::size_t>(211.0 * rate_scale), std::size_t{8}, DspStorage::kSpringAllpassCap - 2),
+        std::clamp(static_cast<std::size_t>(337.0 * rate_scale), std::size_t{8}, DspStorage::kSpringAllpassCap - 2),
+        std::clamp(static_cast<std::size_t>(487.0 * rate_scale), std::size_t{8}, DspStorage::kSpringAllpassCap - 2),
+    };
+    const std::array<std::size_t, 3> sp_dl_len{
+        std::clamp(static_cast<std::size_t>(1783.0 * rate_scale), std::size_t{32}, DspStorage::kSpringDelayCap - 2),
+        std::clamp(static_cast<std::size_t>(2351.0 * rate_scale), std::size_t{32}, DspStorage::kSpringDelayCap - 2),
+        std::clamp(static_cast<std::size_t>(2969.0 * rate_scale), std::size_t{32}, DspStorage::kSpringDelayCap - 2),
+    };
+    const double sp_fb = 0.35 + extended_.spring_reverb_decay * 0.48;
+
+    const double horn_target_hz = extended_.leslie_speed == LeslieSpeed::Fast ? 6.67
+                                : extended_.leslie_speed == LeslieSpeed::Slow ? 0.80 : 0.0;
+    const double drum_target_hz = extended_.leslie_speed == LeslieSpeed::Fast ? 5.70
+                                : extended_.leslie_speed == LeslieSpeed::Slow ? 0.67 : 0.0;
+    const double rise_scale = 0.5 + extended_.leslie_rise_time * 1.5;
+    const double fall_scale = 0.5 + extended_.leslie_fall_time * 1.5;
+    const double horn_tau = (horn_target_hz >= dsp_->horn_hz ? 0.85 * rise_scale : 1.15 * fall_scale);
+    const double drum_tau = (drum_target_hz >= dsp_->drum_hz ? 5.20 * rise_scale : 6.00 * fall_scale);
+    const double horn_speed_alpha = 1.0 - std::exp(-dt / std::max(0.05, horn_tau));
+    const double drum_speed_alpha = 1.0 - std::exp(-dt / std::max(0.05, drum_tau));
+
+    const double mic_dist_m = 0.30 + extended_.leslie_mic_distance * 1.20;
+    const double mic_half_angle = 0.5 * extended_.leslie_mic_spread * kPi;
+    const double cos_mic = std::cos(mic_half_angle);
+    const double sin_mic = std::sin(mic_half_angle);
+    const double base_delay_samples = (mic_dist_m / 343.0) * fs;
+    const double horn_radius_samples = (0.19 / 343.0) * fs;
+    const double drum_radius_samples = (0.16 / 343.0) * fs;
+    const double horn_gain = std::clamp(extended_.leslie_horn_drum_balance * 2.0, 0.0, 1.6);
+    const double drum_gain = std::clamp((1.0 - extended_.leslie_horn_drum_balance) * 2.0, 0.0, 1.6);
+
+    const double room_size_scale = (0.65 + extended_.room_reverb_size * 0.85) * rate_scale;
+    const std::array<std::size_t, 4> room_len{
+        std::clamp(static_cast<std::size_t>(1481.0 * room_size_scale), std::size_t{64}, DspStorage::kRoomDelayCap - 2),
+        std::clamp(static_cast<std::size_t>(2131.0 * room_size_scale), std::size_t{64}, DspStorage::kRoomDelayCap - 2),
+        std::clamp(static_cast<std::size_t>(2819.0 * room_size_scale), std::size_t{64}, DspStorage::kRoomDelayCap - 2),
+        std::clamp(static_cast<std::size_t>(3527.0 * room_size_scale), std::size_t{64}, DspStorage::kRoomDelayCap - 2),
+    };
+    const double room_fb = 0.42 + extended_.room_reverb_size * 0.44;
+
+    const double out_gain = std::pow(10.0, extended_.output_gain_db / 20.0);
+    const double lim_att = 1.0 - std::exp(-dt / 0.00025);
+    const double lim_rel = 1.0 - std::exp(-dt / 0.060);
+
+    ScannerReturnMode scan_ret = ScannerReturnMode::Chorus;
+    (void)scanner_mode_return(extended_.scanner_mode, scan_ret);
+    const bool scanner_is_chorus = (scan_ret == ScannerReturnMode::Chorus);
+    const bool any_vibrato = extended_.vibrato_upper || extended_.vibrato_lower;
+    const bool is_147 = (extended_.leslie_model == LeslieModel::Model147);
+    const double ap_a = dsp_->scanner_ap_coeff;
+
+    float peak_l = 0.0F;
+    float peak_r = 0.0F;
+
+    for (std::uint32_t i = 0; i < frames; ++i) {
+        double organ_mono = static_cast<double>(mono_dry[i]);
+        dsp_->hum_phase += hum_inc;
+        if (dsp_->hum_phase >= 1.0) dsp_->hum_phase -= 1.0;
+        const double hum = hum_gain * (std::sin(kTwoPi * dsp_->hum_phase) +
+                                       0.35 * std::sin(2.0 * kTwoPi * dsp_->hum_phase));
+
+        if (any_vibrato) {
+            const double scan_in = std::clamp(organ_mono, -10.0, 10.0);
+            std::array<double, kScannerTapCount> taps{};
+            double stage = scan_in;
+            taps[0] = stage;
+            for (std::size_t s = 0; s < 9; ++s) {
+                const double y = ap_a * stage + dsp_->scanner_ap_z[s];
+                dsp_->scanner_ap_z[s] = stage - ap_a * y;
+                taps[s * 2 + 1] = 0.5 * (stage + y);
+                taps[s * 2 + 2] = y;
+                stage = y;
+            }
+            ScannerRotorFrame rotor_frame{};
+            if (dsp_->scanner_rotor.process_frame(taps, extended_.scanner_mode, rotor_frame) == Status::Ok) {
+                const double wet = rotor_frame.output_volts;
+                organ_mono = scanner_is_chorus ? (0.55 * scan_in + 0.65 * wet) : (1.05 * wet);
+            }
+        }
+
+        organ_mono = dsp_->tonewheel_lp.process(organ_mono + hum);
+
+        if (extended_.ao28_swell_contour) {
+            const double contour_amt = 1.0 - expr;
+            const double contoured = dsp_->swell_high_shelf.process(
+                dsp_->swell_low_shelf.process(organ_mono));
+            organ_mono = organ_mono * (1.0 - 0.55 * contour_amt) + contoured * (0.55 * contour_amt);
+        }
+
+        if (extended_.ao28_enabled) {
+            double out_s = 0.0;
+            const double prev = dsp_->ao28_prev_in;
+            for (int k = 1; k <= os_factor; ++k) {
+                const double t = static_cast<double>(k) / static_cast<double>(os_factor);
+                const double interp = prev + (organ_mono - prev) * t;
+                const double shaped = ao28_triode(interp, extended_.ao28_drive);
+                out_s = os_factor > 1 ? dsp_->ao28_os_lp.process(shaped, 0.55) : shaped;
+            }
+            dsp_->ao28_prev_in = organ_mono;
+            organ_mono = dsp_->ao28_dc_block.process(out_s);
+        }
+
+        if (extended_.spring_reverb_enabled && extended_.spring_reverb_mix > 0.001) {
+            double ap = dsp_->spring_mid_voicing.process(organ_mono);
+            for (std::size_t a = 0; a < 4; ++a) {
+                const std::size_t len = sp_ap_len[a];
+                const std::size_t pos = dsp_->sp_ap_pos[a];
+                const double delayed = dsp_->sp_ap_buf[a][pos];
+                const double out_ap = -0.58 * ap + delayed;
+                dsp_->sp_ap_buf[a][pos] = ap + 0.58 * out_ap;
+                dsp_->sp_ap_pos[a] = (pos + 1 < len) ? (pos + 1) : 0;
+                ap = out_ap;
+            }
+            double tank_sum = 0.0;
+            for (std::size_t t = 0; t < 3; ++t) {
+                const std::size_t len = sp_dl_len[t];
+                const std::size_t pos = dsp_->sp_dl_pos[t];
+                const double d = dsp_->sp_dl_buf[t][pos];
+                dsp_->sp_dl_lp[t] += 0.32 * (d - dsp_->sp_dl_lp[t]);
+                dsp_->sp_dl_buf[t][pos] = ap + dsp_->sp_dl_lp[t] * sp_fb;
+                dsp_->sp_dl_pos[t] = (pos + 1 < len) ? (pos + 1) : 0;
+                tank_sum += dsp_->sp_dl_lp[t];
+            }
+            organ_mono = organ_mono * (1.0 - 0.35 * extended_.spring_reverb_mix) +
+                         (tank_sum * 0.42) * extended_.spring_reverb_mix;
+        }
+
+        double left_s = organ_mono;
+        double right_s = organ_mono;
+        if (extended_.leslie_enabled) {
+            double amp_out = 0.0;
+            const double prev = dsp_->leslie_prev_in;
+            for (int k = 1; k <= os_factor; ++k) {
+                const double t = static_cast<double>(k) / static_cast<double>(os_factor);
+                const double interp = prev + (organ_mono - prev) * t;
+                const double shaped = leslie_6550(interp, extended_.leslie_amp_drive, is_147);
+                amp_out = os_factor > 1 ? dsp_->leslie_os_lp.process(shaped, 0.55) : shaped;
+            }
+            dsp_->leslie_prev_in = organ_mono;
+            amp_out = dsp_->leslie_dc_block.process(amp_out);
+            if (is_147) amp_out = dsp_->leslie_147_presence.process(amp_out);
+
+            LeslieCrossoverFrame xo_frame{};
+            double horn_in = amp_out * 0.5;
+            double drum_in = amp_out * 0.5;
+            if (dsp_->leslie_crossover.process_frame(std::clamp(amp_out, -32.0, 32.0), xo_frame) == Status::Ok) {
+                horn_in = xo_frame.treble_volts;
+                drum_in = xo_frame.bass_volts;
+            }
+            drum_in = dsp_->cabinet_body_res.process(drum_in);
+
+            dsp_->horn_hz += horn_speed_alpha * (horn_target_hz - dsp_->horn_hz);
+            dsp_->drum_hz += drum_speed_alpha * (drum_target_hz - dsp_->drum_hz);
+            dsp_->horn_angle += dsp_->horn_hz * dt;
+            if (dsp_->horn_angle >= 1.0) dsp_->horn_angle -= 1.0;
+            dsp_->drum_angle += dsp_->drum_hz * dt;
+            if (dsp_->drum_angle >= 1.0) dsp_->drum_angle -= 1.0;
+
+            const double ha = dsp_->horn_angle * kTwoPi;
+            const double da = dsp_->drum_angle * kTwoPi;
+            const double cos_ha = std::cos(ha);
+            const double sin_ha = std::sin(ha);
+            const double cos_da = std::cos(da);
+            const double sin_da = std::sin(da);
+
+            dsp_->horn_delay_l.push(horn_in);
+            dsp_->horn_delay_r.push(horn_in);
+            dsp_->drum_delay_l.push(drum_in);
+            dsp_->drum_delay_r.push(drum_in);
+
+            const double cos_hl = cos_ha * cos_mic + sin_ha * sin_mic;
+            const double cos_hr = cos_ha * cos_mic - sin_ha * sin_mic;
+            const double cos_dl = cos_da * cos_mic + sin_da * sin_mic;
+            const double cos_dr = cos_da * cos_mic - sin_da * sin_mic;
+
+            const double hl = dsp_->horn_baffle_l.process(
+                dsp_->horn_delay_l.read(base_delay_samples - horn_radius_samples * cos_hl) * (0.62 + 0.38 * cos_hl),
+                std::clamp(0.28 + 0.62 * (0.5 + 0.5 * cos_hl), 0.15, 0.95));
+            const double hr = dsp_->horn_baffle_r.process(
+                dsp_->horn_delay_r.read(base_delay_samples - horn_radius_samples * cos_hr) * (0.62 + 0.38 * cos_hr),
+                std::clamp(0.28 + 0.62 * (0.5 + 0.5 * cos_hr), 0.15, 0.95));
+            const double dl = dsp_->drum_baffle_l.process(
+                dsp_->drum_delay_l.read(base_delay_samples - drum_radius_samples * cos_dl) * (0.76 + 0.24 * cos_dl),
+                std::clamp(0.35 + 0.45 * (0.5 + 0.5 * cos_dl), 0.20, 0.90));
+            const double dr = dsp_->drum_baffle_r.process(
+                dsp_->drum_delay_r.read(base_delay_samples - drum_radius_samples * cos_dr) * (0.76 + 0.24 * cos_dr),
+                std::clamp(0.35 + 0.45 * (0.5 + 0.5 * cos_dr), 0.20, 0.90));
+
+            left_s = hl * horn_gain + dl * drum_gain;
+            right_s = hr * horn_gain + dr * drum_gain;
+        }
+
+        if (extended_.room_reverb_enabled && extended_.room_reverb_mix > 0.001) {
+            std::array<double, 4> d{};
+            for (std::size_t c = 0; c < 4; ++c) {
+                const std::size_t pos = dsp_->room_pos[c];
+                d[c] = dsp_->room_buf[c][pos];
+                dsp_->room_lp[c] += 0.38 * (d[c] - dsp_->room_lp[c]);
+                d[c] = dsp_->room_lp[c];
+            }
+            const double h0 = 0.5 * (d[0] + d[1] + d[2] + d[3]);
+            const double h1 = 0.5 * (d[0] - d[1] + d[2] - d[3]);
+            const double h2 = 0.5 * (d[0] + d[1] - d[2] - d[3]);
+            const double h3 = 0.5 * (d[0] - d[1] - d[2] + d[3]);
+            const std::array<double, 4> in_fdn{
+                h0 * room_fb + left_s * 0.5,
+                h1 * room_fb + right_s * 0.5,
+                h2 * room_fb + left_s * 0.35,
+                h3 * room_fb + right_s * 0.35,
+            };
+            for (std::size_t c = 0; c < 4; ++c) {
+                const std::size_t pos = dsp_->room_pos[c];
+                dsp_->room_buf[c][pos] = in_fdn[c];
+                dsp_->room_pos[c] = (pos + 1 < room_len[c]) ? (pos + 1) : 0;
+            }
+            const double m = extended_.room_reverb_mix;
+            left_s = left_s * (1.0 - 0.3 * m) + ((d[0] + d[2]) * 0.5) * m;
+            right_s = right_s * (1.0 - 0.3 * m) + ((d[1] + d[3]) * 0.5) * m;
+        }
+
+        if (extended_.eq_enabled) {
+            left_s = dsp_->eq_high[0].process(dsp_->eq_mid[0].process(dsp_->eq_low[0].process(left_s)));
+            right_s = dsp_->eq_high[1].process(dsp_->eq_mid[1].process(dsp_->eq_low[1].process(right_s)));
+        }
+
+        left_s *= out_gain;
+        right_s *= out_gain;
+
+        if (extended_.limiter_enabled) {
+            const double peak = std::max(std::fabs(left_s), std::fabs(right_s));
+            constexpr double kCeiling = 0.966;
+            const double target_gain = peak > kCeiling ? (kCeiling / peak) : 1.0;
+            const double coeff = target_gain < dsp_->limiter_gain ? lim_att : lim_rel;
+            dsp_->limiter_gain += coeff * (target_gain - dsp_->limiter_gain);
+            left_s = std::clamp(left_s * dsp_->limiter_gain, -0.99, 0.99);
+            right_s = std::clamp(right_s * dsp_->limiter_gain, -0.99, 0.99);
+        }
+
+        const auto fl = static_cast<float>(left_s);
+        const auto fr = static_cast<float>(right_s);
+        if (!left_output.empty()) left_output[i] = fl;
+        if (!right_output.empty()) right_output[i] = fr;
+        peak_l = std::max(peak_l, std::fabs(fl));
+        peak_r = std::max(peak_r, std::fabs(fr));
+    }
+
+    telemetry_.horn_angle_turns = dsp_->horn_angle;
+    telemetry_.drum_angle_turns = dsp_->drum_angle;
+    telemetry_.horn_hz = dsp_->horn_hz;
+    telemetry_.drum_hz = dsp_->drum_hz;
+    telemetry_.peak_left = peak_l;
+    telemetry_.peak_right = peak_r;
+    telemetry_.leslie_active = extended_.leslie_enabled;
+    return Status::Ok;
 }
 
 } // namespace hammond

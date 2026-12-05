@@ -1,4 +1,5 @@
 #include "NativeHarness.h"
+#include "hammond/ProductionParams.h"
 #include "NativePresetOracle.h"
 
 #include "hammond/ConsoleModel.h"
@@ -92,8 +93,12 @@ void factory_and_parameters(const std::string& bundle) {
     require_ok(plugin.component->getControllerClassId(controller_id), "getControllerClassId");
     check(std::memcmp(controller_id, expected_controller_id().toTUID(), 16) == 0,
           "component advertises the wrong controller UUID");
-    check(plugin.controller->createView(sv::ViewType::kEditor) == nullptr,
-          "the nominal generic controller unexpectedly requires a custom view");
+    auto* editor_view = plugin.controller->createView(sv::ViewType::kEditor);
+    check(editor_view != nullptr, "production controller did not return an IPlugView editor");
+    if (editor_view != nullptr) {
+        check(editor_view->canResize() == Steinberg::kResultTrue, "editor view is not resizable");
+        editor_view->release();
+    }
     void* unexpected = nullptr;
     reject(plugin.component->queryInterface(sv::IEditController::iid.toTUID(), &unexpected),
            "processor unexpectedly exports the separate controller interface");
@@ -104,8 +109,9 @@ void factory_and_parameters(const std::string& bundle) {
     check(unexpected == nullptr, "failed factory creation did not clear output");
 
     const auto descriptors = parameter_descriptors();
-    check(descriptors.size() == 47 && plugin.controller->getParameterCount() == 47,
-          "native controller does not export exactly 47 controls");
+    check(descriptors.size() == 47 &&
+          plugin.controller->getParameterCount() == static_cast<Steinberg::int32>(kTotalProductionParameterCount),
+          "native controller does not export 47 frozen + 36 extended controls");
     for (std::size_t index = 0; index < descriptors.size(); ++index) {
         const auto& expected = descriptors[index];
         sv::ParameterInfo info{};
@@ -178,7 +184,9 @@ void factory_and_parameters(const std::string& bundle) {
     sv::ParameterInfo sentinel{};
     sentinel.id = 0xabcdefU;
     reject(plugin.controller->getParameterInfo(-1, sentinel), "negative parameter index accepted");
-    reject(plugin.controller->getParameterInfo(47, sentinel), "out-of-range parameter index accepted");
+    reject(plugin.controller->getParameterInfo(
+        static_cast<Steinberg::int32>(kTotalProductionParameterCount), sentinel),
+        "out-of-range parameter index accepted");
     check(sentinel.id == 0xabcdefU, "failed parameter query changed destination");
     reject(plugin.controller->setParamNormalized(0xffffffffU, 0.5), "unknown parameter accepted");
 }
@@ -326,8 +334,9 @@ void native_state(const std::string& bundle) {
         MemoryStream saved;
         saved.write_chunk = 13;
         require_ok(plugin.component->getState(&saved), "pending native state save");
-        check(saved.bytes.starts_with("B3CONTROLS4\n"), "native writer emitted a historical grammar");
-        check(saved.bytes == expected_state4(version), "legacy state did not save exact independent state4 bytes");
+        check(saved.bytes.starts_with("B3CONTROLS5\n"), "native writer did not emit B3CONTROLS5 grammar");
+        const auto expected4 = expected_state4(version);
+        check(saved.bytes.find(expected4.substr(12)) == 12, "B3CONTROLS5 console payload differs from independent state4 bytes");
         check(parse_snapshot(saved.bytes) == expected, "pending state/migration/route bits changed");
         check(input.read_calls > 1 && saved.write_calls > 1, "partial native stream fixture was vacuous");
         ++counts.state_round_trips;
@@ -344,7 +353,9 @@ void native_state(const std::string& bundle) {
         check(parse_snapshot(committed) == expected, "zero-frame acknowledgement changed saved controls");
         check(parse_snapshot(committed).route_enabled == expected.route_enabled,
               "absent parameter queues reconnected a cancelled route");
-        check(committed == expected_state4(version), "acknowledged migration changed canonical bytes");
+        check(committed.starts_with("B3CONTROLS5\n") &&
+              committed.find(expected4.substr(12)) == 12,
+              "acknowledged migration changed canonical console bytes");
         ++counts.state_round_trips;
         reject(plugin.load_state("B3CONTROLS99\nend\n"), "future state grammar accepted");
         std::string after_invalid;
@@ -366,12 +377,14 @@ void native_state(const std::string& bundle) {
                 require_ok(plugin.load_state(canonical), "native state4 fixed-mode load");
                 std::string pending;
                 require_ok(plugin.save_state(pending), "native state4 pending save");
-                check(pending == canonical, "pending fixed memory changed");
+                check(pending.starts_with("B3CONTROLS5\n") &&
+                      pending.find(canonical.substr(12)) == 12, "pending fixed memory changed");
                 ++counts.state_round_trips;
                 accepted(plugin, block);
                 std::string acknowledged;
                 require_ok(plugin.save_state(acknowledged), "native state4 acknowledged save");
-                check(acknowledged == canonical, "decoded fixed publication changed");
+                check(acknowledged.starts_with("B3CONTROLS5\n") &&
+                      acknowledged.find(canonical.substr(12)) == 12, "decoded fixed publication changed");
                 ++counts.state_round_trips;
                 MemoryStream controller_input(canonical);
                 require_ok(plugin.controller->setComponentState(&controller_input), "native selector restore");

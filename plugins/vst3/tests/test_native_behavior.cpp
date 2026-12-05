@@ -80,7 +80,7 @@ ControlSnapshot saved(NativePlugin& plugin) {
     std::string bytes;
     check(plugin.save_state(bytes) == Steinberg::kResultOk, "native getState failed");
     ++stats.state_reads;
-    check(bytes.starts_with("B3CONTROLS4\n"), "native save did not write controls v4");
+    check(bytes.starts_with("B3CONTROLS5\n"), "native save did not write controls v5");
     return parse_snapshot(bytes);
 }
 
