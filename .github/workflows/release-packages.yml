@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libx11-dev libasound2-dev
+          sudo apt-get install -y -qq libx11-dev libxext-dev libxrender-dev libxrandr-dev libxfixes-dev libxi-dev libxss-dev libasound2-dev
 
       - name: Acquire pinned VST3 SDK and SDL2
         shell: bash
