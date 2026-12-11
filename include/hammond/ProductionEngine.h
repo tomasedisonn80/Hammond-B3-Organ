@@ -70,8 +70,24 @@ public:
         std::span<float> right_output,
         std::span<const Event> events) noexcept;
 
-    // Real-time zero-allocation post-tonewheel stereo processor (Scanner -> AO-28 ->
-    // Spring Reverb -> Leslie 122/147 Amp + Crossover + Dual-Rotor -> Room -> EQ -> Limiter).
+    // Real-time zero-allocation split-bus processor (per-manual keyclick, tap-loading,
+    // physical 36-state LC ScannerLineFoh -> multi-stage AO-28 -> dispersive Accutronics
+    // Spring Reverb -> Leslie 122/147 6550 Amp + Crossover + 3D Cabinet Acoustics ->
+    // 8-ch Modulated Room FDN -> EQ -> Smooth Limiter).
+    // Shared identically by ProductionEngine::process_stereo() and VST3 Processor.
+    [[nodiscard]] Status process_split_chain(
+        std::uint32_t frames,
+        std::span<const double> upper_in,
+        std::span<const double> lower_in,
+        std::span<const double> pedal_in,
+        std::span<const double> keyclick_upper,
+        std::span<const double> keyclick_lower,
+        std::span<const double> busbar_load,
+        double expression,
+        std::span<float> left_output,
+        std::span<float> right_output) noexcept;
+
+    // Real-time zero-allocation mono post-tonewheel convenience wrapper.
     [[nodiscard]] Status process_post_chain(
         std::uint32_t frames,
         std::span<const float> mono_dry,

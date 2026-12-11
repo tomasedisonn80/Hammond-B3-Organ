@@ -55,6 +55,14 @@ struct ContactProfile {
 
 [[nodiscard]] ContactProfile make_ideal_contact_profile() noexcept;
 [[nodiscard]] ContactProfile make_nominal_contact_profile() noexcept;
+[[nodiscard]] ContactProfile make_vintage_contact_profile() noexcept;
+
+struct ContactTransition {
+    Manual manual{Manual::Upper};
+    std::uint8_t key_index{0};
+    std::uint8_t contact{0};
+    bool closed{false};
+};
 
 // All parameters are checked in both modes, including the currently unused
 // travel parameters in Ideal. Requires finite 0 <= off < on <= 1 independently
@@ -95,6 +103,11 @@ public:
     [[nodiscard]] bool set_key_target(Manual manual, std::uint32_t midi_note,
                                       bool down) noexcept;
 
+    // Velocity-mapped press travel speed for realistic keyclick timing while
+    // preserving 100% velocity-independent steady loudness once closed.
+    [[nodiscard]] bool set_key_target_with_velocity(Manual manual, std::uint32_t midi_note,
+                                                    bool down, std::uint8_t velocity) noexcept;
+
     // Explicit normalized partial-position extension. LinearTravel accepts
     // finite [0,1]; Ideal accepts only the endpoints 0 and 1. Changing a target
     // preserves the current position and contact hysteresis. Repeated targets
@@ -112,6 +125,13 @@ public:
     // alone may advance while this returns false. Unprepared/Ideal: no change.
     // A zero-frame flush must not call this method.
     [[nodiscard]] bool advance_frame() noexcept;
+
+    // Same physics as advance_frame(), also emitting each individual contact
+    // make/break transition into out_transitions (up to capacity).
+    [[nodiscard]] bool advance_frame_transitions(
+        ContactTransition* out_transitions,
+        std::size_t capacity,
+        std::size_t& out_count) noexcept;
 
     // State describes the next sample to render. Every invalid/unprepared
     // checked query returns false and leaves its destination unchanged.
@@ -140,6 +160,7 @@ private:
         ContactKeyProfile profile{};
         ContactKeySnapshot state{};
         double press_step{0.0};
+        double active_press_step{0.0};
         double release_step{0.0};
         double travel_origin{0.0};
         std::uint32_t travel_frames{0};
@@ -151,6 +172,7 @@ private:
 
     std::array<std::array<Key, kManualKeyCount>, kManualCount> keys_{};
     double sample_rate_{0.0};
+    std::uint32_t moving_keys_{0};
     ContactMode mode_{ContactMode::Ideal};
     bool prepared_{false};
 };

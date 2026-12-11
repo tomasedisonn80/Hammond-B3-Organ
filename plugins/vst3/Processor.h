@@ -10,6 +10,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string_view>
 
 namespace hammond::vst3 {
@@ -96,6 +97,15 @@ private:
                                    std::size_t& queue_count,
                                    std::size_t& musical_count) noexcept;
 
+    struct SplitBuffers {
+        std::array<double, kHardMaxBlockFrames> upper{};
+        std::array<double, kHardMaxBlockFrames> lower{};
+        std::array<double, kHardMaxBlockFrames> pedal{};
+        std::array<double, kHardMaxBlockFrames> click_upper{};
+        std::array<double, kHardMaxBlockFrames> click_lower{};
+        std::array<double, kHardMaxBlockFrames> busbar_load{};
+    };
+
     RuntimeProfile profile_{};
     HostTimeline timeline_{};
     ProductionEngine production_post_{};
@@ -109,6 +119,7 @@ private:
     std::array<float, kHardMaxBlockFrames> mono_{};
     std::array<float, kHardMaxBlockFrames> left_buf_{};
     std::array<float, kHardMaxBlockFrames> right_buf_{};
+    std::unique_ptr<SplitBuffers> split_bufs_{};
     NativeProcessDiagnostics last_process_{};
     bool initialized_{false};
     bool profile_loaded_{false};

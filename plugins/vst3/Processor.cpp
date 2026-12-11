@@ -102,7 +102,7 @@ using Steinberg::tresult;
 
 } // namespace
 
-Processor::Processor() {
+Processor::Processor() : split_bufs_(std::make_unique<SplitBuffers>()) {
     setControllerClass(kControllerClassId);
     for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
         double norm = 0.0;
@@ -483,20 +483,57 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
         return Steinberg::kResultFalse;
     }
     const auto frames = static_cast<std::size_t>(data.numSamples);
-    report.timeline = timeline_.process(report.frames, {mono_.data(), frames},
-        {queues_.data(), queue_count}, {musical_.data(), musical_count}, batch.snapshots());
-    if (!report.timeline) {
-        return Steinberg::kResultFalse;
-    }
-    (void)state_exchange_.audio_commit(batch, timeline_.engine().controls_snapshot());
-
     (void)production_post_.set_extended_settings(extended_);
-    if (frames > 0) {
-        if (production_post_.process_post_chain(
-                report.frames, {mono_.data(), frames},
-                timeline_.engine().expression(),
-                {left_buf_.data(), frames}, {right_buf_.data(), frames}) != Status::Ok) {
+
+    if (extended_.dry_bypass_mode || !split_bufs_) {
+        report.timeline = timeline_.process(report.frames, {mono_.data(), frames},
+            {queues_.data(), queue_count}, {musical_.data(), musical_count}, batch.snapshots());
+        if (!report.timeline) {
             return Steinberg::kResultFalse;
+        }
+        (void)state_exchange_.audio_commit(batch, timeline_.engine().controls_snapshot());
+        if (frames > 0) {
+            if (production_post_.process_post_chain(
+                    report.frames, {mono_.data(), frames},
+                    timeline_.engine().expression(),
+                    {left_buf_.data(), frames}, {right_buf_.data(), frames}) != Status::Ok) {
+                return Steinberg::kResultFalse;
+            }
+        }
+    } else {
+        const auto voicing = (extended_.tonewheel_model == TonewheelModel::RecappedClean)
+                                 ? TonewheelVoicing::RecappedClean
+                             : (extended_.tonewheel_model == TonewheelModel::AgedGritty)
+                                 ? TonewheelVoicing::AgedGritty
+                                 : TonewheelVoicing::Vintage1958;
+        const PhysicalSplitOptions split_opts{
+            voicing,
+            extended_.leakage_level,
+            extended_.pedal_sustain,
+            true,
+        };
+        const std::span<double> upper{split_bufs_->upper.data(), frames};
+        const std::span<double> lower{split_bufs_->lower.data(), frames};
+        const std::span<double> pedal{split_bufs_->pedal.data(), frames};
+        const std::span<double> click_u{split_bufs_->click_upper.data(), frames};
+        const std::span<double> click_l{split_bufs_->click_lower.data(), frames};
+        const std::span<double> load{split_bufs_->busbar_load.data(), frames};
+
+        report.timeline = timeline_.process_split(
+            report.frames, upper, lower, pedal, click_u, click_l, load,
+            {queues_.data(), queue_count}, {musical_.data(), musical_count},
+            batch.snapshots(), split_opts);
+        if (!report.timeline) {
+            return Steinberg::kResultFalse;
+        }
+        (void)state_exchange_.audio_commit(batch, timeline_.engine().controls_snapshot());
+        if (frames > 0) {
+            if (production_post_.process_split_chain(
+                    report.frames, upper, lower, pedal, click_u, click_l, load,
+                    timeline_.engine().expression(),
+                    {left_buf_.data(), frames}, {right_buf_.data(), frames}) != Status::Ok) {
+                return Steinberg::kResultFalse;
+            }
         }
     }
 

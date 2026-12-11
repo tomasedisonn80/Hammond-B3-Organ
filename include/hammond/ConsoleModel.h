@@ -26,6 +26,11 @@ struct ConsoleModel {
     return {make_nominal_contact_profile(), make_nominal_percussion_profile()};
 }
 
+// Vintage staggered 9-contact comb model for realistic keyclick & key travel.
+[[nodiscard]] inline ConsoleModel make_vintage_console_model() noexcept {
+    return {make_vintage_contact_profile(), make_nominal_percussion_profile()};
+}
+
 // Preparation-time validation; the complete model is checked before an engine
 // installs it. Algorithm IDs describe families, not arbitrary custom parameter
 // sets: retain exact parameter provenance separately when changing a factory.

@@ -54,6 +54,13 @@ struct SourceLeakageConfiguration {
     [[nodiscard]] bool operator==(const SourceLeakageConfiguration&) const noexcept = default;
 };
 
+struct PhysicalSplitOptions {
+    TonewheelVoicing voicing{TonewheelVoicing::Vintage1958};
+    double leakage_level{0.30};
+    double pedal_sustain{0.25};
+    bool velocity_key_travel{true};
+};
+
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
 // percussion readiness state, nominal ideal-contact pedals, and one free-running
 // source field. Default manual contact
@@ -122,15 +129,18 @@ public:
     // Additive per-manual/pedal dry stem renderer for downstream Scanner/AO-28/Leslie
     // routing. Leaves Engine::process() bit-exact unchanged. Buffers must have size >= frames.
     // Outputs are pre-expression normalized doubles scaled by profile_.output_gain;
-    // contact_transitions reports how many manual contacts changed state on each sample.
+    // keyclick_upper/keyclick_lower emit phase-accurate 9-contact press & release switching
+    // transients per manual so each manual's keyclick passes through its own Vibrato/Chorus route.
     [[nodiscard]] ProcessResult process_split(
         std::uint32_t frames,
         std::span<double> upper_output,
         std::span<double> lower_output,
         std::span<double> pedal_output,
-        std::span<double> keyclick_excitation,
+        std::span<double> keyclick_upper,
+        std::span<double> keyclick_lower,
         std::span<double> busbar_load,
-        std::span<const Event> events) noexcept;
+        std::span<const Event> events,
+        const PhysicalSplitOptions& options = {}) noexcept;
 
     [[nodiscard]] std::uint64_t frame_clock() const noexcept { return frame_clock_; }
     [[nodiscard]] bool prepared() const noexcept { return prepared_; }
@@ -195,6 +205,7 @@ private:
                                     std::span<float> mono_output,
                                     std::span<const Event> events) const noexcept;
     void apply_event(const Event& event) noexcept;
+    void apply_event_split(const Event& event, bool velocity_key_travel) noexcept;
     void apply_pedal(PedalId pedal, bool closed) noexcept;
     void rebuild_coefficients() noexcept;
 
@@ -208,6 +219,7 @@ private:
     PedalBusKernel pedal_kernel_{};
     std::array<std::array<bool, kManualKeyCount>, kManualCount> held_keys_{};
     std::array<bool, kPedalCount> held_pedals_{};
+    std::array<double, kPedalCount> pedal_envelopes_{};
     PedalRenderDiagnostics pedal_frame_{};
     ControlState controls_{};
     std::array<double, kToneSourceCount> coefficients_{};
@@ -215,6 +227,7 @@ private:
     std::array<double, kToneSourceCount> percussion_coefficients_{};
     double active_busbar_load_{0.0};
     std::uint32_t pending_keyclick_events_{0};
+    std::array<double, kManualCount> ideal_keyclick_impulse_{};
     std::uint64_t frame_clock_{0};
     bool percussion_eligible_{false};
     bool coefficients_dirty_{false};

@@ -1,5 +1,6 @@
 #include "hammond/TonewheelBank.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -48,13 +49,22 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
         // become an exactly representable offset in [0,1), in units of 2^-53.
         const double offset = static_cast<double>(next_phase_bits(seed_state) >> 11U)
                               * 0x1.0p-53;
+        // Independent deterministic per-wheel calibration variance (does not consume seed_state).
+        std::uint64_t var_seed = std::uint64_t{0xA0761D6478BD642FULL} ^
+                                 (static_cast<std::uint64_t>(index + 1) * std::uint64_t{0xE7037ED1A0B428DBULL});
+        const double wheel_var = (static_cast<double>(next_phase_bits(var_seed) >> 11U) * 0x1.0p-53) * 2.0 - 1.0;
+        const double init_phase = wrapped_turns(source.base_phase_turns + offset);
+        constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
         candidate[index] = SourceState{source.frequency_hz, source.peak_amplitude,
-                                      wrapped_turns(source.base_phase_turns + offset),
-                                      increment, 0.0};
+                                      init_phase,
+                                      increment, 0.0, wheel_var,
+                                      std::cos(two_pi * increment), std::sin(two_pi * increment),
+                                      std::sin(two_pi * init_phase), std::cos(two_pi * init_phase)};
     }
 
     sources_ = candidate;
     sample_rate_ = sample_rate;
+    quad_sync_counter_ = 0;
     prepared_ = true;
     return Status::Ok;
 }
@@ -81,10 +91,16 @@ Status TonewheelBank::reconfigure_sample_rate(double sample_rate) noexcept {
 
     // All fallible validation precedes installation. This deliberately leaves
     // accumulated phase and the most recently emitted source sample untouched.
+    constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         sources_[index].increment_turns = increments[index];
+        sources_[index].cos_inc = std::cos(two_pi * increments[index]);
+        sources_[index].sin_inc = std::sin(two_pi * increments[index]);
+        sources_[index].sin_val = std::sin(two_pi * sources_[index].phase_turns);
+        sources_[index].cos_val = std::cos(two_pi * sources_[index].phase_turns);
     }
     sample_rate_ = sample_rate;
+    quad_sync_counter_ = 0;
     return Status::Ok;
 }
 
@@ -100,6 +116,143 @@ void TonewheelBank::process_frame(std::array<double, kToneSourceCount>& output) 
         source.sample = source.peak_amplitude * std::sin(two_pi * source.phase_turns);
         output[index] = source.sample;
         source.phase_turns = wrapped_turns(source.phase_turns + source.increment_turns);
+    }
+}
+
+void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>& output,
+                                           TonewheelVoicing voicing,
+                                           double leakage_level,
+                                           double* ambient_hash) noexcept {
+    if (!prepared_) {
+        output.fill(0.0);
+        if (ambient_hash != nullptr) *ambient_hash = 0.0;
+        return;
+    }
+
+    constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
+    const double nyquist_guard = 0.45 * sample_rate_;
+
+    // Periodically lock quadrature oscillator directly to exact phase_turns (zero long-term drift).
+    const bool do_resync = (quad_sync_counter_ == 0U);
+    quad_sync_counter_ = (quad_sync_counter_ + 1U) & 1023U;
+
+    const double harm_scale = (voicing == TonewheelVoicing::AgedGritty) ? 1.55
+                            : (voicing == TonewheelVoicing::RecappedClean) ? 0.48
+                            : 1.00;
+    const double var_scale = (voicing == TonewheelVoicing::AgedGritty) ? 0.115
+                           : (voicing == TonewheelVoicing::RecappedClean) ? 0.030
+                           : 0.065;
+    const double top_rolloff = (voicing == TonewheelVoicing::AgedGritty) ? 0.34
+                             : (voicing == TonewheelVoicing::RecappedClean) ? 0.05
+                             : 0.16;
+    const double leak_mult = (voicing == TonewheelVoicing::AgedGritty) ? 1.55
+                           : (voicing == TonewheelVoicing::RecappedClean) ? 0.42
+                           : 1.00;
+
+    std::array<double, kToneSourceCount> raw{};
+    double hash_sum = 0.0;
+
+    for (std::size_t index = 0; index < sources_.size(); ++index) {
+        SourceState& source = sources_[index];
+        if (do_resync) {
+            const double theta = two_pi * source.phase_turns;
+            source.sin_val = std::sin(theta);
+            source.cos_val = std::cos(theta);
+        }
+        const double s1 = source.sin_val;
+        const double c1 = source.cos_val;
+        const double f = source.frequency_hz;
+
+        double wave = s1;
+        if (index < 12) {
+            // Wheels 1..12 (32.7..61.7 Hz): Hammond complex pedal tonewheels with
+            // specially machined tooth profiles for authoritative 16'/8' bass harmonics.
+            const double s1_sq = s1 * s1;
+            const double s2 = 2.0 * s1 * c1;
+            const double s3 = s1 * (3.0 - 4.0 * s1_sq);
+            const double s4 = 2.0 * s2 * (1.0 - 2.0 * s1_sq);
+            const double s5 = s1 * (5.0 - 20.0 * s1_sq + 16.0 * s1_sq * s1_sq);
+            const double h2 = (2.0 * f < nyquist_guard) ? 0.20 : 0.0;
+            const double h3 = (3.0 * f < nyquist_guard) ? 0.34 : 0.0;
+            const double h4 = (4.0 * f < nyquist_guard) ? 0.09 : 0.0;
+            const double h5 = (5.0 * f < nyquist_guard) ? 0.14 : 0.0;
+            wave = (s1 + h2 * s2 + h3 * s3 + h4 * s4 + h5 * s5) * 0.78;
+        } else if (index < 48) {
+            // Wheels 13..48 (65.4..493.9 Hz): LC pickup filters leave warm 2nd & 3rd
+            // harmonic character from magnetic pickup core saturation and slight eccentricity.
+            const double pos = static_cast<double>(index - 12U) / 36.0;
+            const double taper = 1.0 - 0.55 * pos;
+            const double s1_sq = s1 * s1;
+            const double s2 = 2.0 * s1 * c1;
+            const double s3 = s1 * (3.0 - 4.0 * s1_sq);
+            const double h2 = (2.0 * f < nyquist_guard) ? (0.017 * harm_scale * taper) : 0.0;
+            const double h3 = (3.0 * f < nyquist_guard) ? (0.022 * harm_scale * taper) : 0.0;
+            wave = s1 + h2 * s2 + h3 * s3;
+        } else if (index < 76) {
+            // Wheels 49..76 (523..2489 Hz): cleaner bandpass-filtered pickup coils.
+            const double pos = static_cast<double>(index - 48U) / 28.0;
+            const double taper = 1.0 - 0.75 * pos;
+            const double s1_sq = s1 * s1;
+            const double h2 = (2.0 * f < nyquist_guard) ? (0.008 * harm_scale * taper * (2.0 * s1 * c1)) : 0.0;
+            const double h3 = (3.0 * f < nyquist_guard) ? (0.009 * harm_scale * taper * (s1 * (3.0 - 4.0 * s1_sq))) : 0.0;
+            wave = s1 + h2 + h3;
+        }
+
+        // Authentic Hammond wax-capacitor calibration taper + per-wheel magnet-gap variance:
+        // gentle low-mid warmth around 150..500 Hz, subtle rolloff on extreme top wheels 72..90.
+        double cal = 1.0 + var_scale * source.wheel_variance;
+        if (index >= 18U && index <= 42U) {
+            // Classic B-3 midrange chest warmth (signed float subtraction avoids unsigned underflow).
+            const double mid_pos = (static_cast<double>(index) - 30.0) / 12.0;
+            cal *= 1.0 + 0.055 * (1.0 - mid_pos * mid_pos);
+        } else if (index > 70U) {
+            const double hi_pos = static_cast<double>(index - 70U) / 20.0;
+            cal *= 1.0 - top_rolloff * hi_pos * hi_pos;
+        }
+
+        const double emitted = source.peak_amplitude * cal * wave;
+        source.sample = emitted;
+        raw[index] = emitted;
+        if (index >= 36U && index < 88U && (index % 3U == 0U)) {
+            hash_sum += emitted;
+        }
+
+        // Advance phase_turns and coupled quadrature oscillator in lockstep.
+        source.phase_turns = wrapped_turns(source.phase_turns + source.increment_turns);
+        const double next_s = s1 * source.cos_inc + c1 * source.sin_inc;
+        const double next_c = c1 * source.cos_inc - s1 * source.sin_inc;
+        source.sin_val = next_s;
+        source.cos_val = next_c;
+    }
+
+    // Authentic 91-wheel mechanical bin crosstalk matrix:
+    // Each physical Hammond generator bin shares a shaft with a wheel 4 octaves (48 semitones) away,
+    // plus magnetic pickup induction from octave (±12) and adjacent (±1) coils.
+    const double leak = std::clamp(leakage_level, 0.0, 1.0) * leak_mult;
+    if (leak > 1e-6) {
+        const double c_bin48 = 0.026 * leak;
+        const double c_oct12 = 0.012 * leak;
+        const double c_octm12 = 0.009 * leak;
+        const double c_adj = 0.0055 * leak;
+        for (std::size_t i = 0; i < kToneSourceCount; ++i) {
+            const std::size_t bin_partner = (i + 48U < kToneSourceCount) ? (i + 48U) : (i + 48U - kToneSourceCount);
+            const std::size_t oct_up = (i + 12U < kToneSourceCount) ? (i + 12U) : (i + 12U - kToneSourceCount);
+            const std::size_t oct_dn = (i >= 12U) ? (i - 12U) : (i + kToneSourceCount - 12U);
+            const std::size_t adj_up = (i + 1U < kToneSourceCount) ? (i + 1U) : 0U;
+            const std::size_t adj_dn = (i > 0U) ? (i - 1U) : (kToneSourceCount - 1U);
+            output[i] = raw[i]
+                      + c_bin48 * raw[bin_partner]
+                      + c_oct12 * raw[oct_up]
+                      + c_octm12 * raw[oct_dn]
+                      + c_adj * (raw[adj_up] + raw[adj_dn]);
+        }
+    } else {
+        output = raw;
+    }
+
+    if (ambient_hash != nullptr) {
+        // Ultra-subtle continuous generator-compartment crosstalk hash floor.
+        *ambient_hash = hash_sum * (0.00028 * leak);
     }
 }
 

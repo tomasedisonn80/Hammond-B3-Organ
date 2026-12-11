@@ -112,6 +112,23 @@ public:
         std::span<const HostMusicalEvent> musical_events,
         std::span<const ControlSnapshot> restores = {}) noexcept;
 
+    // Additive split-bus timeline processor for ProductionEngine (VST3 live chain).
+    // Preserves HostTimeline::process() bit-exact for legacy dry mode.
+    // Writes directly into caller-owned pre-allocated split scratch spans; on failure
+    // live Engine/owner/anchor/carry state remains completely uncommitted.
+    [[nodiscard]] HostTimelineResult process_split(
+        std::uint32_t frames,
+        std::span<double> upper_output,
+        std::span<double> lower_output,
+        std::span<double> pedal_output,
+        std::span<double> keyclick_upper,
+        std::span<double> keyclick_lower,
+        std::span<double> busbar_load,
+        std::span<const HostParameterQueue> parameter_queues,
+        std::span<const HostMusicalEvent> musical_events,
+        std::span<const ControlSnapshot> restores = {},
+        const PhysicalSplitOptions& options = {}) noexcept;
+
     // Change only the destination of future manual owners. Existing releases
     // retain their original manual. Requires stopped/same-thread access.
     [[nodiscard]] bool set_manual_bus_route(std::uint32_t bus, Manual manual) noexcept;
