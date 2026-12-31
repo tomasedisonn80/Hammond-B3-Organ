@@ -27,9 +27,9 @@ struct Ao28Preamp {
         swell_mid_dip.set_peaking(fs, 680.0, 0.9, -1.6);
         swell_high_shelf.set_high_shelf(fs, 2950.0, 3.2);
         out_dc_block.set_highpass(fs, 10.0, 0.707);
-        const double prepared_rate = std::min(fs * 2.0, kMaxCircuitRate);
-        circuit.prepare(prepared_rate);
-        gain_ = small_signal_gain(circuit, prepared_rate);
+        const double rate = fs < 88200.0 ? fs * 2.0 : fs;
+        circuit.prepare(rate);
+        gain_ = small_signal_gain(circuit, rate);
         circuit.reset();
         reset();
     }
@@ -80,12 +80,7 @@ struct Ao28Preamp {
         const double e = std::clamp(expr, 0.0, 1.0);
         const double c = std::clamp(contour, 0.0, 1.0);
         const double volts_per_unit = 0.01 * std::pow(10.0, 1.2 * std::clamp(drive, 0.0, 1.0));
-        // As in the Leslie amp, the circuit never needs to run much above
-        // 192 kHz, so high host rates use less oversampling.
-        while (os != OversamplingFactor::X1 &&
-               fs_ * (os == OversamplingFactor::X4 ? 4.0 : 2.0) > kMaxCircuitRate) {
-            os = os == OversamplingFactor::X4 ? OversamplingFactor::X2 : OversamplingFactor::X1;
-        }
+        os = circuit_oversampling(fs_, os);
         const double multiple = os == OversamplingFactor::X4 ? 4.0
                               : os == OversamplingFactor::X2 ? 2.0 : 1.0;
         circuit.set_rate(fs_ * multiple);
@@ -102,7 +97,6 @@ struct Ao28Preamp {
     }
 
 private:
-    static constexpr double kMaxCircuitRate = 200000.0;
     static constexpr double kSilence = 1.0e-7;
     // Small-signal gain of the whole stage. The Leslie amp after it is voiced
     // for the level the earlier preamp model delivered.
