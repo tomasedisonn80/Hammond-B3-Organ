@@ -1,5 +1,7 @@
 #include "hammond/Engine.h"
 
+#include "dsp/Busbar.h"
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -583,6 +585,8 @@ ProcessResult Engine::process_split(
                         w += percussion_state_.gain(controls.percussion);
                     }
                 }
+                w *= busbar::taper_level(
+                    busbar::wire_ohms(tr.contact, tr.key_index, tone + 1U));
                 start_bounce(tr, w, tone);
             }
         }
@@ -824,12 +828,14 @@ void Engine::rebuild_coefficients() noexcept {
         }
     }
 
-    // Busbar loading for the physical split path (the legacy mix is untouched):
-    // contact wires feed a low but non-zero transformer impedance.
-    if (tap_loading_ > 0.0) {
-        std::array<std::array<std::uint16_t, kDrawbarCount>, kManualCount> on_bus{};
-        std::array<std::uint16_t, kToneSourceCount> on_tone{};
-        struct Closed { std::uint8_t manual, drawbar, tone; double weight; };
+    // Resistance wires, busbar loading and matching transformer for the physical
+    // split path (the legacy mix is untouched). See dsp/Busbar.h.
+    {
+        const double source_ohms = busbar::kMaxSourceOhms * tap_loading_;
+        const double load_ohms = busbar::kMaxLoadOhms * tap_loading_;
+        std::array<double, kToneSourceCount> wheel_siemens{};
+        std::array<double, kManualCount> reflected_siemens{};
+        struct Closed { std::uint8_t manual, tone; double turns, g, level; };
         std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
         std::size_t count = 0;
         for (std::size_t manual = 0; manual < kManualCount; ++manual) {
@@ -848,14 +854,16 @@ void Engine::rebuild_coefficients() noexcept {
                     (void)contact_bank_.contact_closed(static_cast<Manual>(manual), midi_note,
                                                        drawbar, closed);
                     if (!closed || (perc && drawbar == kDrawbarCount - 1)) continue;
-                    const double w = profile_.drawbar_gains[positions[drawbar]] *
-                                     (perc ? upper_sustain_gain : 1.0);
-                    if (w <= 0.0) continue;
-                    const auto tone = static_cast<std::uint8_t>(profile_.manual_map[key][drawbar] - 1U);
-                    ++on_bus[manual][drawbar];
-                    ++on_tone[tone];
+                    const std::size_t tone = profile_.manual_map[key][drawbar] - 1U;
+                    const double ohms = busbar::wire_ohms(drawbar, key, tone + 1U);
+                    const double g = 1.0 / ohms;
+                    const double turns = profile_.drawbar_gains[positions[drawbar]];
+                    wheel_siemens[tone] += g;
+                    if (turns <= 0.0) continue;
+                    reflected_siemens[manual] += turns * turns * g;
+                    const double level = busbar::taper_level(ohms) * (perc ? upper_sustain_gain : 1.0);
                     list[count++] = {static_cast<std::uint8_t>(manual),
-                                     static_cast<std::uint8_t>(drawbar), tone, w};
+                                     static_cast<std::uint8_t>(tone), turns, g, level};
                 }
             }
         }
@@ -863,9 +871,11 @@ void Engine::rebuild_coefficients() noexcept {
         manual_coefficients_[1].fill(0.0);
         for (std::size_t i = 0; i < count; ++i) {
             const Closed& c = list[i];
-            const double bus = 1.0 + 0.08 * tap_loading_ * (on_bus[c.manual][c.drawbar] - 1);
-            const double tone = 1.0 + 0.40 * tap_loading_ * (on_tone[c.tone] - 1);
-            manual_coefficients_[c.manual][c.tone] += c.weight / (bus * tone);
+            const double core = (1.0 + load_ohms * c.turns * c.turns * c.g) /
+                                (1.0 + load_ohms * reflected_siemens[c.manual]);
+            const double wheel = (1.0 + source_ohms * c.g) /
+                                 (1.0 + source_ohms * wheel_siemens[c.tone]);
+            manual_coefficients_[c.manual][c.tone] += c.turns * c.level * core * wheel;
         }
     }
     coefficients_dirty_ = false;
