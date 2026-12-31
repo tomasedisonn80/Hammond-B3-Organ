@@ -129,7 +129,10 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     percussion_coefficients_.fill(0.0);
     active_busbar_load_ = 0.0;
     pending_keyclick_events_ = 0;
-    ideal_keyclick_impulse_.fill(0.0);
+    bounces_ = {};
+    bounce_rng_ = 0x2545f4914f6cdd1dULL;
+    tap_loading_ = 0.0;
+    tap_loading_primed_ = false;
     frame_clock_ = spec.initial_frame;
     percussion_eligible_ = false;
     coefficients_dirty_ = false;
@@ -413,9 +416,21 @@ ProcessResult Engine::process_split(
     bool detector_dirty = true;
     bool physical_detector = false;
 
+    const double loading_target = std::clamp(options.tap_loading, 0.0, 1.0);
+    const double loading_alpha = 1.0 - std::exp(-16.0 / (spec_.sample_rate * 0.010));
+    if (!tap_loading_primed_) {
+        tap_loading_ = loading_target;
+        tap_loading_primed_ = true;
+        coefficients_dirty_ = true;
+    }
+
     for (std::uint32_t frame = 0; frame < frames; ++frame) {
         pending_keyclick_events_ = 0;
-        ideal_keyclick_impulse_.fill(0.0);
+        if (tap_loading_ != loading_target && ((frame_clock_ + frame) & 15U) == 0U) {
+            tap_loading_ += loading_alpha * (loading_target - tap_loading_);
+            if (std::fabs(loading_target - tap_loading_) < 1.0e-4) tap_loading_ = loading_target;
+            coefficients_dirty_ = true;
+        }
         bool had_event = false;
         while (next_event < events.size() && events[next_event].offset == frame) {
             apply_event_split(events[next_event], options.velocity_key_travel);
@@ -493,7 +508,9 @@ ProcessResult Engine::process_split(
                 [[maybe_unused]] const auto voice_status = render_nominal_pedal_voice(
                     rendered_pedal.buses, rendered_pedal.positions, rendered_pedal.voice);
                 assert(voice_status == Status::Ok);
-                pedal_voice_out = rendered_pedal.voice.output;
+                pedal_voice_out =
+                    profile_.drawbar_gains[rendered_pedal.positions[0]] * rendered_pedal.voice.mixtures[0] +
+                    profile_.drawbar_gains[rendered_pedal.positions[1]] * rendered_pedal.voice.mixtures[1];
             }
             pedal_frame_ = rendered_pedal;
         }
@@ -518,10 +535,28 @@ ProcessResult Engine::process_split(
             }
         }
 
-        // Advance percussion & contacts, capturing every individual 9-contact make/break transition
-        // to synthesize phase-accurate busbar switching impulses per manual.
-        double click_u = ideal_keyclick_impulse_[0];
-        double click_l = ideal_keyclick_impulse_[1];
+        // Contact chatter: the difference between what each bouncing wire really
+        // connects and the settled routing above, i.e. the signal it chops.
+        double click_u = 0.0;
+        double click_l = 0.0;
+        for (Bounce& bounce : bounces_) {
+            if (bounce.remaining == 0U) continue;
+            if (bounce.until_toggle == 0U) {
+                bounce.inverted = !bounce.inverted;
+                bounce_rng_ ^= bounce_rng_ << 13U;
+                bounce_rng_ ^= bounce_rng_ >> 7U;
+                bounce_rng_ ^= bounce_rng_ << 17U;
+                const double r = static_cast<double>(bounce_rng_ >> 11U) * 0x1.0p-53;
+                bounce.until_toggle = 1U + static_cast<std::uint32_t>(
+                    spec_.sample_rate * (25.0e-6 + 190.0e-6 * r * r));
+            }
+            if (bounce.inverted) {
+                const double chop = bounce.weight * source_samples[bounce.tone];
+                (bounce.manual == 0U ? click_u : click_l) += bounce.closing ? -chop : chop;
+            }
+            --bounce.until_toggle;
+            --bounce.remaining;
+        }
 
         (void)percussion_state_.advance_frame(routed_detector, percussion_settings);
         std::size_t trans_count = 0;
@@ -538,21 +573,17 @@ ProcessResult Engine::process_split(
                     (void)fixed_registration_positions(tr.manual, controls.fixed_registrations[m_idx], positions);
                 }
                 const auto tone = static_cast<std::size_t>(profile_.manual_map[tr.key_index][tr.contact]) - 1U;
-                const double w = profile_.drawbar_gains[positions[tr.contact]];
-                const double s_tone = source_samples[tone];
-                // Subtle busbar contact-wetting bias polarity alternates by contact index.
-                const double wetting = (tr.contact & 1U) == 0U ? 0.35 : -0.35;
-                // Phase-accurate current step when palladium wire strikes/leaves silver busbar:
-                // stronger on make (press), subtler and inverted on break (release).
-                const double active_w = 0.24 + 0.76 * w;
-                const double impulse = tr.closed
-                    ? ((0.72 * s_tone + 0.28 * wetting) * active_w)
-                    : (-0.36 * (0.75 * s_tone + 0.25 * wetting) * active_w);
-                if (m_idx == 0U) {
-                    click_u += impulse;
-                } else {
-                    click_l += impulse;
+                double w = profile_.drawbar_gains[positions[tr.contact]];
+                if (m_idx == 0U && percussion_eligible_) {
+                    const std::size_t harmonic_contact =
+                        controls.percussion.harmonic == PercussionHarmonic::Second ? 3 : 4;
+                    w *= percussion_state_.upper_sustain_gain(controls.percussion);
+                    if (tr.contact == kDrawbarCount - 1) w = 0.0;
+                    if (tr.contact == harmonic_contact) {
+                        w += percussion_state_.gain(controls.percussion);
+                    }
                 }
+                start_bounce(tr, w, tone);
             }
         }
 
@@ -561,8 +592,8 @@ ProcessResult Engine::process_split(
         if (!upper_output.empty()) upper_output[frame] = (upper + active_hash) * gain;
         if (!lower_output.empty()) lower_output[frame] = lower * gain;
         if (!pedal_output.empty()) pedal_output[frame] = pedal_voice_out * gain;
-        if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u;
-        if (!keyclick_lower.empty()) keyclick_lower[frame] = click_l;
+        if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
+        if (!keyclick_lower.empty()) keyclick_lower[frame] = click_l * gain;
         if (!busbar_load.empty()) busbar_load[frame] = active_busbar_load_;
     }
 
@@ -588,10 +619,6 @@ void Engine::apply_event_split(const Event& event, bool velocity_key_travel) noe
             }
             coefficients_dirty_ = true;
             ++pending_keyclick_events_;
-            if (contact_bank_.mode() == ContactMode::Ideal) {
-                // Fallback impulse if caller prepared Engine with Ideal contacts.
-                ideal_keyclick_impulse_[manual] += down ? 1.0 : -0.35;
-            }
         }
         return;
     }
@@ -642,6 +669,7 @@ void Engine::apply_event(const Event& event) noexcept {
         // A key may have a released target while contacts are still travelling.
         // The explicit panic must open those contacts too, without resetting q.
         (void)contact_bank_.panic_manual(event.manual);
+        clear_bounces(manual);
         coefficients_dirty_ = true;
         break;
     case EventType::BankDrawbar: {
@@ -795,7 +823,84 @@ void Engine::rebuild_coefficients() noexcept {
             }
         }
     }
+
+    // Busbar loading for the physical split path (the legacy mix is untouched):
+    // contact wires feed a low but non-zero transformer impedance.
+    if (tap_loading_ > 0.0) {
+        std::array<std::array<std::uint16_t, kDrawbarCount>, kManualCount> on_bus{};
+        std::array<std::uint16_t, kToneSourceCount> on_tone{};
+        struct Closed { std::uint8_t manual, drawbar, tone; double weight; };
+        std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
+        std::size_t count = 0;
+        for (std::size_t manual = 0; manual < kManualCount; ++manual) {
+            if (!controls.route_enabled[manual]) continue;
+            const auto bank = static_cast<std::size_t>(controls.selected_banks[manual]);
+            auto positions = controls.drawbars[manual][bank];
+            if (controls.fixed_registrations[manual] != FixedRegistration::None) {
+                (void)fixed_registration_positions(static_cast<Manual>(manual),
+                                                    controls.fixed_registrations[manual], positions);
+            }
+            const bool perc = manual == 0 && percussion_eligible_;
+            for (std::size_t key = 0; key < kManualKeyCount; ++key) {
+                const auto midi_note = static_cast<std::uint32_t>(key) + kMinManualMidiNote;
+                for (std::size_t drawbar = 0; drawbar < kDrawbarCount; ++drawbar) {
+                    bool closed = false;
+                    (void)contact_bank_.contact_closed(static_cast<Manual>(manual), midi_note,
+                                                       drawbar, closed);
+                    if (!closed || (perc && drawbar == kDrawbarCount - 1)) continue;
+                    const double w = profile_.drawbar_gains[positions[drawbar]] *
+                                     (perc ? upper_sustain_gain : 1.0);
+                    if (w <= 0.0) continue;
+                    const auto tone = static_cast<std::uint8_t>(profile_.manual_map[key][drawbar] - 1U);
+                    ++on_bus[manual][drawbar];
+                    ++on_tone[tone];
+                    list[count++] = {static_cast<std::uint8_t>(manual),
+                                     static_cast<std::uint8_t>(drawbar), tone, w};
+                }
+            }
+        }
+        manual_coefficients_[0].fill(0.0);
+        manual_coefficients_[1].fill(0.0);
+        for (std::size_t i = 0; i < count; ++i) {
+            const Closed& c = list[i];
+            const double bus = 1.0 + 0.08 * tap_loading_ * (on_bus[c.manual][c.drawbar] - 1);
+            const double tone = 1.0 + 0.40 * tap_loading_ * (on_tone[c.tone] - 1);
+            manual_coefficients_[c.manual][c.tone] += c.weight / (bus * tone);
+        }
+    }
     coefficients_dirty_ = false;
+}
+
+void Engine::start_bounce(const ContactTransition& transition, double weight,
+                          std::size_t tone) noexcept {
+    const auto manual = static_cast<std::uint8_t>(transition.manual);
+    Bounce* slot = &bounces_[0];
+    for (Bounce& bounce : bounces_) {
+        // The same wire moving again replaces its own chatter.
+        if (bounce.remaining != 0U && bounce.manual == manual &&
+            bounce.key == transition.key_index && bounce.contact == transition.contact) {
+            slot = &bounce;
+            break;
+        }
+        if (bounce.remaining < slot->remaining) slot = &bounce;
+    }
+    bounce_rng_ ^= bounce_rng_ << 13U;
+    bounce_rng_ ^= bounce_rng_ >> 7U;
+    bounce_rng_ ^= bounce_rng_ << 17U;
+    const double r = static_cast<double>(bounce_rng_ >> 11U) * 0x1.0p-53;
+    // A struck wire rattles longer than a lifting one.
+    const double seconds = transition.closed ? 0.0004 + 0.0016 * r : 0.0001 + 0.0006 * r;
+    *slot = {weight,
+             static_cast<std::uint32_t>(spec_.sample_rate * seconds),
+             1U + static_cast<std::uint32_t>(spec_.sample_rate * (20.0e-6 + 80.0e-6 * r)),
+             manual, transition.key_index, transition.contact,
+             static_cast<std::uint8_t>(tone), transition.closed, false};
+}
+
+void Engine::clear_bounces(std::size_t manual) noexcept {
+    for (Bounce& bounce : bounces_) {
+        if (bounce.manual == manual) bounce.remaining = 0U;
+    }
 }
 
 std::size_t Engine::active_key_count() const noexcept {

@@ -59,6 +59,9 @@ struct PhysicalSplitOptions {
     double leakage_level{0.30};
     double pedal_sustain{0.25};
     bool velocity_key_travel{true};
+    // 0..1: busbar loading (more contacts on one drawbar busbar add less than
+    // linearly) and tone robbing (one wheel feeding several contacts).
+    double tap_loading{0.35};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -129,8 +132,8 @@ public:
     // Additive per-manual/pedal dry stem renderer for downstream Scanner/AO-28/Leslie
     // routing. Leaves Engine::process() bit-exact unchanged. Buffers must have size >= frames.
     // Outputs are pre-expression normalized doubles scaled by profile_.output_gain;
-    // keyclick_upper/keyclick_lower emit phase-accurate 9-contact press & release switching
-    // transients per manual so each manual's keyclick passes through its own Vibrato/Chorus route.
+    // keyclick_upper/keyclick_lower emit the contact chatter (the signal chopped by each
+    // bouncing contact) per manual so each manual's keyclick passes through its own Vibrato/Chorus route.
     [[nodiscard]] ProcessResult process_split(
         std::uint32_t frames,
         std::span<double> upper_output,
@@ -208,6 +211,28 @@ private:
     void apply_event_split(const Event& event, bool velocity_key_travel) noexcept;
     void apply_pedal(PedalId pedal, bool closed) noexcept;
     void rebuild_coefficients() noexcept;
+    void start_bounce(const ContactTransition& transition, double weight,
+                      std::size_t tone) noexcept;
+    void clear_bounces(std::size_t manual) noexcept;
+
+    // A contact that has just made or broken chatters against its busbar.
+    // While `inverted`, the wire is momentarily in the opposite state.
+    struct Bounce {
+        double weight{0.0};
+        std::uint32_t remaining{0};
+        std::uint32_t until_toggle{0};
+        std::uint8_t manual{0};
+        std::uint8_t key{0};
+        std::uint8_t contact{0};
+        std::uint8_t tone{0};
+        bool closing{false};
+        bool inverted{false};
+    };
+    static constexpr std::size_t kMaxBounces = 96;
+    std::array<Bounce, kMaxBounces> bounces_{};
+    std::uint64_t bounce_rng_{0x2545f4914f6cdd1dULL};
+    double tap_loading_{0.0};
+    bool tap_loading_primed_{false};
 
     RuntimeProfile profile_{};
     ProcessSpec spec_{};
@@ -227,7 +252,6 @@ private:
     std::array<double, kToneSourceCount> percussion_coefficients_{};
     double active_busbar_load_{0.0};
     std::uint32_t pending_keyclick_events_{0};
-    std::array<double, kManualCount> ideal_keyclick_impulse_{};
     std::uint64_t frame_clock_{0};
     bool percussion_eligible_{false};
     bool coefficients_dirty_{false};
