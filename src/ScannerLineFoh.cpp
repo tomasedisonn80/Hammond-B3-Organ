@@ -496,6 +496,14 @@ Status ScannerLineFoh::prepare(double rate) noexcept {
         worst_residual = std::max(worst_residual, diagnostics[index].normalized_residual);
     }
     operators_ = candidate;
+    // Stored column by column so that the per-sample product vectorizes.
+    for (auto& installed : operators_) {
+        for (std::size_t row = 0; row < n; ++row) {
+            for (std::size_t column = row + 1; column < n; ++column) {
+                std::swap(installed.transition[row][column], installed.transition[column][row]);
+            }
+        }
+    }
     diagnostics_ = diagnostics;
     state_ = ScannerLineState{};
     sample_rate_ = rate;
@@ -545,12 +553,14 @@ Status ScannerLineFoh::process_frame(double input, ScannerReturnMode mode,
         previous[kScannerSectionCount + section] = kScannerCurrentScaleOhms * state_.inductor_amps[section];
     }
     for (std::size_t row = 0; row < n; ++row) {
-        double value = op.previous_forcing[row] * state_.previous_input_volts
-                     + op.current_forcing[row] * input;
-        for (std::size_t column = 0; column < n; ++column) {
-            value += op.transition[row][column] * previous[column];
+        next[row] = op.previous_forcing[row] * state_.previous_input_volts
+                  + op.current_forcing[row] * input;
+    }
+    for (std::size_t column = 0; column < n; ++column) {
+        const double value = previous[column];
+        for (std::size_t row = 0; row < n; ++row) {
+            next[row] += op.transition[column][row] * value;
         }
-        next[row] = value;
     }
     ScannerLineState candidate;
     for (std::size_t section = 0; section < kScannerSectionCount; ++section) {
@@ -582,7 +592,7 @@ Status ScannerLineFoh::response(double frequency_hz, ScannerReturnMode mode,
         rhs[row] = op.current_forcing[row] + delay * op.previous_forcing[row];
         for (std::size_t column = 0; column < n; ++column) {
             matrix[row][column] = (row == column ? Complex{1.0, 0.0} : Complex{})
-                                - delay * op.transition[row][column];
+                                - delay * op.transition[column][row];
         }
     }
     Factorization<Complex, n> factor;
