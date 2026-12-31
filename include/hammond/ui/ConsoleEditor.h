@@ -27,6 +27,8 @@ struct EditorCallbacks {
     std::function<void(std::uint32_t param_id)> on_param_end;
     std::function<void(std::size_t preset_index)> on_preset_load;
     std::function<void(Manual manual, std::uint8_t midi_note, bool pressed)> on_note;
+    std::function<void()> on_user_save;
+    std::function<void(const std::string& name)> on_user_load;
 };
 
 // Shared, SDL-free interactive Hammond B-3 & Leslie 122/147 Console UI.
@@ -39,6 +41,11 @@ public:
     void set_state(const ProductionControls& controls, const RotorTelemetry& telemetry) noexcept;
     void set_active_preset(std::size_t index) noexcept;
     void set_tab(EditorTab tab) noexcept { tab_ = tab; }
+    // Names shown in the "User" preset category; `active` titles the header.
+    void set_user_presets(std::vector<std::string> names, std::string active = {}) {
+        user_presets_ = std::move(names);
+        active_user_ = std::move(active);
+    }
     [[nodiscard]] EditorTab tab() const noexcept { return tab_; }
 
     void render(SoftwareSurface& surface) noexcept;
@@ -88,6 +95,8 @@ private:
     EditorCallbacks callbacks_{};
     EditorTab tab_{EditorTab::Play};
     std::size_t active_preset_{0};
+    std::vector<std::string> user_presets_{};
+    std::string active_user_{};
     int selected_category_{0}; // 0 = All
     int preset_scroll_{0};
     std::vector<ControlHit> hits_{};

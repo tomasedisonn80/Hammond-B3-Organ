@@ -671,7 +671,8 @@ if(HAMMOND_BUILD_STANDALONE)
     endif()
 
     add_executable(hammond_b3_studio StudioMain.cpp "${HAMMOND_STANDALONE_PROFILE}")
-    target_link_libraries(hammond_b3_studio PRIVATE hammond_core hammond_ui SDL2::SDL2-static)
+    target_link_libraries(hammond_b3_studio PRIVATE
+        hammond_standalone_support hammond_core hammond_ui SDL2::SDL2-static)
     target_include_directories(hammond_b3_studio PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_b3_studio PRIVATE SDL_MAIN_HANDLED)

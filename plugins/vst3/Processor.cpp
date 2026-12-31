@@ -4,12 +4,14 @@
 #include "PluginIds.h"
 #include "StateStream.h"
 #include "hammond/ConsoleModel.h"
+#include "hammond/Playability.h"
 #include "hammond/Profile.h"
 #include "pluginterfaces/vst/ivstevents.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <new>
 #include <sstream>
@@ -388,6 +390,20 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
     }
     report.raw_parameter_points = static_cast<std::uint32_t>(point_count);
 
+    // Keys clicked in the plugin's own editor play at the start of the block.
+    for (auto read = note_read_.load(std::memory_order_relaxed);
+         read != note_write_.load(std::memory_order_acquire) && musical_count < musical_.size();
+         note_read_.store(++read, std::memory_order_release)) {
+        const std::uint32_t packed = editor_notes_[read % editor_notes_.size()];
+        const auto pitch = static_cast<std::uint8_t>(packed & 0xFFU);
+        const bool down = (packed & 0x10000U) != 0;
+        musical_[musical_count++] = HostNoteEvent{
+            0, down ? HostNoteKind::On : HostNoteKind::Off,
+            static_cast<std::uint8_t>((packed >> 8U) & 1U), 15, pitch,
+            static_cast<std::uint8_t>(down ? 100 : 0),
+            static_cast<std::int32_t>(0x7FFF0000U + pitch)};
+    }
+
     int32 previous_offset = -1;
     for (int32 event_index = 0; event_index < event_count; ++event_index) {
         sv::Event event{};
@@ -418,7 +434,10 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
         if (tuning != 0.0F) {
             ++report.ignored_note_tuning;
         }
-        const int32 maximum_pitch = event.busIndex == 2 ? 60 : kMaxManualMidiNote;
+        // Bus 0 follows MIDI channels 1/2/3; the Lower and Pedals buses are fixed.
+        const int32 division = event.busIndex == 0
+            ? midi_division(static_cast<std::uint8_t>(channel)) : event.busIndex;
+        const int32 maximum_pitch = division == kPedalDivision ? 60 : kMaxManualMidiNote;
         if (pitch < kMinManualMidiNote || pitch > maximum_pitch) {
             ++report.filtered_pitch_events;
             continue;
@@ -430,13 +449,16 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
         const auto offset = static_cast<std::uint32_t>(event.sampleOffset);
         const auto native_channel = static_cast<std::uint8_t>(channel);
         const auto native_velocity = on ? note_velocity(velocity) : std::uint8_t{0};
-        if (event.busIndex == 2) {
+        if (musical_count == musical_.size()) {
+            return false;
+        }
+        if (division == kPedalDivision) {
             musical_[musical_count++] = PedalNoteEvent{
                 offset, on ? PedalNoteKind::On : PedalNoteKind::Off, 0, native_channel,
                 PedalId{static_cast<std::uint8_t>(pitch - 35)}, native_velocity, note_id};
         } else {
             // Optional single-keyboard split: notes below split point on Upper bus route to Lower.
-            std::uint8_t target_bus = static_cast<std::uint8_t>(event.busIndex);
+            std::uint8_t target_bus = static_cast<std::uint8_t>(division);
             if (extended_.midi_split_enabled && target_bus == 0 &&
                 pitch < static_cast<int32>(extended_.midi_split_note)) {
                 target_bus = 1;
@@ -557,6 +579,27 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
             (report.rendered_silence ? 3U : 0U);
     }
     last_process_ = report;
+    return Steinberg::kResultOk;
+}
+
+tresult PLUGIN_API Processor::notify(sv::IMessage* message) {
+    if (message == nullptr) {
+        return Steinberg::kInvalidArgument;
+    }
+    if (std::strcmp(message->getMessageID(), kEditorNoteMessageId) != 0) {
+        return AudioEffect::notify(message);
+    }
+    Steinberg::int64 packed = 0;
+    if (message->getAttributes()->getInt(kEditorNoteAttribute, packed) != Steinberg::kResultOk ||
+        !is_valid_manual_midi_note(static_cast<std::uint32_t>(packed & 0xFF))) {
+        return Steinberg::kInvalidArgument;
+    }
+    const auto write = note_write_.load(std::memory_order_relaxed);
+    if (write - note_read_.load(std::memory_order_acquire) >= editor_notes_.size()) {
+        return Steinberg::kResultFalse;
+    }
+    editor_notes_[write % editor_notes_.size()] = static_cast<std::uint32_t>(packed);
+    note_write_.store(write + 1, std::memory_order_release);
     return Steinberg::kResultOk;
 }
 

@@ -1,5 +1,6 @@
 #include "EditorView.h"
 #include "Controller.h"
+#include "hammond/Playability.h"
 
 #include <algorithm>
 #include <cstring>
@@ -14,7 +15,6 @@
 #elif defined(__linux__) && defined(HAMMOND_VST3_HAS_X11)
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#include <chrono>
 #endif
 
 namespace hammond::vst3 {
@@ -38,8 +38,7 @@ struct EditorView::PlatformState {
     Window window{0};
     GC gc{nullptr};
     std::vector<std::uint8_t> bgra{};
-    std::atomic<bool> running{false};
-    std::thread event_thread{};
+    Steinberg::Linux::IRunLoop* run_loop{nullptr};
 #endif
 };
 
@@ -66,11 +65,33 @@ EditorView::EditorView(Controller* controller)
     cb.on_preset_load = [this](std::size_t idx) {
         if (controller_) controller_->apply_factory_preset(idx);
     };
+    cb.on_note = [this](Manual manual, std::uint8_t note, bool pressed) {
+        if (controller_) controller_->send_editor_note(manual, note, pressed);
+    };
+    cb.on_user_save = [this]() {
+        std::string name;
+        if (controller_ && save_new_user_preset(user_data_directory(),
+                                                controller_->current_production_controls(), name)) {
+            refresh_user_presets(name);
+        }
+    };
+    cb.on_user_load = [this](const std::string& name) {
+        ProductionControls controls{};
+        if (controller_ && load_user_preset(user_data_directory(), name, controls)) {
+            controller_->apply_controls(controls);
+        }
+    };
     editor_.set_callbacks(std::move(cb));
+    refresh_user_presets({});
     sync_from_controller();
 }
 
+void EditorView::refresh_user_presets(const std::string& active) {
+    editor_.set_user_presets(list_user_presets(user_data_directory()), active);
+}
+
 EditorView::~EditorView() {
+    if (controller_) controller_->remove_view(this);
     if (attached_) {
         platform_detach();
         attached_ = false;
@@ -97,6 +118,7 @@ Steinberg::tresult PLUGIN_API EditorView::attached(void* parent, Steinberg::FIDS
         return Steinberg::kResultFalse;
     }
     attached_ = true;
+    if (controller_) controller_->add_view(this);
     sync_from_controller();
     render_now();
     platform_attach(parent);
@@ -105,6 +127,9 @@ Steinberg::tresult PLUGIN_API EditorView::attached(void* parent, Steinberg::FIDS
 }
 
 Steinberg::tresult PLUGIN_API EditorView::removed() {
+    if (controller_) controller_->remove_view(this);
+    // Release a key still held by the mouse.
+    interact([this] { editor_.mouse_up(0.0F, 0.0F, width_, height_); });
     if (attached_) {
         platform_detach();
         attached_ = false;
@@ -156,6 +181,8 @@ void EditorView::sync_from_controller() {
 }
 
 void EditorView::notify_state_changed() {
+    // Our own edits come back through the controller; interact() resyncs after.
+    if (interacting_) return;
     sync_from_controller();
     render_now();
     if (attached_) platform_present();
@@ -166,40 +193,33 @@ void EditorView::render_now() {
     editor_.render(surface_);
 }
 
-void EditorView::handle_mouse_down(float x, float y) {
+template <typename Action> void EditorView::interact(Action&& action) {
+    if (interacting_) return;
+    interacting_ = true;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        editor_.mouse_down(x, y, width_, height_);
-        editor_.render(surface_);
+        action();
     }
+    interacting_ = false;
+    sync_from_controller();
+    render_now();
     if (attached_) platform_present();
+}
+
+void EditorView::handle_mouse_down(float x, float y) {
+    interact([&] { editor_.mouse_down(x, y, width_, height_); });
 }
 
 void EditorView::handle_mouse_move(float x, float y) {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        editor_.mouse_move(x, y, width_, height_);
-        editor_.render(surface_);
-    }
-    if (attached_) platform_present();
+    interact([&] { editor_.mouse_move(x, y, width_, height_); });
 }
 
 void EditorView::handle_mouse_up(float x, float y) {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        editor_.mouse_up(x, y, width_, height_);
-        editor_.render(surface_);
-    }
-    if (attached_) platform_present();
+    interact([&] { editor_.mouse_up(x, y, width_, height_); });
 }
 
 void EditorView::handle_mouse_wheel(float delta) {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        editor_.mouse_wheel(delta);
-        editor_.render(surface_);
-    }
-    if (attached_) platform_present();
+    interact([&] { editor_.mouse_wheel(delta); });
 }
 
 #if defined(_WIN32)
@@ -318,36 +338,46 @@ void EditorView::platform_attach(void* parent) {
     XMapWindow(platform_->display, platform_->window);
     XFlush(platform_->display);
 
-    platform_->running.store(true);
-    platform_->event_thread = std::thread([this]() {
-        while (platform_->running.load()) {
-            while (platform_->display && XPending(platform_->display) > 0) {
-                XEvent ev{};
-                XNextEvent(platform_->display, &ev);
-                if (ev.type == Expose) {
-                    platform_present();
-                } else if (ev.type == ButtonPress) {
-                    if (ev.xbutton.button == Button1) {
-                        handle_mouse_down(static_cast<float>(ev.xbutton.x), static_cast<float>(ev.xbutton.y));
-                    } else if (ev.xbutton.button == Button4) {
-                        handle_mouse_wheel(1.0F);
-                    } else if (ev.xbutton.button == Button5) {
-                        handle_mouse_wheel(-1.0F);
-                    }
-                } else if (ev.type == MotionNotify) {
-                    handle_mouse_move(static_cast<float>(ev.xmotion.x), static_cast<float>(ev.xmotion.y));
-                } else if (ev.type == ButtonRelease && ev.xbutton.button == Button1) {
-                    handle_mouse_up(static_cast<float>(ev.xbutton.x), static_cast<float>(ev.xbutton.y));
-                }
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    Steinberg::Linux::IRunLoop* loop = nullptr;
+    if (plugFrame && plugFrame->queryInterface(Steinberg::Linux::IRunLoop::iid,
+                                               reinterpret_cast<void**>(&loop)) == Steinberg::kResultOk &&
+        loop != nullptr) {
+        if (loop->registerTimer(this, 16) == Steinberg::kResultOk) {
+            platform_->run_loop = loop;
+        } else {
+            loop->release();
         }
-    });
+    }
+}
+
+void EditorView::onTimer() {
+    while (platform_->display && XPending(platform_->display) > 0) {
+        XEvent ev{};
+        XNextEvent(platform_->display, &ev);
+        if (ev.type == Expose) {
+            platform_present();
+        } else if (ev.type == ButtonPress) {
+            if (ev.xbutton.button == Button1) {
+                handle_mouse_down(static_cast<float>(ev.xbutton.x), static_cast<float>(ev.xbutton.y));
+            } else if (ev.xbutton.button == Button4) {
+                handle_mouse_wheel(1.0F);
+            } else if (ev.xbutton.button == Button5) {
+                handle_mouse_wheel(-1.0F);
+            }
+        } else if (ev.type == MotionNotify) {
+            handle_mouse_move(static_cast<float>(ev.xmotion.x), static_cast<float>(ev.xmotion.y));
+        } else if (ev.type == ButtonRelease && ev.xbutton.button == Button1) {
+            handle_mouse_up(static_cast<float>(ev.xbutton.x), static_cast<float>(ev.xbutton.y));
+        }
+    }
 }
 
 void EditorView::platform_detach() {
-    platform_->running.store(false);
-    if (platform_->event_thread.joinable()) platform_->event_thread.join();
+    if (platform_->run_loop) {
+        platform_->run_loop->unregisterTimer(this);
+        platform_->run_loop->release();
+        platform_->run_loop = nullptr;
+    }
     if (platform_->display) {
         if (platform_->gc) { XFreeGC(platform_->display, platform_->gc); platform_->gc = nullptr; }
         if (platform_->window) { XDestroyWindow(platform_->display, platform_->window); platform_->window = 0; }
@@ -386,6 +416,9 @@ void EditorView::platform_present() {
 }
 
 #else
+#if defined(__linux__)
+void EditorView::onTimer() {}
+#endif
 void EditorView::platform_attach(void*) {}
 void EditorView::platform_detach() {}
 void EditorView::platform_resize(int, int) {}
