@@ -96,11 +96,13 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
     hammond::standalone::MidiPacket packet{};
     for (int budget = 0; budget < 256 && ev_count < local_events.size() &&
                          bridge->midi.pop(packet); ++budget) {
-        if (packet.size != 3) continue;
+        const unsigned family = packet.bytes[0] & 0xF0U;
+        const bool program = packet.size == 2 && family == 0xC0U;
+        if (packet.size != 3 && !program) continue;
         Event note{};
-        if (bridge->keys.translate(packet.bytes, bridge->engine.extended_settings(), note)) {
+        if (!program && bridge->keys.translate(packet.bytes, bridge->engine.extended_settings(), note)) {
             local_events[ev_count++] = note;
-        } else if ((packet.bytes[0] & 0xF0U) == 0xB0U) {
+        } else if (program || family == 0xB0U) {
             const auto write = bridge->controller_write.load(std::memory_order_relaxed);
             if (write - bridge->controller_read.load(std::memory_order_acquire) <
                 bridge->controllers.size()) {
@@ -336,6 +338,10 @@ int main(int argc, char** argv) {
         bridge.queue_event({0, pressed ? EventType::NoteOn : EventType::NoteOff,
                             manual, midi_note, pressed ? 110.0 : 0.0});
     };
+    cb.on_pedal = [&](std::uint8_t midi_note, bool pressed) {
+        bridge.queue_event({0, pressed ? EventType::PedalOn : EventType::PedalOff, Manual::Lower,
+                            static_cast<std::uint8_t>(midi_note - 35), pressed ? 110.0 : 0.0});
+    };
     const auto save_preset = [&]() {
         std::string name;
         if (save_new_user_preset(data_dir, controls, name)) {
@@ -411,6 +417,16 @@ int main(int argc, char** argv) {
              read != bridge.controller_write.load(std::memory_order_acquire);
              bridge.controller_read.store(++read, std::memory_order_release)) {
             const auto message = bridge.controllers[read % bridge.controllers.size()];
+            if ((message[0] & 0xF0U) == 0xC0U) { // Program change: factory preset.
+                FactoryPreset fp{};
+                if (factory_preset_by_index(message[1], fp)) {
+                    controls = fp.controls;
+                    bridge.set_controls(controls);
+                    editor.set_active_preset(message[1]);
+                    editor.set_user_presets(list_user_presets(data_dir));
+                }
+                continue;
+            }
             const auto division = midi_division(static_cast<std::uint8_t>(message[0] & 0x0FU));
             if (learning && learn_id != 0 && message[1] < 120) {
                 controller_map.learn(division, message[1], learn_id);

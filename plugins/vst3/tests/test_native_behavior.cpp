@@ -364,14 +364,16 @@ void output_and_lifecycle(const std::string& bundle, const RuntimeProfile& profi
     (void)session.process(33);
 
     const double next_rate = rate == 44100.0 ? 96000.0 : rate == 96000.0 ? 48000.0 : 44100.0;
-    const auto clock = session.engine.frame_clock();
     session.plugin.stop_processing();
-    session.plugin.deactivate();
+    const auto retained = session.engine.controls_snapshot();
+    session.plugin.deactivate(); // Releases every note and tail, keeps the controls.
     session.plugin.configure(next_rate, 127);
     session.plugin.activate();
     session.plugin.begin_processing();
-    check(session.engine.reconfigure_sample_rate(next_rate) == Status::Ok, "reference rate migration failed");
-    check(session.engine.frame_clock() == clock, "reference migration advanced time");
+    check(session.engine.prepare(profile, ProcessSpec{next_rate, kHardMaxBlockFrames, 0, 0},
+                                 make_vintage_console_model()) == Status::Ok,
+          "reference reset failed");
+    restore(session.engine, retained);
     ++stats.rate_changes;
     (void)session.process(71, nullptr, {}, nullptr, "stopped rate/block migration");
     reset_block(session.block, 128);

@@ -1,5 +1,8 @@
 #pragma once
 
+#include "hammond/FactoryPresets.h"
+
+#include <cstddef>
 #include "pluginterfaces/base/funknown.h"
 
 namespace hammond::vst3 {
@@ -20,5 +23,12 @@ inline constexpr char kPluginUrl[] =
 // Editor key press, packed as note | manual << 8 | pressed << 16.
 inline constexpr const char* kEditorNoteMessageId = "hammond.editor.note";
 inline constexpr const char* kEditorNoteAttribute = "note";
+
+// Discrete VST3 step for the factory preset parameter.
+[[nodiscard]] constexpr std::size_t program_index(double normalized) noexcept {
+    if (!(normalized > 0.0)) return 0;
+    const auto step = static_cast<std::size_t>(normalized * static_cast<double>(kFactoryPresetCount));
+    return step < kFactoryPresetCount ? step : kFactoryPresetCount - 1;
+}
 
 } // namespace hammond::vst3

@@ -1,3 +1,4 @@
+#include "hammond/Playability.h"
 #include "Controller.h"
 #include "NativePresetOracle.h"
 #include "PluginIds.h"
@@ -262,7 +263,7 @@ void check_equal(const std::array<double, 47>& first, const std::array<double, 4
 }
 
 void descriptors_and_conversions(IEditController& controller) {
-    CHECK(controller.getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount));
+    CHECK(controller.getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount + hammond::kPerformanceParameterCount));
     for (std::size_t index = 0; index < expected.size(); ++index) {
         const auto& record = expected[index];
         ParameterInfo info{};
@@ -301,7 +302,7 @@ void descriptors_and_conversions(IEditController& controller) {
     ParameterInfo marker{};
     marker.id = 17;
     CHECK(controller.getParameterInfo(-1, marker) != kResultOk && marker.id == 17);
-    CHECK(controller.getParameterInfo(static_cast<int32>(hammond::kTotalProductionParameterCount), marker) != kResultOk && marker.id == 17);
+    CHECK(controller.getParameterInfo(static_cast<int32>(hammond::kTotalProductionParameterCount + hammond::kPerformanceParameterCount), marker) != kResultOk && marker.id == 17);
 
     const int original_rounding = std::fegetround();
     CHECK(original_rounding != -1);
@@ -664,7 +665,7 @@ int main() {
         CHECK(handler.references == 1);
         CHECK(controller.terminate() != kResultOk);
         CHECK(controller.initialize(nullptr) == kResultOk);
-        CHECK(native.getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount));
+        CHECK(native.getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount + hammond::kPerformanceParameterCount));
         CHECK(native.getParamNormalized(8192U) == 1.0);
         CHECK(native.getParamNormalized(16384U) == 0.0);
         CHECK(controller.terminate() == kResultOk);
@@ -674,7 +675,7 @@ int main() {
         CHECK(created->queryInterface(IEditController::iid, reinterpret_cast<void**>(&native_interface)) == kResultOk);
         CHECK(native_interface != nullptr);
         CHECK(native_interface->initialize(nullptr) == kResultOk);
-        CHECK(native_interface->getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount));
+        CHECK(native_interface->getParameterCount() == static_cast<int32>(hammond::kTotalProductionParameterCount + hammond::kPerformanceParameterCount));
         CHECK(native_interface->terminate() == kResultOk);
         native_interface->release();
         created->release();
