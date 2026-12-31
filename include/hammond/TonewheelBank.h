@@ -41,6 +41,7 @@ public:
     // as well. An unprepared bank fills output with zeros and advances nothing.
     void process_frame(std::array<double, kToneSourceCount>& output) noexcept;
 
+    // Runs at gear_frequency_hz(), not at the profile's equal-tempered pitches.
     // Physical vintage Hammond B-3 tonewheel emission on the same 91 shared
     // free-running phases: complex pedal wheel tooth profiles (wheels 1-12),
     // subtle pickup coil harmonics (13-48), Nyquist-safe bandlimiting, wax-cap
@@ -50,6 +51,10 @@ public:
                                 TonewheelVoicing voicing,
                                 double leakage_level,
                                 double* ambient_hash = nullptr) noexcept;
+
+    // Shaft speed times wheel teeth of the 60 Hz B-3 generator, for wheel
+    // index 0..90 (wheel number minus one). Zero for any other index.
+    [[nodiscard]] static double gear_frequency_hz(std::size_t index) noexcept;
 
     // Reports the phase of the next sample, in [0,1) turns. Invalid IDs and an
     // unprepared bank return false without changing destination.
@@ -67,7 +72,8 @@ private:
         double increment_turns{0.0};
         double sample{0.0};
         double wheel_variance{0.0}; // Deterministic per-wheel vintage calibration offset in [-1, 1]
-        double cos_inc{1.0};
+        double geared_increment_turns{0.0};
+        double cos_inc{1.0};  // rotation by geared_increment_turns
         double sin_inc{0.0};
         double sin_val{0.0};
         double cos_val{1.0};
