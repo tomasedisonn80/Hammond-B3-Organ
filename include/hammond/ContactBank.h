@@ -62,6 +62,8 @@ struct ContactTransition {
     std::uint8_t key_index{0};
     std::uint8_t contact{0};
     bool closed{false};
+    // Key speed relative to the contact's nominal travel (1 = nominal).
+    float speed{1.0F};
 };
 
 // All parameters are checked in both modes, including the currently unused
