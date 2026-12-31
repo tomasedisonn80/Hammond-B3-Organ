@@ -1,5 +1,7 @@
 #include "hammond/Engine.h"
 
+#include "dsp/Busbar.h"
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -543,22 +545,10 @@ ProcessResult Engine::process_split(
         double click_u = 0.0;
         double click_l = 0.0;
         for (Bounce& bounce : bounces_) {
-            if (bounce.remaining == 0U) continue;
-            if (bounce.until_toggle == 0U) {
-                bounce.inverted = !bounce.inverted;
-                bounce_rng_ ^= bounce_rng_ << 13U;
-                bounce_rng_ ^= bounce_rng_ >> 7U;
-                bounce_rng_ ^= bounce_rng_ << 17U;
-                const double r = static_cast<double>(bounce_rng_ >> 11U) * 0x1.0p-53;
-                bounce.until_toggle = 1U + static_cast<std::uint32_t>(
-                    spec_.sample_rate * (25.0e-6 + 190.0e-6 * r * r));
-            }
-            if (bounce.inverted) {
-                const double chop = bounce.weight * source_samples[bounce.tone];
-                (bounce.manual == 0U ? click_u : click_l) += bounce.closing ? -chop : chop;
-            }
-            --bounce.until_toggle;
-            --bounce.remaining;
+            if (!bounce.live) continue;
+            const double chop = bounce.weight * source_samples[bounce.tone] *
+                                (advance_bounce(bounce) - (bounce.closing ? 1.0 : 0.0));
+            (bounce.manual == 0U ? click_u : click_l) += chop;
         }
 
         (void)percussion_state_.advance_frame(routed_detector, percussion_settings);
@@ -586,6 +576,8 @@ ProcessResult Engine::process_split(
                         w += percussion_state_.gain(controls.percussion);
                     }
                 }
+                w *= busbar::taper_level(
+                    busbar::wire_ohms(tr.contact, tr.key_index, tone + 1U));
                 start_bounce(tr, w, tone);
             }
         }
@@ -830,12 +822,14 @@ void Engine::rebuild_coefficients() noexcept {
         }
     }
 
-    // Busbar loading for the physical split path (the legacy mix is untouched):
-    // contact wires feed a low but non-zero transformer impedance.
-    if (tap_loading_ > 0.0) {
-        std::array<std::array<std::uint16_t, kDrawbarCount>, kManualCount> on_bus{};
-        std::array<std::uint16_t, kToneSourceCount> on_tone{};
-        struct Closed { std::uint8_t manual, drawbar, tone; double weight; };
+    // Resistance wires, busbar loading and matching transformer for the physical
+    // split path (the legacy mix is untouched). See dsp/Busbar.h.
+    {
+        const double source_ohms = busbar::kMaxSourceOhms * tap_loading_;
+        const double load_ohms = busbar::kMaxLoadOhms * tap_loading_;
+        std::array<double, kToneSourceCount> wheel_siemens{};
+        std::array<double, kManualCount> reflected_siemens{};
+        struct Closed { std::uint8_t manual, tone; double turns, g, level; };
         std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
         std::size_t count = 0;
         for (std::size_t manual = 0; manual < kManualCount; ++manual) {
@@ -854,14 +848,16 @@ void Engine::rebuild_coefficients() noexcept {
                     (void)contact_bank_.contact_closed(static_cast<Manual>(manual), midi_note,
                                                        drawbar, closed);
                     if (!closed || (perc && drawbar == kDrawbarCount - 1)) continue;
-                    const double w = profile_.drawbar_gains[positions[drawbar]] *
-                                     (perc ? upper_sustain_gain : 1.0);
-                    if (w <= 0.0) continue;
-                    const auto tone = static_cast<std::uint8_t>(profile_.manual_map[key][drawbar] - 1U);
-                    ++on_bus[manual][drawbar];
-                    ++on_tone[tone];
+                    const std::size_t tone = profile_.manual_map[key][drawbar] - 1U;
+                    const double ohms = busbar::wire_ohms(drawbar, key, tone + 1U);
+                    const double g = 1.0 / ohms;
+                    const double turns = profile_.drawbar_gains[positions[drawbar]];
+                    wheel_siemens[tone] += g;
+                    if (turns <= 0.0) continue;
+                    reflected_siemens[manual] += turns * turns * g;
+                    const double level = busbar::taper_level(ohms) * (perc ? upper_sustain_gain : 1.0);
                     list[count++] = {static_cast<std::uint8_t>(manual),
-                                     static_cast<std::uint8_t>(drawbar), tone, w};
+                                     static_cast<std::uint8_t>(tone), turns, g, level};
                 }
             }
         }
@@ -882,12 +878,61 @@ void Engine::rebuild_coefficients() noexcept {
         manual_coefficients_[1].fill(0.0);
         for (std::size_t i = 0; i < count; ++i) {
             const Closed& c = list[i];
-            const double bus = 1.0 + 0.08 * tap_loading_ * (on_bus[c.manual][c.drawbar] - 1);
-            const double tone = 1.0 + 0.40 * tap_loading_ * (on_tone[c.tone] - 1);
-            manual_coefficients_[c.manual][c.tone] += c.weight / (bus * tone);
+            const double core = (1.0 + load_ohms * c.turns * c.turns * c.g) /
+                                (1.0 + load_ohms * reflected_siemens[c.manual]);
+            const double wheel = (1.0 + source_ohms * c.g) /
+                                 (1.0 + source_ohms * wheel_siemens[c.tone]);
+            manual_coefficients_[c.manual][c.tone] += c.turns * c.level * core * wheel;
         }
     }
     coefficients_dirty_ = false;
+}
+
+double Engine::bounce_uniform() noexcept {
+    bounce_rng_ ^= bounce_rng_ << 13U;
+    bounce_rng_ ^= bounce_rng_ >> 7U;
+    bounce_rng_ ^= bounce_rng_ << 17U;
+    return static_cast<double>(bounce_rng_ >> 11U) * 0x1.0p-53;
+}
+
+void Engine::next_bounce_segment(Bounce& bounce) noexcept {
+    const double fs = spec_.sample_rate;
+    if (bounce.open) {
+        // Landed again. It stays down briefly before the next, shorter flight.
+        bounce.open = false;
+        bounce.until = bounce.flight * (0.7 + 1.1 * bounce_uniform());
+        bounce.flight *= bounce.rebound;
+    } else if (bounce.flights != 0U) {
+        bounce.open = true;
+        --bounce.flights;
+        bounce.until = bounce.flight * (0.75 + 0.5 * bounce_uniform());
+        return;
+    } else if (bounce.wipe > 0.0) {
+        // Rubbing through tarnish: short grains of uneven contact resistance.
+        bounce.until = fs * (25.0e-6 + 60.0e-6 * bounce_uniform());
+        bounce.wipe -= bounce.until;
+        bounce.roughness *= 0.86;
+    } else {
+        bounce.live = false;
+        return;
+    }
+    const double u = bounce_uniform();
+    bounce.conductance = 1.0 - bounce.roughness * u * u;
+}
+
+// Mean conductance of the wire over the next sample.
+double Engine::advance_bounce(Bounce& bounce) noexcept {
+    double mean = 0.0;
+    double left = 1.0;
+    while (bounce.live) {
+        const double step = std::min(left, bounce.until);
+        if (!bounce.open) mean += step * bounce.conductance;
+        left -= step;
+        bounce.until -= step;
+        if (left <= 0.0) return mean;
+        next_bounce_segment(bounce);
+    }
+    return mean + (bounce.closing ? left : 0.0);
 }
 
 void Engine::start_bounce(const ContactTransition& transition, double weight,
@@ -896,29 +941,62 @@ void Engine::start_bounce(const ContactTransition& transition, double weight,
     Bounce* slot = &bounces_[0];
     for (Bounce& bounce : bounces_) {
         // The same wire moving again replaces its own chatter.
-        if (bounce.remaining != 0U && bounce.manual == manual &&
+        if (bounce.live && bounce.manual == manual &&
             bounce.key == transition.key_index && bounce.contact == transition.contact) {
             slot = &bounce;
             break;
         }
-        if (bounce.remaining < slot->remaining) slot = &bounce;
+        if (slot->live && (!bounce.live || bounce.wipe < slot->wipe)) slot = &bounce;
     }
-    bounce_rng_ ^= bounce_rng_ << 13U;
-    bounce_rng_ ^= bounce_rng_ >> 7U;
-    bounce_rng_ ^= bounce_rng_ << 17U;
-    const double r = static_cast<double>(bounce_rng_ >> 11U) * 0x1.0p-53;
-    // A struck wire rattles longer than a lifting one.
-    const double seconds = transition.closed ? 0.0004 + 0.0016 * r : 0.0001 + 0.0006 * r;
-    *slot = {weight,
-             static_cast<std::uint32_t>(spec_.sample_rate * seconds),
-             1U + static_cast<std::uint32_t>(spec_.sample_rate * (20.0e-6 + 80.0e-6 * r)),
-             manual, transition.key_index, transition.contact,
-             static_cast<std::uint8_t>(tone), transition.closed, false};
+
+    // Each of the 1,098 wires keeps its own tarnish; most are fairly clean.
+    std::uint32_t hash = (static_cast<std::uint32_t>(manual) * 61U + transition.key_index) * 9U +
+                         transition.contact;
+    hash = (hash ^ 0x5bd1e995U) * 0x9e3779b1U;
+    hash ^= hash >> 15U;
+    hash *= 0x85ebca6bU;
+    const double grime = static_cast<double>(hash >> 24U) / 255.0;
+    const double dirt = grime * grime;
+
+    // A hard strike throws the wire further and more often; a slow press
+    // barely bounces but drags longer across the busbar.
+    const double speed = std::clamp(static_cast<double>(transition.speed), 0.15, 2.0);
+    const double fs = spec_.sample_rate;
+    Bounce next{};
+    next.weight = weight;
+    next.manual = manual;
+    next.key = transition.key_index;
+    next.contact = transition.contact;
+    next.tone = static_cast<std::uint8_t>(tone);
+    next.closing = transition.closed;
+    next.live = true;
+    next.rebound = 0.45 + 0.2 * bounce_uniform();
+    if (transition.closed) {
+        const double r = bounce_uniform();
+        next.flights = static_cast<std::uint8_t>(
+            1.0 + std::floor(speed * (0.6 + dirt) + 1.5 * r));
+        next.flights = std::min<std::uint8_t>(next.flights, 4U);
+        next.flight = fs * (50.0e-6 + 300.0e-6 * r * r) * (0.35 + 0.45 * speed);
+        next.wipe = fs * (0.15e-3 + 0.6e-3 * dirt + 0.3e-3 * bounce_uniform()) /
+                    std::max(speed, 0.6);
+        next.roughness = 0.2 + 0.6 * dirt;
+        next.until = next.flight * (0.5 + bounce_uniform());  // first touch
+    } else {
+        // Lifting: a short scrape, and a dirty wire may catch once more.
+        next.flights = bounce_uniform() < 0.25 + 0.6 * dirt ? 1U : 0U;
+        next.flight = fs * (30.0e-6 + 110.0e-6 * bounce_uniform());
+        next.wipe = fs * (0.08e-3 + 0.4e-3 * dirt * bounce_uniform());
+        next.roughness = 0.35 + 0.55 * dirt;
+        next.until = next.flight;
+    }
+    const double u = bounce_uniform();
+    next.conductance = 1.0 - next.roughness * u * u;
+    *slot = next;
 }
 
 void Engine::clear_bounces(std::size_t manual) noexcept {
     for (Bounce& bounce : bounces_) {
-        if (bounce.manual == manual) bounce.remaining = 0U;
+        if (bounce.manual == manual) bounce.live = false;
     }
 }
 
