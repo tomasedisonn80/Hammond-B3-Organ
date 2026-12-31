@@ -207,6 +207,11 @@ add_executable(hammond_scanner_line_foh_probe tools/scanner_line_foh_probe.cpp)
 target_link_libraries(hammond_scanner_line_foh_probe PRIVATE hammond_core)
 hammond_configure_target(hammond_scanner_line_foh_probe)
 
+add_executable(hammond_scanner_stage_probe tools/scanner_stage_probe.cpp)
+target_link_libraries(hammond_scanner_stage_probe PRIVATE hammond_core)
+target_include_directories(hammond_scanner_stage_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+hammond_configure_target(hammond_scanner_stage_probe)
+
 # Independent passive electrical probe; no Engine or acoustic path is added.
 add_executable(hammond_crossover_probe tools/crossover_probe.cpp)
 target_link_libraries(hammond_crossover_probe PRIVATE hammond_core)
@@ -245,6 +250,7 @@ if(MINGW)
     foreach(cli_target hammond_render hammond_benchmark hammond_model_info
                        hammond_parameter_info hammond_console_trace hammond_pedal_trace
                        hammond_scanner_line_probe hammond_scanner_line_foh_probe hammond_rotary_render
+                       hammond_scanner_stage_probe
                        hammond_source_leakage_probe hammond_source_leakage_benchmark)
         if(TARGET ${cli_target})
             target_link_options(${cli_target} PRIVATE -municode)
@@ -345,6 +351,8 @@ if(BUILD_TESTING)
             "HAMMOND_SCANNER_LINE_PROBE_EXECUTABLE=$<TARGET_FILE:hammond_scanner_line_probe>")
         set_property(TEST "python_${test_name}" APPEND PROPERTY ENVIRONMENT
             "HAMMOND_SCANNER_LINE_FOH_PROBE_EXECUTABLE=$<TARGET_FILE:hammond_scanner_line_foh_probe>")
+        set_property(TEST "python_${test_name}" APPEND PROPERTY ENVIRONMENT
+            "HAMMOND_SCANNER_STAGE_PROBE_EXECUTABLE=$<TARGET_FILE:hammond_scanner_stage_probe>")
         if(test_name MATCHES "^test_(causal_contact_grid|contact_grid_conversion)")
             set_property(TEST "python_${test_name}" APPEND PROPERTY ENVIRONMENT
                 "HAMMOND_CAUSAL_CONTACT_GRID_PROBE_EXECUTABLE=$<TARGET_FILE:hammond_causal_contact_grid_probe>")
@@ -353,6 +361,7 @@ if(BUILD_TESTING)
         endif()
     endforeach()
     list(APPEND HAMMOND_TEST_TARGETS hammond_scanner_line_probe hammond_scanner_line_foh_probe
+        hammond_scanner_stage_probe
         hammond_crossover_probe hammond_causal_contact_grid_probe)
 
     if(TEST python_test_scanner_foh_probe)
