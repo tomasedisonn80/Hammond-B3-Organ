@@ -218,7 +218,7 @@ struct Session {
     Session(const std::string& bundle, const RuntimeProfile& profile, double rate) : plugin(bundle) {
         plugin.start(rate, static_cast<int32>(kHardMaxBlockFrames));
         check(reference.prepare(profile, {rate, kHardMaxBlockFrames, 0, 0},
-                                make_nominal_console_model()) == Status::Ok,
+                                make_vintage_console_model()) == Status::Ok,
               "independent Engine prepare failed");
     }
 

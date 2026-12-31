@@ -236,6 +236,7 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.leakage_level,
         extended_.pedal_sustain,
         true,
+        extended_.tap_loading,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
@@ -320,8 +321,7 @@ Status ProductionEngine::process_split_chain(
              lower_in.empty() ? 0.0 : lower_in[i],
              pedal_in.empty() ? 0.0 : pedal_in[i]},
             keyclick_upper.empty() ? 0.0 : keyclick_upper[i],
-            keyclick_lower.empty() ? 0.0 : keyclick_lower[i],
-            busbar_load.empty() ? 0.0 : busbar_load[i]);
+            keyclick_lower.empty() ? 0.0 : keyclick_lower[i]);
         const double hum = d.console.hum(v);
         double mono = d.scanner.process(v.upper, v.lower, v.pedal);
         mono = d.console.rolloff(mono + hum);

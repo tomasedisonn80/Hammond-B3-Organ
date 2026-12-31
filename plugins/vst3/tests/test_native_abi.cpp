@@ -463,7 +463,7 @@ void audible_native(const std::string& bundle, const RuntimeProfile& profile) {
         plugin.start(rate, 65536);
         Engine reference;
         require(reference.prepare(profile, ProcessSpec{rate, 65536, 0, 0},
-                                  make_nominal_console_model()) == Status::Ok,
+                                  make_vintage_console_model()) == Status::Ok,
                 "plain Engine preparation failed");
         StereoBlock block(65536);
         std::vector<float> expected(65536);
