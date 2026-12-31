@@ -72,6 +72,7 @@ struct LeslieStage {
         os = previous_os = requested_os;
         oversampling_fade.finish();
         cabinet.update_model(model_147.value);
+        cabinet.snap_speed(speed);
     }
 
     void process(double x, double& left, double& right) noexcept {
