@@ -27,6 +27,7 @@ struct EditorCallbacks {
     std::function<void(std::uint32_t param_id)> on_param_end;
     std::function<void(std::size_t preset_index)> on_preset_load;
     std::function<void(Manual manual, std::uint8_t midi_note, bool pressed)> on_note;
+    std::function<void(std::uint8_t midi_note, bool pressed)> on_pedal; // MIDI 36..60
     std::function<void()> on_user_save;
     std::function<void(const std::string& name)> on_user_load;
 };
@@ -65,7 +66,7 @@ private:
         bool is_vertical{false};
         std::uint32_t steps{0};
         double fixed_value{-1.0}; // >=0 means clicking sets exact normalized value
-        int action_kind{0};       // 0=param, 1=tab, 2=preset_prev, 3=preset_next, 4=preset_row, 5=category, 6=key
+        int action_kind{0};       // 0=param, 1=tab, 2=preset_prev, 3=preset_next, 4=preset_row, 5=category, 6=key, 9=pedal key
         int action_arg{0};
         int action_arg2{0};
     };
@@ -109,6 +110,8 @@ private:
     bool key_held_{false};
     Manual held_manual_{Manual::Upper};
     std::uint8_t held_note_{60};
+    bool pedal_held_{false};
+    std::uint8_t held_pedal_{36};
 };
 
 } // namespace hammond::ui

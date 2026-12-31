@@ -140,6 +140,9 @@ int main() {
 
     const auto up = rig.ramp(LeslieSpeed::Fast, 6.67, 5.70);
     const auto down = rig.ramp(LeslieSpeed::Slow, 0.80, 0.67);
+    // At rest in each speed the drive settles exactly on the rated rotor speed.
+    CHECK(std::fabs(rig.engine.telemetry().horn_hz - 0.80) < 1e-3);
+    CHECK(std::fabs(rig.engine.telemetry().drum_hz - 0.67) < 1e-3);
     std::cout << "up " << up[0] << ' ' << up[1] << " down " << down[0] << ' ' << down[1] << '\n';
     CHECK(up[0] > 0.6 && up[0] < 1.4);
     CHECK(up[1] > 3.0 && up[1] < 5.5);
@@ -149,5 +152,13 @@ int main() {
     const auto stop = rig.ramp(LeslieSpeed::Stop, 0.0, 0.0);
     CHECK(stop[0] > 0.0 && stop[1] > 0.0);
     CHECK(rig.engine.telemetry().horn_hz == 0.0);
+    CHECK(rig.engine.telemetry().drum_hz == 0.0);
+
+    // With the motors off, a rotor coasts far longer than the motor-braked fall.
+    rig.ramp(LeslieSpeed::Fast, 6.67, 5.70);
+    const auto coast = rig.ramp(LeslieSpeed::Stop, 0.0, 0.0);
+    std::cout << "coast " << coast[0] << ' ' << coast[1] << '\n';
+    CHECK(coast[0] > 2.0 * down[0]);
+    CHECK(coast[1] < 0.0 || coast[1] > 2.0 * down[1]); // -1: still turning after 20 s
     return 0;
 }

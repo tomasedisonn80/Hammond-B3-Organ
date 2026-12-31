@@ -34,6 +34,13 @@ constexpr std::array<std::string_view, 9> kCategories{
     "All", "Jazz", "Gospel", "Rock", "Blues & Soul", "Funk & R&B", "Ballad & Pop", "Solo & Reference", "User"};
 constexpr int kUserCategory = 8;
 
+[[nodiscard]] std::uint32_t pedal_drawbar_id(std::uint8_t index) noexcept {
+    for (const auto& d : parameter_descriptors()) {
+        if (d.event_type == EventType::PedalDrawbar && d.index == index) return d.id;
+    }
+    return 0;
+}
+
 // Lookup exact compiled parameter IDs from ParameterBridge (preserving all 47 frozen IDs).
 [[nodiscard]] std::uint32_t console_param_id(EventType type, Manual manual, std::uint8_t index) noexcept {
     for (const auto& d : parameter_descriptors()) {
@@ -411,7 +418,8 @@ void ConsoleEditor::render_play_view(SoftwareSurface* s, Rect area) {
     // Bottom half: Upper & Lower 61-key playable manuals!
     const float manuals_y = area.y + deck_h + 10.0F;
     const float manuals_h = area.h - deck_h - 10.0F;
-    const float each_h = (manuals_h - 8.0F) * 0.5F;
+    const float each_h = (manuals_h - 16.0F) * 0.37F;
+    const float pedals_h = manuals_h - 16.0F - each_h * 2.0F;
 
     auto draw_manual = [&](Rect r, Manual manual, std::string_view label) {
         if (s) {
@@ -458,6 +466,62 @@ void ConsoleEditor::render_play_view(SoftwareSurface* s, Rect area) {
 
     draw_manual({area.x, manuals_y, area.w, each_h}, Manual::Upper, "UPPER MANUAL (C2 - C7)");
     draw_manual({area.x, manuals_y + each_h + 8.0F, area.w, each_h}, Manual::Lower, "LOWER MANUAL (C2 - C7)");
+
+    // Pedals: the two drawbars, then the 25-note pedalboard.
+    const float pedals_y = manuals_y + (each_h + 8.0F) * 2.0F;
+    const Rect bars{area.x, pedals_y, 130.0F, pedals_h};
+    const Rect board{bars.x + bars.w + 8.0F, pedals_y, area.w - bars.w - 8.0F, pedals_h};
+    if (s) {
+        s->gradient_v(bars, kPanelTop, kPanelBot);
+        s->outline_rounded_rect(bars, 5.0F, kPanelBorder);
+        s->fill_rounded_rect(board, 5.0F, {30, 22, 16, 255});
+        s->outline_rounded_rect(board, 5.0F, kPanelBorder);
+        s->draw_text("PEDALS (C2 - C4)", board.x + 10.0F, board.y + 4.0F, 11.0F, kBrass);
+    }
+    constexpr std::array<std::string_view, 2> kPedalFootage{"16'", "8'"};
+    for (std::uint8_t d = 0; d < 2; ++d) {
+        const float slot_w = bars.w * 0.5F;
+        const float sx = bars.x + static_cast<float>(d) * slot_w;
+        const float track_y = bars.y + 24.0F;
+        const float track_h = std::max(16.0F, bars.h - 44.0F);
+        const std::uint8_t pos = controls_.console.pedal_drawbars[d];
+        if (s) {
+            s->draw_text_centered(kPedalFootage[d], {sx, bars.y + 4.0F, slot_w, 16.0F}, 10.0F, kMuted);
+            s->fill_rect({sx + slot_w * 0.4F, track_y, slot_w * 0.2F, track_h}, {14, 14, 14, 255});
+            const float cap_y = track_y + track_h * static_cast<float>(pos) / 8.0F - 7.0F;
+            s->fill_rounded_rect({sx + 14.0F, cap_y, slot_w - 28.0F, 14.0F}, 3.0F, kBrownCap);
+            s->outline_rounded_rect({sx + 14.0F, cap_y, slot_w - 28.0F, 14.0F}, 3.0F, kPanelBorder);
+            char num[4];
+            std::snprintf(num, sizeof(num), "%u", static_cast<unsigned>(pos));
+            s->draw_text_centered(num, {sx, track_y + track_h + 4.0F, slot_w, 14.0F}, 11.0F, kBrass);
+        }
+        // The hit area equals the track, so a click lands on the position shown.
+        hits_.push_back({{sx + 6.0F, track_y, slot_w - 12.0F, track_h}, pedal_drawbar_id(d),
+                         false, false, true, 8, -1.0, 0, 0, 0});
+    }
+    const float pw = (board.w - 20.0F) / 15.0F; // 15 white keys in C2..C4.
+    const float py = board.y + 20.0F;
+    const float ph = board.h - 26.0F;
+    for (const bool black : {false, true}) { // Black keys last, so they are hit first.
+        int white_idx = 0;
+        for (int midi = 36; midi <= 60; ++midi) {
+            if (is_black_key(midi) != black) {
+                if (!is_black_key(midi)) ++white_idx;
+                continue;
+            }
+            const float x = board.x + 10.0F + static_cast<float>(white_idx) * pw;
+            const Rect kr = black ? Rect{x - pw * 0.28F, py, pw * 0.56F, ph * 0.60F}
+                                  : Rect{x, py, pw - 3.0F, ph};
+            const bool held = pedal_held_ && held_pedal_ == static_cast<std::uint8_t>(midi);
+            if (s) {
+                const Color wood = black ? Color{52, 34, 22, 255} : Color{176, 132, 84, 255};
+                s->fill_rounded_rect(kr, 3.0F, held ? kAmber : wood);
+                s->outline_rounded_rect(kr, 3.0F, kPanelBorder);
+            }
+            hits_.push_back({kr, 0, false, false, false, 0, -1.0, 9, 0, midi});
+            if (!black) ++white_idx;
+        }
+    }
 }
 
 void ConsoleEditor::render_rotary_view(SoftwareSurface* s, Rect area) {
@@ -696,7 +760,7 @@ void ConsoleEditor::render_setup_view(SoftwareSurface* s, Rect area) {
             "M5: Oversampled AO-28 Tube Preamp & Frequency-Dependent Swell Contour\n"
             "M6/M7: Leslie 122/147 6550 Push-Pull Amp + 800 Hz Passive Crossover\n"
             "       + Dual-Rotor Horn/Drum Doppler & Stereo Virtual Microphones\n"
-            "MIDI: Ch 1 Upper / Ch 2 Lower / Ch 3 Pedals | CC11 Swell | CC1/64 Leslie | CC12-20 Bars\n"
+            "MIDI: Ch 1 Upper / Ch 2 Lower / Ch 3 Pedals | CC11 Swell | CC1/64 Leslie | CC12-20 Bars | PC Preset\n"
             "Voicing: Analytical atlas-derived model (no fabricated hardware claims).",
             info_r.x + 12.0F, info_r.y + 34.0F, 11.5F, kMuted);
     }
@@ -843,6 +907,13 @@ void ConsoleEditor::mouse_down(float x, float y, int width, int height) {
             return;
         }
 
+        if (hit.action_kind == 9) {
+            pedal_held_ = true;
+            held_pedal_ = static_cast<std::uint8_t>(hit.action_arg2);
+            if (callbacks_.on_pedal) callbacks_.on_pedal(held_pedal_, true);
+            return;
+        }
+
         // Parameter control
         const double cur = read_param_norm(hit.param_id);
         if (hit.fixed_value >= 0.0) {
@@ -912,6 +983,10 @@ void ConsoleEditor::mouse_up(float x, float y, int width, int height) {
     if (key_held_) {
         key_held_ = false;
         if (callbacks_.on_note) callbacks_.on_note(held_manual_, held_note_, false);
+    }
+    if (pedal_held_) {
+        pedal_held_ = false;
+        if (callbacks_.on_pedal) callbacks_.on_pedal(held_pedal_, false);
     }
 }
 
