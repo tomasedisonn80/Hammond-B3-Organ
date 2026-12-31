@@ -148,7 +148,7 @@ public:
             const ControlSnapshot& initial, std::string_view scenario)
         : plugin(bundle), label(std::string(scenario) + " rate=" + std::to_string(rate)) {
         plugin.start(rate, 8192);
-        require(reference.prepare(profile, {rate, 8192, 0, 0}, make_nominal_console_model()) ==
+        require(reference.prepare(profile, {rate, 8192, 0, 0}, make_vintage_console_model()) ==
                 Status::Ok, "direct Engine preparation failed");
         require(plugin.load_state(snapshot_text(initial)) == Steinberg::kResultOk,
                 "initial native state load failed");
