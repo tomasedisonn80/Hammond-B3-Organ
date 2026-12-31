@@ -56,6 +56,30 @@ struct Biquad {
         a2 = (1.0 - alpha) / a0;
     }
 
+    // Lowpass whose magnitude follows the analog prototype up to Nyquist, so it
+    // sounds the same at every host sample rate. set_lowpass() pinches toward
+    // zero at Nyquist, which darkens the top octave at 44.1/48 kHz.
+    // Design: M. Vicanek, "Matched Second Order Digital Filters" (2016).
+    void set_matched_lowpass(double fs, double fc, double q) noexcept {
+        const double w0 = kTwoPi * std::clamp(fc, 20.0, fs * 0.45) / fs;
+        const double zeta = 1.0 / (2.0 * q);
+        const double decay = std::exp(-zeta * w0);
+        a1 = zeta <= 1.0 ? -2.0 * decay * std::cos(std::sqrt(1.0 - zeta * zeta) * w0)
+                         : -2.0 * decay * std::cosh(std::sqrt(zeta * zeta - 1.0) * w0);
+        a2 = decay * decay;
+        const double s = std::sin(0.5 * w0);
+        const double phi1 = s * s;
+        const double phi0 = 1.0 - phi1;
+        const double sum = 1.0 + a1 + a2; // the DC denominator
+        const double alt = 1.0 - a1 + a2; // the Nyquist denominator
+        const double r1 = (sum * sum * phi0 + alt * alt * phi1 -
+                           4.0 * a2 * 4.0 * phi0 * phi1) * q * q;
+        const double nyquist = std::sqrt(std::max(0.0, (r1 - sum * sum * phi0) / phi1));
+        b0 = 0.5 * (sum + nyquist);
+        b1 = sum - b0;
+        b2 = 0.0;
+    }
+
     void set_bandpass(double fs, double fc, double q) noexcept {
         const double clamped = std::clamp(fc, 20.0, fs * 0.45);
         const double w0 = kTwoPi * clamped / fs;
