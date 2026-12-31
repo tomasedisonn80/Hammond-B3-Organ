@@ -9,11 +9,13 @@
 namespace hammond::stages {
 
 struct SpringStage {
-    dsp::AccutronicsSpringTank tank{};
+    dsp::SpringTank tank{};
     Smoothed mix{}, decay{};
+    bool ringing{false};
 
     void prepare(double fs) noexcept {
         tank.prepare(fs);
+        ringing = false;
         mix.prepare(fs);
         decay.prepare(fs);
     }
@@ -27,7 +29,16 @@ struct SpringStage {
     [[nodiscard]] double process(double x) noexcept {
         const double m = mix.next();
         const double d = decay.next();
-        return m > 0.0 ? tank.process(x, m, d) : x;
+        if (m > 0.0) {
+            ringing = true;
+            return tank.process(x, m, d);
+        }
+        // Switched off: empty the springs so no old tail comes back later.
+        if (ringing) {
+            tank.reset();
+            ringing = false;
+        }
+        return x;
     }
 };
 
