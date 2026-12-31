@@ -116,6 +116,9 @@ if(HAMMOND_BUILD_STANDALONE)
         DEPENDS "${PROJECT_SOURCE_DIR}/tools/embed_profile.py" "${HAMMOND_COMPILED_PROFILE}"
         COMMENT "Embedding the unchanged nominal profile in the standalone instrument"
         VERBATIM)
+    # Several executables compile this header; Xcode needs one common owner.
+    add_custom_target(hammond_standalone_profile DEPENDS "${HAMMOND_STANDALONE_PROFILE}")
+    add_dependencies(hammond_standalone_profile hammond_profile)
     set(HAMMOND_REFERENCE_ART "${CMAKE_CURRENT_BINARY_DIR}/generated/ReferenceArtData.h")
     add_custom_command(
         OUTPUT "${HAMMOND_REFERENCE_ART}"
@@ -144,6 +147,8 @@ if(HAMMOND_BUILD_STANDALONE)
             "${PROJECT_SOURCE_DIR}/docs/design/atlas-cover-reference.jpg"
         COMMENT "Verifying and embedding the exact masked reference apron"
         VERBATIM)
+    add_custom_target(hammond_standalone_reference_art
+        DEPENDS "${HAMMOND_REFERENCE_ART}" "${HAMMOND_REFERENCE_APRON}")
     add_library(hammond_standalone_drawing STATIC Drawing.cpp
         "${HAMMOND_REFERENCE_ART}" "${HAMMOND_REFERENCE_APRON}")
     target_link_libraries(hammond_standalone_drawing PUBLIC SDL2::SDL2-static)
@@ -152,6 +157,7 @@ if(HAMMOND_BUILD_STANDALONE)
         PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_standalone_drawing PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_standalone_drawing)
+    add_dependencies(hammond_standalone_drawing hammond_standalone_reference_art)
     add_executable(hammond_standalone
         main.cpp InstrumentView.cpp "${HAMMOND_STANDALONE_PROFILE}")
     target_link_libraries(hammond_standalone PRIVATE
@@ -159,7 +165,7 @@ if(HAMMOND_BUILD_STANDALONE)
     target_include_directories(hammond_standalone PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_standalone PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_standalone)
-    add_dependencies(hammond_standalone hammond_profile)
+    add_dependencies(hammond_standalone hammond_profile hammond_standalone_profile)
     # Manual software-paint measurement; deliberately not a timing CTest gate.
     add_executable(hammond_standalone_paint_benchmark
         "${PROJECT_SOURCE_DIR}/tools/standalone_paint_benchmark.cpp" InstrumentView.cpp)
@@ -188,6 +194,7 @@ if(HAMMOND_BUILD_STANDALONE)
             "${CMAKE_CURRENT_BINARY_DIR}/generated")
         target_compile_definitions(test_standalone_reference_apron_art PRIVATE SDL_MAIN_HANDLED)
         hammond_configure_target(test_standalone_reference_apron_art)
+        add_dependencies(test_standalone_reference_apron_art hammond_standalone_reference_art)
         add_test(NAME test_standalone_reference_apron_art COMMAND test_standalone_reference_apron_art)
         set_tests_properties(test_standalone_reference_apron_art PROPERTIES
             TIMEOUT 30 LABELS "standalone;native;reference-apron")
@@ -203,6 +210,7 @@ if(HAMMOND_BUILD_STANDALONE)
         target_compile_definitions(hammond_standalone_drawing_apron_unavailable PRIVATE
             SDL_MAIN_HANDLED SDL_CreateTexture=hammond_test_create_texture)
         hammond_configure_target(hammond_standalone_drawing_apron_unavailable)
+        add_dependencies(hammond_standalone_drawing_apron_unavailable hammond_standalone_reference_art)
         add_executable(test_standalone_reference_apron_unavailable
             native_tests/test_standalone_reference_apron_raster.cpp
             native_tests/reference_apron_unavailable_texture.cpp InstrumentView.cpp)
@@ -573,6 +581,7 @@ if(HAMMOND_BUILD_STANDALONE)
             add_executable(hammond_standalone_calibration_probe
                 native_tests/calibration_lifecycle_driver.cpp MidiDevice.cpp
                 InstrumentView.cpp "${HAMMOND_STANDALONE_PROFILE}")
+            add_dependencies(hammond_standalone_calibration_probe hammond_standalone_profile)
             target_include_directories(hammond_standalone_calibration_probe BEFORE PRIVATE
                 "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/fake_calibration"
                 "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -677,7 +686,7 @@ if(HAMMOND_BUILD_STANDALONE)
         "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_b3_studio PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_b3_studio)
-    add_dependencies(hammond_b3_studio hammond_profile)
+    add_dependencies(hammond_b3_studio hammond_profile hammond_standalone_profile)
     if(BUILD_TESTING)
         add_test(NAME test_studio_headless_smoke COMMAND hammond_b3_studio --headless-smoke)
         set_tests_properties(test_studio_headless_smoke PROPERTIES TIMEOUT 30 LABELS "standalone;native")

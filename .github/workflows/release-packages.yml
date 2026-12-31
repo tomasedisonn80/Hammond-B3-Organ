@@ -5,6 +5,13 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/release-packages.yml"
+      - "packaging/**"
+      - "plugins/vst3/CMakeLists.txt"
+      - "plugins/vst3/au-info.plist"
+      - "apps/standalone/CMakeLists.txt"
 
 permissions:
   contents: read
@@ -13,7 +20,7 @@ jobs:
   package:
     name: Package VST3 & Standalone (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -50,64 +57,156 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq libx11-dev libxext-dev libxrender-dev libxrandr-dev libxfixes-dev libxi-dev libxss-dev libasound2-dev
 
-      - name: Acquire pinned VST3 SDK and SDL2
+      - name: Acquire pinned dependencies
         shell: bash
         run: |
           set -euo pipefail
           python tools/acquire_vst3_sdk.py --destination "$RUNNER_TEMP/vst3-sdk"
           python tools/acquire_sdl2.py --destination "$RUNNER_TEMP/sdl2"
-
-      - name: Configure and build VST3 + Standalone Studio (Unix)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake -S . -B build-release-pkg \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_TESTING=ON \
-            -DHAMMOND_BUILD_VST3=ON \
-            -DHAMMOND_VST3_SDK_ROOT="$RUNNER_TEMP/vst3-sdk" \
-            -DHAMMOND_BUILD_STANDALONE=ON \
-            -DHAMMOND_SDL2_ROOT="$RUNNER_TEMP/sdl2"
-          cmake --build build-release-pkg --config Release \
-            --target HammondB3 validator hammond_b3_studio hammond_standalone --parallel 2
-          ctest --test-dir build-release-pkg -C Release -R '^hammond_vst3_validator$' --output-on-failure
-
-      - name: Configure and build VST3 + Standalone Studio (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake -S . -B build-release-pkg -G "Visual Studio 17 2022" -A x64 \
-            -DBUILD_TESTING=ON \
-            -DHAMMOND_BUILD_VST3=ON \
-            -DHAMMOND_VST3_SDK_ROOT="$RUNNER_TEMP/vst3-sdk" \
-            -DHAMMOND_BUILD_STANDALONE=ON \
-            -DHAMMOND_SDL2_ROOT="$RUNNER_TEMP/sdl2"
-          cmake --build build-release-pkg --config Release \
-            --target HammondB3 validator hammond_b3_studio hammond_standalone --parallel 2
-          ctest --test-dir build-release-pkg -C Release -R '^hammond_vst3_validator$' --output-on-failure
-
-      - name: Assemble release archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="dist/HammondB3-${{ matrix.platform }}"
-          mkdir -p "$STAGE"
-          VST3_PATH="$(cat build-release-pkg/hammond-vst3-path-Release.txt | tr -d '\r\n')"
-          cp -R "$VST3_PATH" "$STAGE/"
-          if [ "${{ matrix.is_windows }}" = "true" ]; then
-            cp build-release-pkg/apps/standalone/Release/hammond_b3_studio.exe "$STAGE/"
-            cp build-release-pkg/apps/standalone/Release/hammond_standalone.exe "$STAGE/"
-          else
-            cp build-release-pkg/apps/standalone/hammond_b3_studio "$STAGE/"
-            cp build-release-pkg/apps/standalone/hammond_standalone "$STAGE/"
+          python tools/acquire_rtmidi.py --destination "$RUNNER_TEMP/rtmidi"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            git init -q "$RUNNER_TEMP/ausdk"
+            git -C "$RUNNER_TEMP/ausdk" fetch -q --depth 1 https://github.com/apple/AudioUnitSDK 53a9a2008aae7fb1b0a9f093dd523b9b12f6c0d9
+            git -C "$RUNNER_TEMP/ausdk" checkout -q FETCH_HEAD
           fi
-          cp README.md THIRD_PARTY_NOTICES.md "$STAGE/"
-          ls -la "$STAGE"
 
-      - name: Upload release package artifact
-        uses: actions/upload-artifact@v4
+      - name: Build and validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          options=(-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+            -DHAMMOND_BUILD_VST3=ON -DHAMMOND_VST3_SDK_ROOT="$RUNNER_TEMP/vst3-sdk"
+            -DHAMMOND_BUILD_STANDALONE=ON -DHAMMOND_SDL2_ROOT="$RUNNER_TEMP/sdl2"
+            -DHAMMOND_ENABLE_MIDI=ON -DHAMMOND_RTMIDI_ROOT="$RUNNER_TEMP/rtmidi")
+          targets=(HammondB3 validator hammond_b3_studio)
+          case "$RUNNER_OS" in
+            Windows)
+              # Static runtime: users need no Visual C++ redistributable.
+              options+=(-G "Visual Studio 17 2022" -A x64
+                -DSMTG_USE_STATIC_CRT=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded) ;;
+            macOS)
+              mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
+              options+=(-G Xcode -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+                -DSMTG_DISABLE_CODE_SIGNING=ON -DSMTG_BUILD_UNIVERSAL_BINARY=OFF -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
+                -DHAMMOND_BUILD_AU=ON -DHAMMOND_AUDIOUNIT_SDK_ROOT="$RUNNER_TEMP/ausdk")
+              targets+=(HammondB3AU) ;;
+          esac
+          cmake -S . -B build-release-pkg "${options[@]}"
+          cmake --build build-release-pkg --config Release --target "${targets[@]}" --parallel 3
+          ctest --test-dir build-release-pkg -C Release -R '^hammond_vst3_validator$' --no-tests=error --output-on-failure
+
+      - name: Stage the payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$PWD/stage"
+          mkdir -p "$stage/docs"
+          cp -R "$(tr -d '\r\n' < build-release-pkg/hammond-vst3-path-Release.txt)" "$stage/"
+          case "$RUNNER_OS" in
+            Windows) cp build-release-pkg/apps/standalone/Release/hammond_b3_studio.exe "$stage/" ;;
+            Linux) cp build-release-pkg/apps/standalone/hammond_b3_studio "$stage/" ;;
+            macOS)
+              cp build-release-pkg/apps/standalone/Release/hammond_b3_studio "$stage/"
+              cp -R build-release-pkg/VST3/Release/HammondB3.component "$stage/"
+              # The build leaves a link to the VST3; ship a real copy.
+              rm -rf "$stage/HammondB3.component/Contents/Resources/plugin.vst3"
+              cp -R "$stage/HammondB3.vst3" "$stage/HammondB3.component/Contents/Resources/plugin.vst3"
+              cp "$RUNNER_TEMP/ausdk/LICENSE.txt" "$stage/docs/LICENSE-AudioUnitSDK.txt" ;;
+          esac
+          cp docs/MANUAL.md docs/PLAYING.md THIRD_PARTY_NOTICES.md "$stage/docs/"
+          cp "$RUNNER_TEMP/vst3-sdk/LICENSE.txt" "$stage/docs/LICENSE-VST3-SDK.txt"
+          cp "$RUNNER_TEMP/sdl2/LICENSE.txt" "$stage/docs/LICENSE-SDL2.txt"
+          cp assets/standalone/midi/LICENSE-RtMidi.txt assets/standalone/fonts/LICENSE-DejaVu.txt "$stage/docs/"
+          echo "VERSION=$(sed -n 's/^project(HammondB3Organ VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+          mkdir dist
+
+      - name: Import signing certificate (macOS)
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        env:
+          CERT: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          INSTALLER_IDENTITY: ${{ secrets.MACOS_INSTALLER_IDENTITY }}
+        run: |
+          set -euo pipefail
+          [ -n "$CERT" ] || exit 0
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          printf '%s' "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p ci "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p ci "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/pkgbuild
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/cert.p12"
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "MACOS_INSTALLER_IDENTITY=$INSTALLER_IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Build the installer (macOS)
+        if: runner.os == 'macOS'
+        env:
+          NOTARY_APPLE_ID: ${{ github.event_name != 'pull_request' && secrets.NOTARY_APPLE_ID || '' }}
+          NOTARY_TEAM_ID: ${{ github.event_name != 'pull_request' && secrets.NOTARY_TEAM_ID || '' }}
+          NOTARY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.NOTARY_PASSWORD || '' }}
+        run: packaging/macos/build_pkg.sh stage "$VERSION" "dist/HammondB3-$VERSION-${{ matrix.platform }}.pkg"
+
+      - name: Build the archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          name="HammondB3-$VERSION-${{ matrix.platform }}"
+          cp packaging/linux/install.sh stage/
+          tar -C . --transform "s,^stage,$name," -czf "dist/$name.tar.gz" stage
+
+      - name: Build and sign the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CERT: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERT_PFX_BASE64 || '' }}
+          CERT_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERT_PASSWORD || '' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Sign($files) {
+            if (-not $env:CERT) { Write-Host "::warning::No certificate; $files is unsigned."; return }
+            $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT))
+            $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+            & $tool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfx /p $env:CERT_PASSWORD $files
+            if ($LASTEXITCODE) { throw "signing failed" }
+            Remove-Item $pfx
+          }
+          Sign @('stage\hammond_b3_studio.exe') + @((Get-ChildItem stage\HammondB3.vst3 -Recurse -File -Filter *.vst3).FullName)
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DStage=$PWD\stage" "/DVersion=$env:VERSION" "/O$PWD\dist" packaging\windows\installer.iss
+          if ($LASTEXITCODE) { throw "installer build failed" }
+          Sign @((Get-ChildItem dist\*-setup.exe).FullName)
+
+      - name: Install the package and load what it installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          validator=$(find "$PWD/build-release-pkg" -type f \( -name validator -o -name validator.exe \) | head -n 1)
+          case "$RUNNER_OS" in
+            Linux)
+              tar -C "$RUNNER_TEMP" -xzf dist/*.tar.gz
+              HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/HammondB3-*/install.sh
+              "$validator" "$RUNNER_TEMP/home/.vst3/HammondB3.vst3"
+              "$RUNNER_TEMP/home/.local/bin/hammond_b3_studio" --headless-smoke ;;
+            macOS)
+              rm -rf "$HOME/Library/Audio/Plug-Ins/Components/HammondB3.component" build-release-pkg/VST3/Release/HammondB3.component
+              sudo installer -pkg dist/*.pkg -target /
+              "$validator" /Library/Audio/Plug-Ins/VST3/HammondB3.vst3
+              "/Applications/Hammond B3 Studio.app/Contents/MacOS/hammond_b3_studio" --headless-smoke
+              killall -9 AudioComponentRegistrar 2>/dev/null || true
+              auval -v aumu Hb3o Hb3P ;;
+            Windows)
+              setup=$(ls dist/*-setup.exe)
+              MSYS_NO_PATHCONV=1 "./$setup" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+              "$validator" "C:/Program Files/Common Files/VST3/HammondB3.vst3"
+              "C:/Program Files/Hammond B3 Organ/hammond_b3_studio.exe" --headless-smoke ;;
+          esac
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: HammondB3-${{ matrix.platform }}
-          path: dist/HammondB3-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error

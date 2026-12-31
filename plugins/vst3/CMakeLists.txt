@@ -26,6 +26,12 @@ include(SMTG_VST3_SDK)
 add_subdirectory("${SDK_ROOT}" "${CMAKE_BINARY_DIR}/_vst3sdk" EXCLUDE_FROM_ALL)
 smtg_enable_vst3_sdk()
 
+# Audio Unit (macOS, Xcode generator only). The SDK wrapper hosts the VST3 that
+# is copied into the component. Its build also copies the component into the
+# user's Components folder, so it stays off unless asked for.
+option(HAMMOND_BUILD_AU "Build the Audio Unit wrapper around the VST3 plugin" OFF)
+set(HAMMOND_AUDIOUNIT_SDK_ROOT "" CACHE PATH "Checkout of apple/AudioUnitSDK 1.1.0")
+
 # SDK setup adds directory-wide floating-point shortcuts on MSVC and Xcode.
 # Our admission checks and exact control/state conversion require finite-value
 # semantics and access to the caller's rounding environment. SDK targets were
@@ -97,6 +103,24 @@ if(SMTG_MAC)
         MACOSX_BUNDLE_GUI_IDENTIFIER "org.hammond-b3-organ.nominal-vst3"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+endif()
+
+if(HAMMOND_BUILD_AU)
+    if(NOT (SMTG_MAC AND XCODE))
+        message(FATAL_ERROR "HAMMOND_BUILD_AU needs macOS and the Xcode generator.")
+    endif()
+    if(NOT EXISTS "${HAMMOND_AUDIOUNIT_SDK_ROOT}/AudioUnitSDK.xcodeproj")
+        message(FATAL_ERROR "HAMMOND_AUDIOUNIT_SDK_ROOT must point at apple/AudioUnitSDK.")
+    endif()
+    set(SMTG_ENABLE_AUV2_BUILDS ON)
+    set(SMTG_AUDIOUNIT_SDK_PATH "${HAMMOND_AUDIOUNIT_SDK_ROOT}")
+    set(SMTG_COREAUDIO_SDK_PATH "")
+    include(SMTG_AddVST3AuV2)
+    smtg_target_add_auv2(HammondB3AU
+        BUNDLE_NAME HammondB3
+        BUNDLE_IDENTIFIER org.hammond-b3-organ.au
+        INFO_PLIST_TEMPLATE "${CMAKE_CURRENT_SOURCE_DIR}/au-info.plist"
+        VST3_PLUGIN_TARGET HammondB3)
 endif()
 
 # These generated local bundles contain linked SDK code, so retain the selected

@@ -1,0 +1,63 @@
+# Hammond B3 Organ: user manual
+
+A modelled B-3 organ with AO-28 preamp, spring reverb and Leslie 122/147. It is
+a software model built from published material; it uses no samples or
+recordings, and it has not been calibrated against a particular instrument.
+It is not affiliated with or endorsed by the Hammond or Leslie trademark owners.
+
+## Install
+
+Installers come from the "Release Packages" workflow. Unless a build was signed,
+your system will warn you the first time.
+
+| System | Do this | You get |
+| --- | --- | --- |
+| Windows 10 or later (x64) | Run `HammondB3-…-windows-x64-setup.exe`. For an unsigned build choose "More info", then "Run anyway". | VST3 in `C:\Program Files\Common Files\VST3`, the Studio app in the Start menu |
+| macOS 13.3 or later | Open the `.pkg` for your processor (arm64 for Apple silicon, x86_64 for Intel). For an unsigned build, right-click and choose Open, or allow it under System Settings > Privacy & Security. | Audio Unit and VST3 in `/Library/Audio/Plug-Ins`, the Studio app in Applications |
+| Linux (x64) | Unpack the `.tar.gz` and run `./install.sh` | VST3 in `~/.vst3`, the Studio app in `~/.local/bin` |
+
+Restart your DAW and rescan plugins. Logic Pro and GarageBand use the Audio Unit;
+other hosts use the VST3. The plugin is listed as an instrument.
+
+To uninstall: on Windows use "Installed apps". On macOS delete
+`HammondB3.vst3`, `HammondB3.component` and the Studio app. On Linux delete
+`~/.vst3/HammondB3.vst3` and `~/.local/bin/hammond_b3_studio`.
+
+## First sound
+
+Start the Studio app, or add the plugin to an instrument track, and play on MIDI
+channel 1. In the Studio app a connected MIDI keyboard is picked up
+automatically. The computer keys `Z` to `M` and `Q` to `I` also play, and the
+space bar switches the Leslie between slow and fast.
+
+## The four tabs
+
+**Play.** Upper and lower drawbars, both manuals, scanner vibrato/chorus
+(V1-V3, C1-C3) with a switch per manual, percussion (on, 2nd/3rd, soft/normal,
+fast/slow), the Leslie half-moon switch (slow, stop, fast), preamp drive, spring
+reverb and swell.
+
+**Rotary & FX.** The Leslie cabinet (on or bypassed, model 122 or 147, speed,
+horn/drum balance, rise and fall time, microphone distance and spread), spring
+reverb, room reverb, three-band EQ, output gain and the limiter.
+
+**Setup.** Tonewheel condition (vintage, recapped, aged), keyclick, leakage and
+hum, tap loading, pedal sustain, preamp and swell contour, tube oversampling
+(higher costs more CPU), dry bypass, and keyboard split with its split point.
+
+**Presets.** 42 factory presets by category, plus your own. "Save current" saves
+the sound as a user preset.
+
+## MIDI
+
+Channels, controller numbers, MIDI learn, user preset files and the Studio app's
+command-line options are listed in [Playing the instrument](PLAYING.md).
+
+## If something is wrong
+
+- **No sound:** check the expression (swell) level, that at least one drawbar is
+  out, and the MIDI channel. In the Studio app, `--list-devices` shows devices
+  and `--audio-device NAME` picks one.
+- **Crackles:** lower tube oversampling, or raise the DAW's buffer size.
+- **Plugin not listed:** rescan. On macOS, restart the computer if Logic does not
+  see a newly installed Audio Unit.
