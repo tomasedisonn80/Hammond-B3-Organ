@@ -87,6 +87,7 @@ jobs:
             macOS)
               mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
               options+=(-G Xcode -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+                -DSMTG_BUILD_UNIVERSAL_BINARY=OFF -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
                 -DHAMMOND_BUILD_AU=ON -DHAMMOND_AUDIOUNIT_SDK_ROOT="$RUNNER_TEMP/ausdk")
               targets+=(HammondB3AU) ;;
           esac
