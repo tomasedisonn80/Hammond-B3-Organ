@@ -5,100 +5,172 @@
 namespace hammond::dsp {
 
 // ============================================================================
-// Physically Dispersive Accutronics/Gibbs 3-Spring Hammond Reverb Tank
+// Two-spring tank with its drive and recovery circuit
 // ============================================================================
-struct AccutronicsSpringTank {
-    static constexpr std::size_t kChirpCount = 12;
-    static constexpr std::size_t kChirpCap = 256;
-    static constexpr std::size_t kSpringDelayCap = 32768;
+// Modelled on the long two-spring pan (Accutronics type 4, Hammond's design).
+// A helical spring is a dispersive waveguide: below a transition frequency the
+// higher partials travel more slowly, so a click comes back as a rising chirp,
+// and each further round trip smears it more. Each direction of travel is a
+// delay line plus a chain of stretched allpasses (the structure of Valimaki,
+// Parker and Abel, JAES 2010). The far end is the pickup; the near end reflects
+// the wave back. The values are design figures, not measurements of a unit.
+struct SpringTank {
+    static constexpr std::size_t kSections = 60;   // per spring, per direction
+    static constexpr std::size_t kStretchCap = 64; // K at 384 kHz is about 45
+    static constexpr std::size_t kDelayCap = 32768;
+    static constexpr double kTransitionHz = 4300.0;
+    static constexpr double kDispersion = 0.6;
+    static constexpr std::array<double, 2> kTravelSeconds{0.0330, 0.0411};
 
-    Biquad in_hp{};
-    Biquad in_lp{};
-    Biquad out_voicing{};
-    std::array<std::array<double, kChirpCap>, kChirpCount> chirp_buf{};
-    std::array<std::size_t, kChirpCount> chirp_pos{};
-    std::array<std::size_t, kChirpCount> chirp_len{};
-    std::array<FractionalDelay<kSpringDelayCap>, 3> springs{};
-    std::array<double, 3> spring_lp{};
-    double damp_c{0.3};
-    double rate_scale{1.0};
-    double d0{1427.0}, d1{1789.0}, d2{2213.0};
-    double lfo_phase{0.0};
-    double lfo_inc{0.0};
+    struct Dispersion {
+        struct Section {
+            std::array<double, kStretchCap> line{};
+            double x1{0.0};
+            double y1{0.0};
+        };
+        std::array<Section, kSections> sections{};
+        std::size_t pos{0};
+
+        void reset() noexcept {
+            for (auto& s : sections) s = Section{};
+            pos = 0;
+        }
+
+        // Every section is (a + z^-K) / (1 + a z^-K). The fraction of K is a
+        // first-order allpass, so the whole chain stays lossless.
+        double process(double x, std::size_t stretch, double frac_c) noexcept {
+            for (auto& s : sections) {
+                const double whole = s.line[pos];
+                const double delayed = flush_denormal(frac_c * (whole - s.y1) + s.x1);
+                s.x1 = whole;
+                s.y1 = delayed;
+                const double w = flush_denormal(x - kDispersion * delayed);
+                s.line[pos] = w;
+                x = kDispersion * w + delayed;
+            }
+            pos = (pos + 1U < stretch) ? pos + 1U : 0U;
+            return x;
+        }
+    };
+
+    struct Spring {
+        std::array<Dispersion, 2> travel{}; // towards the pickup, and back
+        std::array<FractionalDelay<kDelayCap>, 2> line{};
+        std::array<Biquad, 2> loss{};
+        Biquad dc{};
+        double delay{1000.0};
+        double returned{0.0};
+        double wander_phase{0.0};
+        double wander_inc{0.0};
+    };
+
+    std::array<Spring, 2> springs{};
+    Biquad drive_hp{};    // coupling capacitor and output transformer
+    Biquad pickup_lp{};   // pickup coil against its cable
+    Biquad recovery_hp{}; // recovery amp coupling
+    double coil_c{1.0};
+    double coil_state{0.0};
+    double pickup_state{0.0};
+    double pickup_c{1.0};
+    double pickup_gain{1.0};
+    std::size_t stretch{5};
+    double frac_c{0.0};
     double fs_{48000.0};
+    double cached_decay{-1.0};
+    std::array<double, 2> loop_gain{};
 
     void prepare(double fs) noexcept {
         fs_ = fs;
-        rate_scale = fs / 48000.0;
-        in_hp.set_highpass(fs, 155.0, 0.75);
-        in_lp.set_lowpass(fs, 3900.0, 0.72);
-        out_voicing.set_peaking(fs, 1850.0, 0.85, 2.2);
-        damp_c = 1.0 - std::exp(-kTwoPi * 3150.0 / fs);
-        d0 = 1427.0 * rate_scale;
-        d1 = 1789.0 * rate_scale;
-        d2 = 2213.0 * rate_scale;
-        lfo_inc = 0.41 / fs;
-        static constexpr std::array<double, kChirpCount> kBaseChirpLen{
-            7.0, 9.0, 11.0, 13.0, 14.0, 16.0, 17.0, 19.0, 20.0, 22.0, 23.0, 25.0};
-        for (std::size_t a = 0; a < kChirpCount; ++a) {
-            chirp_len[a] = std::clamp(
-                static_cast<std::size_t>(std::llround(kBaseChirpLen[a] * rate_scale)),
-                std::size_t{4}, kChirpCap - 2U);
+        const double k = fs / (2.0 * kTransitionHz);
+        stretch = std::clamp(static_cast<std::size_t>(k - 0.5), std::size_t{1},
+                             kStretchCap);
+        const double frac = k - static_cast<double>(stretch);
+        frac_c = (1.0 - frac) / (1.0 + frac);
+
+        drive_hp.set_highpass(fs, 120.0, 0.7);
+        pickup_lp.set_lowpass(fs, 5200.0, 0.9);
+        recovery_hp.set_highpass(fs, 100.0, 0.7);
+        coil_c = 1.0 - std::exp(-kTwoPi * 2400.0 / fs);
+        // The pickup answers to velocity; above this corner its own mass wins.
+        pickup_c = 1.0 - std::exp(-kTwoPi * 900.0 / fs);
+        pickup_gain = 0.45;
+
+        // The allpasses already delay low frequencies by this much.
+        const double chain = static_cast<double>(kSections) * k *
+                             (1.0 - kDispersion) / (1.0 + kDispersion);
+        for (std::size_t i = 0; i < springs.size(); ++i) {
+            auto& s = springs[i];
+            s.delay = std::max(8.0, kTravelSeconds[i] * fs - chain);
+            for (auto& f : s.loss) f.set_lowpass(fs, kTransitionHz * 1.05, 0.707);
+            s.dc.set_highpass(fs, 60.0, 0.6);
+            s.wander_inc = (i == 0 ? 0.37 : 0.53) / fs;
         }
+        cached_decay = -1.0;
         reset();
     }
 
     void reset() noexcept {
-        in_hp.reset();
-        in_lp.reset();
-        out_voicing.reset();
-        for (auto& b : chirp_buf) b.fill(0.0);
-        chirp_pos.fill(0);
-        for (auto& s : springs) s.reset();
-        spring_lp.fill(0.0);
-        lfo_phase = 0.0;
+        for (auto& s : springs) {
+            for (auto& t : s.travel) t.reset();
+            for (auto& l : s.line) l.reset();
+            for (auto& f : s.loss) f.reset();
+            s.dc.reset();
+            s.returned = 0.0;
+            s.wander_phase = 0.0;
+        }
+        drive_hp.reset();
+        pickup_lp.reset();
+        recovery_hp.reset();
+        coil_state = 0.0;
+        pickup_state = 0.0;
+    }
+
+    // Reverberation time for the decay control, from a short to a long pan.
+    [[nodiscard]] static double decay_seconds(double decay) noexcept {
+        return 1.2 + 2.8 * std::clamp(decay, 0.0, 1.0);
     }
 
     [[nodiscard]] double process(double x, double mix, double decay) noexcept {
-        const double fb = 0.36 + std::clamp(decay, 0.0, 1.0) * 0.49;
-
-        double s = smooth_tanh(in_lp.process(in_hp.process(x)) * 1.15) * 0.87;
-
-        for (std::size_t a = 0; a < kChirpCount; ++a) {
-            const std::size_t len = chirp_len[a];
-            const std::size_t pos = chirp_pos[a];
-            const double delayed = chirp_buf[a][pos];
-            constexpr double g = 0.62;
-            const double out_ap = -g * s + delayed;
-            chirp_buf[a][pos] = flush_denormal(s + g * out_ap);
-            chirp_pos[a] = (pos + 1U < len) ? (pos + 1U) : 0U;
-            s = out_ap;
+        if (decay != cached_decay) {
+            cached_decay = decay;
+            for (std::size_t i = 0; i < springs.size(); ++i) {
+                loop_gain[i] = std::pow(
+                    10.0, -3.0 * 2.0 * kTravelSeconds[i] / decay_seconds(decay));
+            }
         }
 
-        lfo_phase += lfo_inc;
-        if (lfo_phase >= 1.0) lfo_phase -= 1.0;
-        const double mod = std::sin(kTwoPi * lfo_phase) * 0.38 * rate_scale;
+        // Drive: the valve saturates, then the coil's inductance takes the top
+        // off the current that moves the magnet.
+        const double amp = smooth_tanh(drive_hp.process(x) * 1.3) / 1.3;
+        coil_state = flush_denormal(coil_state + coil_c * (amp - coil_state));
 
-        const double r0 = springs[0].read(d0 + mod);
-        const double r1 = springs[1].read(d1 - mod * 0.8);
-        const double r2 = springs[2].read(d2 + mod * 0.5);
+        double motion = 0.0;
+        for (std::size_t i = 0; i < springs.size(); ++i) {
+            auto& s = springs[i];
+            s.wander_phase += s.wander_inc;
+            if (s.wander_phase >= 1.0) s.wander_phase -= 1.0;
+            // The springs sway a little, which keeps the echoes from ringing.
+            const double sway = std::sin(kTwoPi * s.wander_phase) * 0.00002 * fs_;
 
-        spring_lp[0] = flush_denormal(spring_lp[0] + damp_c * (r0 - spring_lp[0]));
-        spring_lp[1] = flush_denormal(spring_lp[1] + damp_c * (r1 - spring_lp[1]));
-        spring_lp[2] = flush_denormal(spring_lp[2] + damp_c * (r2 - spring_lp[2]));
+            const double in = coil_state + s.returned;
+            s.line[0].push(s.travel[0].process(in, stretch, frac_c));
+            double far = s.line[0].read(s.delay - 1.0 + sway);
+            far = s.loss[0].process(far);
+            motion += (i == 0) ? far : -far;
 
-        const double avg = (spring_lp[0] + spring_lp[1] + spring_lp[2]) * (2.0 / 3.0);
-        const double m0 = avg - spring_lp[0];
-        const double m1 = avg - spring_lp[1];
-        const double m2 = avg - spring_lp[2];
+            s.line[1].push(s.travel[1].process(far, stretch, frac_c));
+            double back = s.line[1].read(s.delay - 1.0 - sway);
+            back = s.dc.process(s.loss[1].process(back));
+            s.returned = flush_denormal(back * loop_gain[i]);
+        }
 
-        springs[0].push(s + m0 * fb);
-        springs[1].push(s * 0.85 + m1 * fb);
-        springs[2].push(s * 0.75 + m2 * fb);
+        // Pickup and recovery amp.
+        pickup_state = flush_denormal(pickup_state + pickup_c * (motion - pickup_state));
+        const double picked = motion - 0.6 * pickup_state;
+        const double wet = recovery_hp.process(pickup_lp.process(picked)) * pickup_gain;
 
-        const double wet = out_voicing.process((spring_lp[0] + spring_lp[1] * 0.9 - spring_lp[2] * 0.8) * 0.42);
-        const double clamped_mix = std::clamp(mix, 0.0, 1.0);
-        return x * (1.0 - 0.32 * clamped_mix) + wet * clamped_mix;
+        const double m = std::clamp(mix, 0.0, 1.0);
+        return x * (1.0 - 0.32 * m) + wet * m;
     }
 };
 
