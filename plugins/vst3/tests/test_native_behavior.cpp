@@ -188,7 +188,7 @@ public:
         : plugin(bundle), block(static_cast<std::size_t>(maximum) + 4) {
         plugin.start(rate, maximum);
         check(engine.prepare(profile, {rate, kHardMaxBlockFrames, 0, 0},
-                             make_nominal_console_model()) == Status::Ok,
+                             make_vintage_console_model()) == Status::Ok,
               "plain Engine preparation failed");
         check(plugin.load_state(snapshot_text(controls)) == Steinberg::kResultOk,
               "initial native state load failed");

@@ -483,7 +483,7 @@ void test_host_timeline_split_bus_vst3_path(const RuntimeProfile& profile) {
     // preserves independent Upper-only Vibrato/Chorus routing, keyclick, and full stereo Leslie!
     HostTimeline timeline{};
     ProductionEngine post{};
-    check(timeline.prepare(profile, {48000.0, 256, 21, 0}, make_nominal_console_model()) == Status::Ok,
+    check(timeline.prepare(profile, {48000.0, 256, 21, 0}, make_vintage_console_model()) == Status::Ok,
           "prepare HostTimeline");
     check(post.prepare_post_chain(48000.0, 256) == Status::Ok, "prepare post chain");
 

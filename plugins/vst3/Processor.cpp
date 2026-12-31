@@ -231,7 +231,7 @@ tresult PLUGIN_API Processor::setupProcessing(sv::ProcessSetup& setup) {
     const auto maximum = static_cast<std::uint32_t>(setup.maxSamplesPerBlock);
     const auto result = prepared_ ? timeline_.reconfigure(setup.sampleRate, maximum) :
         timeline_.prepare(profile_, ProcessSpec{setup.sampleRate, maximum, kNativeInitialSeed, 0},
-                          make_nominal_console_model());
+                          make_vintage_console_model());
     if (result != Status::Ok) {
         return Steinberg::kResultFalse;
     }
@@ -511,6 +511,7 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
             extended_.leakage_level,
             extended_.pedal_sustain,
             true,
+            extended_.tap_loading,
         };
         const std::span<double> upper{split_bufs_->upper.data(), frames};
         const std::span<double> lower{split_bufs_->lower.data(), frames};
