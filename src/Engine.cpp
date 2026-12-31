@@ -391,7 +391,8 @@ ProcessResult Engine::process_split(
         (!pedal_output.empty() && pedal_output.size() < frames) ||
         (!keyclick_upper.empty() && keyclick_upper.size() < frames) ||
         (!keyclick_lower.empty() && keyclick_lower.size() < frames) ||
-        (!busbar_load.empty() && busbar_load.size() < frames)) {
+        (!busbar_load.empty() && busbar_load.size() < frames) ||
+        (!options.percussion_output.empty() && options.percussion_output.size() < frames)) {
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
@@ -524,6 +525,7 @@ ProcessResult Engine::process_split(
                 lower += manual_coefficients_[1][tone] * s;
             }
         }
+        double percussion = 0.0;
         if (percussion_eligible_) {
             const double pg = percussion_state_.gain(percussion_settings);
             if (pg > 0.0) {
@@ -531,9 +533,10 @@ ProcessResult Engine::process_split(
                 for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
                     harmonic += percussion_coefficients_[tone] * source_samples[tone];
                 }
-                upper += harmonic * pg;
+                percussion = harmonic * pg;
             }
         }
+        if (options.percussion_output.empty()) upper += percussion;
 
         // Contact chatter: the difference between what each bouncing wire really
         // connects and the settled routing above, i.e. the signal it chops.
@@ -590,6 +593,9 @@ ProcessResult Engine::process_split(
         const double gain = profile_.output_gain;
         const double active_hash = (active_busbar_load_ > 0.0 || any_pedal_active) ? ambient_hash : 0.0;
         if (!upper_output.empty()) upper_output[frame] = (upper + active_hash) * gain;
+        if (!options.percussion_output.empty()) {
+            options.percussion_output[frame] = percussion * gain;
+        }
         if (!lower_output.empty()) lower_output[frame] = lower * gain;
         if (!pedal_output.empty()) pedal_output[frame] = pedal_voice_out * gain;
         if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
@@ -857,6 +863,19 @@ void Engine::rebuild_coefficients() noexcept {
                     list[count++] = {static_cast<std::uint8_t>(manual),
                                      static_cast<std::uint8_t>(drawbar), tone, w};
                 }
+            }
+        }
+        // Percussion borrows the selected harmonic busbar, so it loses level
+        // with chords and shared wheels like the drawbar it taps.
+        double tapped = 0.0;
+        for (const double c : percussion_coefficients_) tapped += c;
+        if (tapped > 0.0) {
+            const double bus = 1.0 + 0.08 * tap_loading_ * (tapped - 1.0);
+            for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
+                if (percussion_coefficients_[tone] <= 0.0) continue;
+                const double shared = std::max<double>(on_tone[tone], percussion_coefficients_[tone]);
+                percussion_coefficients_[tone] /=
+                    bus * (1.0 + 0.40 * tap_loading_ * (shared - 1.0));
             }
         }
         manual_coefficients_[0].fill(0.0);

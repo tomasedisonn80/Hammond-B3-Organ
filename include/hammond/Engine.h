@@ -62,6 +62,9 @@ struct PhysicalSplitOptions {
     // 0..1: busbar loading (more contacts on one drawbar busbar add less than
     // linearly) and tone robbing (one wheel feeding several contacts).
     double tap_loading{0.35};
+    // Percussion joins the AO-28 after the vibrato scanner. When connected it
+    // receives the percussion stem; when empty percussion stays in upper.
+    std::span<double> percussion_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared

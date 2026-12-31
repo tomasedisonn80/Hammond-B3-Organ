@@ -243,6 +243,39 @@ void test_failed_restores_and_parse(const hammond::RuntimeProfile& profile) {
     CHECK(history(engine) == history(reference));
     same_future(engine, reference);
 }
+// The split stem carries exactly what would otherwise sit in upper, so the
+// production chain can insert it after the vibrato scanner.
+void test_percussion_stem(const hammond::RuntimeProfile& profile) {
+    constexpr std::uint32_t frames = 512;
+    const auto render = [&](bool stemmed, double loading, std::span<const Event> events,
+                            std::array<double, frames>& upper_out,
+                            std::array<double, frames>& percussion) {
+        Engine engine = live_engine(profile);
+        hammond::PhysicalSplitOptions options;
+        options.tap_loading = loading;
+        if (stemmed) options.percussion_output = percussion;
+        CHECK(engine.process_split(frames, upper_out, {}, {}, {}, {}, {}, events, options).ok());
+    };
+    const std::array more{Event{0, EventType::NoteOn, upper, 64, 100},
+                          Event{0, EventType::NoteOn, upper, 67, 100}};
+    std::array<double, frames> mixed{}, dry{}, percussion{}, unused{};
+    render(false, 0.0, {}, mixed, unused);
+    render(true, 0.0, {}, dry, percussion);
+    double energy = 0.0;
+    for (std::uint32_t i = 0; i < frames; ++i) {
+        CHECK_NEAR(dry[i] + percussion[i], mixed[i], 1.0e-12);
+        energy += percussion[i] * percussion[i];
+    }
+    CHECK(energy > 0.0);
+
+    // A chord shares one percussion busbar: loading takes some level away.
+    double open = 0.0, loaded = 0.0;
+    render(true, 0.0, more, dry, percussion);
+    for (const double x : percussion) open += x * x;
+    render(true, 1.0, more, dry, percussion);
+    for (const double x : percussion) loaded += x * x;
+    CHECK(loaded < open);
+}
 } // namespace
 
 int main() {
@@ -251,5 +284,6 @@ int main() {
     test_retention_through_routing(profile);
     test_legacy_restore_keeps_history(profile);
     test_failed_restores_and_parse(profile);
+    test_percussion_stem(profile);
     std::cout << "Percussion control/history migration tests passed.\n";
 }
