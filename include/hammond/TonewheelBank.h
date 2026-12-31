@@ -73,13 +73,22 @@ private:
         double sample{0.0};
         double wheel_variance{0.0}; // Deterministic per-wheel vintage calibration offset in [-1, 1]
         double geared_increment_turns{0.0};
-        double cos_inc{1.0};  // rotation by geared_increment_turns
-        double sin_inc{0.0};
-        double sin_val{0.0};
-        double cos_val{1.0};
     };
+    using Wheels = std::array<double, kToneSourceCount>;
+
+    // Pickup harmonics and level of each wheel, fixed for one voicing.
+    void build_voicing(TonewheelVoicing voicing) noexcept;
 
     std::array<SourceState, kToneSourceCount> sources_{};
+    // The quadrature oscillators, one array per term so the loops vectorize.
+    Wheels sin_val_{};
+    Wheels cos_val_{};
+    Wheels sin_inc_{};  // rotation by geared_increment_turns
+    Wheels cos_inc_{};
+    Wheels h2_{}, h3_{}, h5_{}, h7_{};
+    Wheels level_{};
+    TonewheelVoicing voiced_{};
+    bool voicing_built_{false};
     double sample_rate_{0.0};
     std::uint32_t quad_sync_counter_{0};
     bool prepared_{false};
