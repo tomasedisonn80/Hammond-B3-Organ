@@ -5,11 +5,24 @@
 namespace hammond::dsp {
 
 // ============================================================================
-// Post-Leslie 8-Channel Modulated Studio Room FDN + Stereo Early Reflections
+// Room after the Leslie: a rectangular room with two microphones
+// ============================================================================
+// Early reflections come from mirror images of the source in the walls, floor
+// and ceiling, so their times and levels follow from the geometry. The tail is
+// an 8-line feedback network whose line gains give one reverberation time.
+// The size control scales the room and lengthens that time.
 // ============================================================================
 struct StudioRoomFdn {
-    static constexpr std::size_t kEarlyCap = 16384;
+    static constexpr std::size_t kEarlyCap = 65536;
     static constexpr std::size_t kFdnCap = 65536;
+
+    struct Tap {
+        double samples{1.0}; // after the direct sound, in the reference room
+        double gain{0.0};
+    };
+    // Images up to second order: 6 first order and 18 second order.
+    static constexpr std::size_t kTaps = 24;
+    std::array<std::array<Tap, kTaps>, 4> taps{}; // [source * 2 + microphone]
 
     FractionalDelay<kEarlyCap> early_l{};
     FractionalDelay<kEarlyCap> early_r{};
@@ -20,6 +33,9 @@ struct StudioRoomFdn {
     double lfo2{0.31};
     double lfo1_inc{0.0};
     double lfo2_inc{0.0};
+    static constexpr std::array<double, 8> kBaseLen{
+        1117.0, 1399.0, 1667.0, 2011.0, 2311.0, 2677.0, 3023.0, 3413.0};
+    std::array<double, 8> fb_{};
     double damp_hp_{0.01};
     double cached_size_{-1.0};
     double damp_lp_{0.45};
@@ -33,7 +49,52 @@ struct StudioRoomFdn {
         lfo2_inc = 0.71 / fs;
         damp_hp_ = 1.0 - std::exp(-kTwoPi * 75.0 / fs);
         cached_size_ = -1.0;
+        place_images();
         reset();
+    }
+
+    // Mirror-image positions in a 7 x 5 x 3 m room.
+    void place_images() noexcept {
+        static constexpr std::array<double, 3> kRoom{7.0, 5.0, 3.0};
+        static constexpr std::array<std::array<double, 3>, 2> kSource{
+            {{1.9, 1.6, 0.9}, {2.1, 2.3, 0.9}}};
+        static constexpr std::array<std::array<double, 3>, 2> kMic{
+            {{4.6, 1.8, 1.4}, {4.6, 3.4, 1.4}}};
+        constexpr double kReflect = 0.82; // plaster and wood
+        for (std::size_t src = 0; src < 2U; ++src) {
+            for (std::size_t mic = 0; mic < 2U; ++mic) {
+                const auto distance = [&](int nx, int ny, int nz) {
+                    const std::array<int, 3> n{nx, ny, nz};
+                    double sum = 0.0;
+                    for (std::size_t a = 0; a < 3U; ++a) {
+                        const double p = kSource[src][a];
+                        const double image = (n[a] % 2 == 0)
+                            ? n[a] * kRoom[a] + p
+                            : (n[a] + 1) * kRoom[a] - p;
+                        sum += (image - kMic[mic][a]) * (image - kMic[mic][a]);
+                    }
+                    return std::sqrt(sum);
+                };
+                const double direct = distance(0, 0, 0);
+                std::size_t t = 0;
+                for (int x = -2; x <= 2; ++x) {
+                    for (int y = -2; y <= 2; ++y) {
+                        for (int z = -2; z <= 2; ++z) {
+                            const int order = std::abs(x) + std::abs(y) + std::abs(z);
+                            if (order < 1 || order > 2) continue;
+                            const double d = distance(x, y, z);
+                            taps[src * 2U + mic][t++] = {
+                                (d - direct) / 343.0 * fs_,
+                                std::pow(kReflect, order) * direct / d};
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [[nodiscard]] static double decay_seconds(double size) noexcept {
+        return 0.35 + 1.45 * size * size;
     }
 
     void reset() noexcept {
@@ -52,17 +113,27 @@ struct StudioRoomFdn {
         if (clamped_size != cached_size_) {
             cached_size_ = clamped_size;
             damp_lp_ = 1.0 - std::exp(-kTwoPi * (5800.0 - 2000.0 * clamped_size) / fs_);
+            const double scale = (0.58 + clamped_size * 0.92) * rate_scale_;
+            for (std::size_t c = 0; c < 8U; ++c) {
+                fb_[c] = std::pow(10.0, -3.0 * kBaseLen[c] * scale /
+                                            (fs_ * decay_seconds(clamped_size)));
+            }
         }
+        const double room_scale = 0.6 + clamped_size * 0.9;
         const double size_scale = (0.58 + clamped_size * 0.92) * rate_scale_;
 
         early_l.push(in_l);
         early_r.push(in_r);
-        const double er_l = early_l.read(341.0 * size_scale) * 0.34
-                          + early_r.read(547.0 * size_scale) * 0.28
-                          + early_l.read(919.0 * size_scale) * 0.22;
-        const double er_r = early_r.read(389.0 * size_scale) * 0.34
-                          + early_l.read(613.0 * size_scale) * 0.28
-                          + early_r.read(997.0 * size_scale) * 0.22;
+        double er_l = 0.0;
+        double er_r = 0.0;
+        for (std::size_t t = 0; t < kTaps; ++t) {
+            er_l += early_l.read(taps[0][t].samples * room_scale) * taps[0][t].gain
+                  + early_r.read(taps[2][t].samples * room_scale) * taps[2][t].gain;
+            er_r += early_l.read(taps[1][t].samples * room_scale) * taps[1][t].gain
+                  + early_r.read(taps[3][t].samples * room_scale) * taps[3][t].gain;
+        }
+        er_l *= 0.17;
+        er_r *= 0.17;
 
         lfo1 += lfo1_inc;
         if (lfo1 >= 1.0) lfo1 -= 1.0;
@@ -71,12 +142,8 @@ struct StudioRoomFdn {
         const double mod_a = std::sin(kTwoPi * lfo1) * 0.65 * rate_scale_;
         const double mod_b = std::cos(kTwoPi * lfo2) * 0.65 * rate_scale_;
 
-        static constexpr std::array<double, 8> kBaseLen{
-            1117.0, 1399.0, 1667.0, 2011.0, 2311.0, 2677.0, 3023.0, 3413.0};
         const std::array<double, 8> mods{
             mod_a, -mod_a, mod_b, -mod_b, mod_a * 0.7, -mod_b * 0.7, mod_b * 0.5, -mod_a * 0.5};
-
-        const double fb = 0.46 + clamped_size * 0.42;
 
         std::array<double, 8> d{};
         for (std::size_t c = 0; c < 8U; ++c) {
@@ -104,14 +171,14 @@ struct StudioRoomFdn {
 
         const double feed_l = (in_l + er_l * 0.45) * 0.35;
         const double feed_r = (in_r + er_r * 0.45) * 0.35;
-        fdn[0].push(h[0] * fb + feed_l);
-        fdn[1].push(h[1] * fb + feed_r);
-        fdn[2].push(h[2] * fb + feed_l * 0.85);
-        fdn[3].push(h[3] * fb + feed_r * 0.85);
-        fdn[4].push(h[4] * fb - feed_l * 0.70);
-        fdn[5].push(h[5] * fb - feed_r * 0.70);
-        fdn[6].push(h[6] * fb + feed_l * 0.55);
-        fdn[7].push(h[7] * fb + feed_r * 0.55);
+        fdn[0].push(h[0] * fb_[0] + feed_l);
+        fdn[1].push(h[1] * fb_[1] + feed_r);
+        fdn[2].push(h[2] * fb_[2] + feed_l * 0.85);
+        fdn[3].push(h[3] * fb_[3] + feed_r * 0.85);
+        fdn[4].push(h[4] * fb_[4] - feed_l * 0.70);
+        fdn[5].push(h[5] * fb_[5] - feed_r * 0.70);
+        fdn[6].push(h[6] * fb_[6] + feed_l * 0.55);
+        fdn[7].push(h[7] * fb_[7] + feed_r * 0.55);
 
         const double tail_l = (d[0] + d[2] - d[4] + d[6]) * 0.35;
         const double tail_r = (d[1] + d[3] - d[5] + d[7]) * 0.35;
