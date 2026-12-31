@@ -90,11 +90,8 @@ public:
             for (std::size_t c = 0; c < nodes_; ++c) sum += inverse_[r][c] * rhs[c];
             x[r] = sum;
         }
-        solve_ports(x, port_, 40, 1.0e-2);
-
         Ports amps{};
-        PortMatrix unused{};
-        valves(port_, amps, unused);
+        solve_ports(x, port_, amps, 40, 1.0e-2);
         for (std::size_t r = 0; r < nodes_; ++r) {
             for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * amps[p];
         }
@@ -411,8 +408,23 @@ private:
         }
     }
 
-    // Solves v = open + K i(v) for the port voltages, starting from v.
-    void solve_ports(const Vector& x, Ports& v, int iterations, double tolerance) const noexcept {
+    // jac[r][first..first+N) -= coupling_[r][first..] * di block at first.
+    template <std::size_t N>
+    void subtract_block(std::size_t r, std::size_t first, const PortMatrix& di,
+                        Ports& row) const noexcept {
+        for (std::size_t c = 0; c < N; ++c) {
+            double sum = 0.0;
+            for (std::size_t n = 0; n < N; ++n) {
+                sum += coupling_[r][first + n] * di[first + n][first + c];
+            }
+            row[first + c] -= sum;
+        }
+    }
+
+    // Solves v = open + K i(v) for the port voltages, starting from v, and
+    // returns the valve currents at the solution in amps.
+    void solve_ports(const Vector& x, Ports& v, Ports& amps, int iterations,
+                     double tolerance) const noexcept {
         Ports open{};
         for (std::size_t p = 0; p < kPorts; ++p) {
             open[p] = x[ports_[p].electrode] - x[ports_[p].cathode];
@@ -428,16 +440,13 @@ private:
             // di is block diagonal: two triodes, then two tetrodes.
             for (std::size_t r = 0; r < kPorts; ++r) {
                 double sum = v[r] - open[r];
-                jac[r][r] = 1.0;
                 for (std::size_t c = 0; c < kPorts; ++c) sum -= coupling_[r][c] * i[c];
                 f[r] = sum;
-                for (std::size_t c = 0; c < kPorts; ++c) {
-                    const std::size_t first = c < 4 ? (c & ~std::size_t{1}) : 4 + (c - 4) / 3 * 3;
-                    const std::size_t size = c < 4 ? 2 : 3;
-                    for (std::size_t n = first; n < first + size; ++n) {
-                        jac[r][c] -= coupling_[r][n] * di[n][c];
-                    }
-                }
+                jac[r][r] = 1.0;
+                subtract_block<2>(r, 0, di, jac[r]);
+                subtract_block<2>(r, 2, di, jac[r]);
+                subtract_block<3>(r, 4, di, jac[r]);
+                subtract_block<3>(r, 7, di, jac[r]);
             }
             // The push-pull transformer couples the pair strongly, so pivot.
             for (std::size_t c = 0; c < kPorts; ++c) {
@@ -461,6 +470,7 @@ private:
                 for (std::size_t c = r + 1; c < kPorts; ++c) f[r] -= jac[r][c] * f[c];
                 f[r] /= jac[r][r];
             }
+            const Ports before = v;
             for (std::size_t r = 0; r < kPorts; ++r) {
                 // Near the tetrode knee the plate steps shrink, as Newton on an
                 // arctangent overshoots from the flat side.
@@ -470,7 +480,16 @@ private:
                 v[r] -= d;
                 worst = std::max(worst, std::fabs(d));
             }
-            if (worst < tolerance) break;
+            if (worst < tolerance || it + 1 == iterations) {
+                // The last step is tiny, so follow the slopes instead of
+                // evaluating the valves once more.
+                for (std::size_t r = 0; r < kPorts; ++r) {
+                    double sum = i[r];
+                    for (std::size_t c = 0; c < kPorts; ++c) sum += di[r][c] * (v[c] - before[c]);
+                    amps[r] = sum;
+                }
+                return;
+            }
         }
     }
 
@@ -491,10 +510,8 @@ private:
             for (std::size_t c = 0; c < nodes_; ++c) x[r] += inv[r][c] * rhs[c];
         }
         dc_port_ = {-4.0, 200.0, -4.0, 200.0, -28.0, 390.0, 285.0, -28.0, 390.0, 285.0};
-        solve_ports(x, dc_port_, 500, 1.0e-10);
         Ports i{};
-        PortMatrix di{};
-        valves(dc_port_, i, di);
+        solve_ports(x, dc_port_, i, 500, 1.0e-10);
         for (std::size_t r = 0; r < nodes_; ++r) {
             for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * i[p];
         }
