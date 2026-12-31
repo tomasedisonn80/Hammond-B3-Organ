@@ -55,7 +55,7 @@ public:
         }
         winding_amps_ = dc_winding_amps_;
         winding_volts_ = {};
-        port_ = older_ = dc_port_;
+        port_ = dc_port_;
     }
 
     // volts is the signal across the console connector: differential on the 122,
@@ -90,10 +90,6 @@ public:
             for (std::size_t c = 0; c < nodes_; ++c) sum += inverse_[r][c] * rhs[c];
             x[r] = sum;
         }
-        // Start Newton from the straight line through the last two solutions.
-        const Ports last = port_;
-        for (std::size_t p = 0; p < kPorts; ++p) port_[p] += last[p] - older_[p];
-        older_ = last;
         solve_ports(x, port_, 40, 1.0e-2);
 
         Ports amps{};
@@ -524,7 +520,6 @@ private:
     Vector dc_{};
     Ports dc_port_{};
     Ports port_{};
-    Ports older_{};
     Vector fixed_rhs_{};
     Matrix inverse_{};
     std::array<Ports, kMaxNodes> solution_{};
