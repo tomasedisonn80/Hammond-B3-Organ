@@ -27,8 +27,9 @@ struct Ao28Preamp {
         swell_mid_dip.set_peaking(fs, 680.0, 0.9, -1.6);
         swell_high_shelf.set_high_shelf(fs, 2950.0, 3.2);
         out_dc_block.set_highpass(fs, 10.0, 0.707);
-        circuit.prepare(fs * 2.0);
-        gain_ = small_signal_gain(circuit, fs * 2.0);
+        const double rate = fs < 88200.0 ? fs * 2.0 : fs;
+        circuit.prepare(rate);
+        gain_ = small_signal_gain(circuit, rate);
         circuit.reset();
         reset();
     }
@@ -79,6 +80,7 @@ struct Ao28Preamp {
         const double e = std::clamp(expr, 0.0, 1.0);
         const double c = std::clamp(contour, 0.0, 1.0);
         const double volts_per_unit = 0.01 * std::pow(10.0, 1.2 * std::clamp(drive, 0.0, 1.0));
+        os = circuit_oversampling(fs_, os);
         const double multiple = os == OversamplingFactor::X4 ? 4.0
                               : os == OversamplingFactor::X2 ? 2.0 : 1.0;
         circuit.set_rate(fs_ * multiple);
