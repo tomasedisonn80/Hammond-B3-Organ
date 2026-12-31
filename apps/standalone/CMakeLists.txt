@@ -116,6 +116,8 @@ if(HAMMOND_BUILD_STANDALONE)
         DEPENDS "${PROJECT_SOURCE_DIR}/tools/embed_profile.py" "${HAMMOND_COMPILED_PROFILE}"
         COMMENT "Embedding the unchanged nominal profile in the standalone instrument"
         VERBATIM)
+    # Several executables compile this header; Xcode needs one common owner.
+    add_custom_target(hammond_standalone_profile DEPENDS "${HAMMOND_STANDALONE_PROFILE}")
     set(HAMMOND_REFERENCE_ART "${CMAKE_CURRENT_BINARY_DIR}/generated/ReferenceArtData.h")
     add_custom_command(
         OUTPUT "${HAMMOND_REFERENCE_ART}"
@@ -159,7 +161,7 @@ if(HAMMOND_BUILD_STANDALONE)
     target_include_directories(hammond_standalone PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_standalone PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_standalone)
-    add_dependencies(hammond_standalone hammond_profile)
+    add_dependencies(hammond_standalone hammond_profile hammond_standalone_profile)
     # Manual software-paint measurement; deliberately not a timing CTest gate.
     add_executable(hammond_standalone_paint_benchmark
         "${PROJECT_SOURCE_DIR}/tools/standalone_paint_benchmark.cpp" InstrumentView.cpp)
@@ -573,6 +575,7 @@ if(HAMMOND_BUILD_STANDALONE)
             add_executable(hammond_standalone_calibration_probe
                 native_tests/calibration_lifecycle_driver.cpp MidiDevice.cpp
                 InstrumentView.cpp "${HAMMOND_STANDALONE_PROFILE}")
+            add_dependencies(hammond_standalone_calibration_probe hammond_standalone_profile)
             target_include_directories(hammond_standalone_calibration_probe BEFORE PRIVATE
                 "${CMAKE_CURRENT_SOURCE_DIR}/native_tests/fake_calibration"
                 "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -677,7 +680,7 @@ if(HAMMOND_BUILD_STANDALONE)
         "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_b3_studio PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_b3_studio)
-    add_dependencies(hammond_b3_studio hammond_profile)
+    add_dependencies(hammond_b3_studio hammond_profile hammond_standalone_profile)
     if(BUILD_TESTING)
         add_test(NAME test_studio_headless_smoke COMMAND hammond_b3_studio --headless-smoke)
         set_tests_properties(test_studio_headless_smoke PROPERTIES TIMEOUT 30 LABELS "standalone;native")
