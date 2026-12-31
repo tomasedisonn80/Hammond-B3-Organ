@@ -1,0 +1,393 @@
+#pragma once
+
+#include "Common.h"
+
+namespace hammond::dsp {
+
+// Nodal model of the AO-28 signal path: V4A, the two-capacitor swell network,
+// V4B with C22 feedback, and V3B (12BH7) driving the output transformer.
+//
+// Part values follow the published AO-28 parts list where a part's role is
+// clear. The wiring, the swell capacitances, the loudness branch values, the
+// transformer and the valve fits are a reconstruction, not a traced factory
+// schematic. tools/ao28_spice.py holds the same netlist for ngspice.
+//
+// Capacitors and the inductor use the trapezoidal rule (capacitors in charge
+// form, so the swell capacitors may move); the three valves are solved
+// together by Newton iteration each sample. No allocation.
+class Ao28Circuit {
+public:
+    static constexpr std::size_t kNodes = 13;
+    static constexpr std::size_t kPorts = 6; // vgk, vpk for each of three valves
+    static constexpr double kSupply = 250.0;
+
+    // sample_rate is the rate step() is called at.
+    void prepare(double sample_rate, double expression = 1.0) noexcept {
+        rate_ = sample_rate;
+        solve_operating_point();
+        set_expression(expression);
+        dirty_ = true;
+        update_matrices();
+        reset();
+    }
+
+    void set_rate(double sample_rate) noexcept {
+        if (sample_rate == rate_) return;
+        // Charges and currents are physical, so they carry over.
+        rate_ = sample_rate;
+        update_matrices();
+    }
+
+    void reset() noexcept {
+        for (std::size_t c = 0; c < kCaps; ++c) {
+            charge_[c] = farads_[c] * (dc_[kCapNodes[c][0]] - node(dc_, kCapNodes[c][1]));
+            current_[c] = 0.0;
+        }
+        inductor_current_ = dc_inductor_current_;
+        inductor_volts_ = dc_[kW] - kSupply;
+        port_ = dc_port_;
+    }
+
+    // 0 = pedal back, 1 = pedal fully down.
+    void set_expression(double u) noexcept {
+        u = std::clamp(u, 0.0, 1.0);
+        if (u == expression_) return;
+        expression_ = u;
+        farads_[kLoud] = kSwellMin + kSwellRange * u;
+        farads_[kSoft] = kSwellMin + kSwellRange * (1.0 - u);
+        dirty_ = true;
+    }
+
+    // Input in volts at the V4A grid resistor, output in volts across the
+    // transformer primary (sign follows the input).
+    [[nodiscard]] double step(double volts) noexcept {
+        if (dirty_ && ++stale_ >= kRefresh) update_matrices();
+
+        std::array<double, kNodes> rhs = fixed_rhs_;
+        rhs[kG1] += volts / kInputOhms;
+        const double k = 2.0 * rate_;
+        std::array<double, kCaps> history{};
+        for (std::size_t c = 0; c < kCaps; ++c) {
+            history[c] = k * charge_[c] + current_[c];
+            add_current(rhs, kCapNodes[c][0], kCapNodes[c][1], history[c]);
+        }
+        const double gl = 1.0 / (k * kPrimaryHenries);
+        const double il_history = inductor_current_ + gl * inductor_volts_;
+        rhs[kW] -= il_history;
+
+        std::array<double, kNodes> x{};
+        for (std::size_t r = 0; r < kNodes; ++r) {
+            double sum = 0.0;
+            for (std::size_t c = 0; c < kNodes; ++c) sum += inverse_[r][c] * rhs[c];
+            x[r] = sum;
+        }
+        solve_ports(x, port_, coupling_, 20, 1.0e-7);
+
+        std::array<double, kPorts> amps{};
+        std::array<std::array<double, kPorts>, kPorts> unused{};
+        valves(port_, amps, unused);
+        for (std::size_t r = 0; r < kNodes; ++r) {
+            for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * amps[p];
+        }
+
+        for (std::size_t c = 0; c < kCaps; ++c) {
+            // Charge uses the capacitance the matrices were built with.
+            const double v = x[kCapNodes[c][0]] - node(x, kCapNodes[c][1]);
+            charge_[c] = built_farads_[c] * v;
+            current_[c] = k * charge_[c] - history[c];
+        }
+        inductor_volts_ = x[kW] - kSupply;
+        inductor_current_ = il_history + gl * inductor_volts_;
+        return x[kP3] - dc_[kP3];
+    }
+
+private:
+    enum Node : std::size_t {
+        kG1, kK1, kP1, kA, kS, kSb, kG2, kK2, kP2, kG3, kK3, kP3, kW, kGround
+    };
+    static constexpr std::size_t kCaps = 11;
+    static constexpr std::size_t kLoud = 2;
+    static constexpr std::size_t kSoft = 5;
+    static constexpr std::array<std::array<std::size_t, 2>, kCaps> kCapNodes{{
+        {kK1, kGround},  // cathode bypass 33 uF
+        {kP1, kA},       // C5 .01 uF
+        {kA, kG2},       // swell, loud stator
+        {kA, kS},        // C2 39 pF, treble lift
+        {kSb, kGround},  // .0047 uF, bass lift
+        {kS, kG2},       // swell, soft stator
+        {kP2, kG2},      // C22 feedback trimmer
+        {kK2, kGround},  // cathode bypass 33 uF
+        {kP2, kG3},      // C16 .033 uF
+        {kK3, kGround},  // C26 33 uF
+        {kP3, kGround},  // winding capacitance
+    }};
+    static constexpr std::array<double, kCaps> kFarads{
+        33e-6, 0.01e-6, 200e-12, 39e-12, 4.7e-9, 5e-12,
+        50e-12, 33e-6, 0.033e-6, 33e-6, 500e-12};
+    static constexpr double kSwellMin = 5e-12;
+    static constexpr double kSwellRange = 195e-12;
+    static constexpr double kInputOhms = 47e3;
+    static constexpr double kPrimaryHenries = 20.0;
+    static constexpr unsigned kRefresh = 16;
+
+    struct Valve {
+        double mu, ex, kg1, kp, kvb;
+        std::size_t grid, plate, cathode;
+    };
+    static constexpr std::array<Valve, 3> kValves{{
+        {100.0, 1.4, 1060.0, 600.0, 300.0, kG1, kP1, kK1},    // 12AX7
+        {100.0, 1.4, 1060.0, 600.0, 300.0, kG2, kP2, kK2},    // 12AX7
+        {16.8, 1.36, 1300.0, 300.0, 300.0, kG3, kP3, kK3},    // 12BH7
+    }};
+
+    using Ports = std::array<double, kPorts>;
+    using PortMatrix = std::array<Ports, kPorts>;
+    using Matrix = std::array<std::array<double, kNodes>, kNodes>;
+
+    static double node(const std::array<double, kNodes>& v, std::size_t n) noexcept {
+        return n == kGround ? 0.0 : v[n];
+    }
+    static void add_current(std::array<double, kNodes>& rhs, std::size_t a, std::size_t b,
+                            double amps) noexcept {
+        if (a != kGround) rhs[a] += amps;
+        if (b != kGround) rhs[b] -= amps;
+    }
+    static void stamp(Matrix& m, std::size_t a, std::size_t b, double g) noexcept {
+        if (a != kGround) m[a][a] += g;
+        if (b != kGround) m[b][b] += g;
+        if (a != kGround && b != kGround) {
+            m[a][b] -= g;
+            m[b][a] -= g;
+        }
+    }
+
+    // Norton form of every resistor, including those tied to the supply.
+    static void stamp_resistors(Matrix& m, std::array<double, kNodes>& rhs) noexcept {
+        m = {};
+        rhs = {};
+        struct R { std::size_t a, b; double ohms; };
+        constexpr std::array<R, 13> ground{{
+            {kG1, kGround, kInputOhms}, {kG1, kGround, 1e6}, {kK1, kGround, 1.2e3},
+            {kA, kGround, 1e6}, {kA, kS, 2.2e6}, {kS, kSb, 100e3}, {kSb, kGround, 10e6},
+            {kG2, kGround, 10e6}, {kK2, kGround, 1.2e3}, {kG3, kGround, 1e6},
+            {kK3, kGround, 820.0}, {kP3, kW, 500.0}, {kW, kGround, 0.0}}};
+        for (const auto& r : ground) {
+            if (r.ohms > 0.0) stamp(m, r.a, r.b, 1.0 / r.ohms);
+        }
+        const auto to_supply = [&](std::size_t n, double ohms) noexcept {
+            m[n][n] += 1.0 / ohms;
+            rhs[n] += kSupply / ohms;
+        };
+        to_supply(kP1, 270e3);
+        to_supply(kP2, 270e3);
+        to_supply(kW, 15e3); // reflected load
+    }
+
+    static void invert(Matrix m, Matrix& out) noexcept {
+        out = {};
+        for (std::size_t i = 0; i < kNodes; ++i) out[i][i] = 1.0;
+        for (std::size_t c = 0; c < kNodes; ++c) {
+            std::size_t pivot = c;
+            for (std::size_t r = c + 1; r < kNodes; ++r) {
+                if (std::fabs(m[r][c]) > std::fabs(m[pivot][c])) pivot = r;
+            }
+            std::swap(m[c], m[pivot]);
+            std::swap(out[c], out[pivot]);
+            const double scale = 1.0 / m[c][c];
+            for (std::size_t k = 0; k < kNodes; ++k) {
+                m[c][k] *= scale;
+                out[c][k] *= scale;
+            }
+            for (std::size_t r = 0; r < kNodes; ++r) {
+                const double f = m[r][c];
+                if (r == c || f == 0.0) continue;
+                for (std::size_t k = 0; k < kNodes; ++k) {
+                    m[r][k] -= f * m[c][k];
+                    out[r][k] -= f * out[c][k];
+                }
+            }
+        }
+    }
+
+    // solution_ maps valve currents to node voltages; coupling_ maps them to
+    // the valve port voltages.
+    void couple(const Matrix& inv) noexcept {
+        for (std::size_t r = 0; r < kNodes; ++r) {
+            for (std::size_t v = 0; v < 3; ++v) {
+                const Valve& t = kValves[v];
+                // Grid and plate currents leave their node into the cathode.
+                solution_[r][2 * v] = inv[r][t.cathode] - inv[r][t.grid];
+                solution_[r][2 * v + 1] = inv[r][t.cathode] - inv[r][t.plate];
+            }
+        }
+        for (std::size_t p = 0; p < kPorts; ++p) {
+            for (std::size_t v = 0; v < 3; ++v) {
+                const Valve& t = kValves[v];
+                coupling_[2 * v][p] = solution_[t.grid][p] - solution_[t.cathode][p];
+                coupling_[2 * v + 1][p] = solution_[t.plate][p] - solution_[t.cathode][p];
+            }
+        }
+    }
+
+    void update_matrices() noexcept {
+        Matrix m{};
+        stamp_resistors(m, fixed_rhs_);
+        const double k = 2.0 * rate_;
+        for (std::size_t c = 0; c < kCaps; ++c) {
+            stamp(m, kCapNodes[c][0], kCapNodes[c][1], k * farads_[c]);
+        }
+        stamp(m, kW, kGround, 1.0 / (k * kPrimaryHenries));
+        // The inductor returns to the supply.
+        fixed_rhs_[kW] += kSupply / (k * kPrimaryHenries);
+        built_farads_ = farads_;
+        invert(m, inverse_);
+        couple(inverse_);
+        dirty_ = false;
+        stale_ = 0;
+    }
+
+    static double softplus(double x, double& slope) noexcept {
+        if (x > 30.0) {
+            slope = 1.0;
+            return x;
+        }
+        const double e = std::exp(x);
+        slope = e / (1.0 + e);
+        return std::log1p(e);
+    }
+
+    // Koren plate law plus a soft grid-current diode, with derivatives.
+    static void valves(const Ports& v, Ports& i, PortMatrix& di) noexcept {
+        for (std::size_t n = 0; n < 3; ++n) {
+            const Valve& t = kValves[n];
+            const std::size_t g = 2 * n;
+            const std::size_t p = g + 1;
+            const double vgk = v[g];
+            const double vpk = std::max(v[p], 1.0e-3);
+
+            double gs = 0.0;
+            const double gp = softplus(10.0 * vgk, gs) / 10.0;
+            const double root = std::sqrt(gp);
+            i[g] = 6.0e-4 * gp * root;
+            di[g][g] = 9.0e-4 * root * gs;
+            di[g][p] = 0.0;
+
+            const double q = std::sqrt(t.kvb + vpk * vpk);
+            double s = 0.0;
+            const double l = softplus(t.kp * (1.0 / t.mu + vgk / q), s);
+            const double e1 = vpk / t.kp * l;
+            if (e1 > 1.0e-12) {
+                i[p] = 2.0 * std::pow(e1, t.ex) / t.kg1;
+                const double slope = t.ex * i[p] / e1;
+                const double dg = vpk * s / q;
+                const double dp = l / t.kp - vpk * vpk * vgk * s / (q * q * q);
+                di[p][g] = slope * dg;
+                di[p][p] = v[p] > 1.0e-3 ? slope * dp : 0.0;
+            } else {
+                i[p] = 0.0;
+                di[p][g] = 0.0;
+                di[p][p] = 0.0;
+            }
+        }
+    }
+
+    // Solves v = M x + K i(v) for the port voltages, starting from v.
+    static void solve_ports(const std::array<double, kNodes>& x, Ports& v,
+                            const PortMatrix& coupling, int iterations,
+                            double tolerance) noexcept {
+        Ports open{};
+        for (std::size_t n = 0; n < 3; ++n) {
+            const Valve& t = kValves[n];
+            open[2 * n] = x[t.grid] - x[t.cathode];
+            open[2 * n + 1] = x[t.plate] - x[t.cathode];
+        }
+        for (int it = 0; it < iterations; ++it) {
+            Ports i{};
+            PortMatrix di{};
+            valves(v, i, di);
+            PortMatrix jac{};
+            Ports f{};
+            for (std::size_t r = 0; r < kPorts; ++r) {
+                double sum = v[r] - open[r];
+                for (std::size_t c = 0; c < kPorts; ++c) sum -= coupling[r][c] * i[c];
+                f[r] = sum;
+                for (std::size_t c = 0; c < kPorts; ++c) {
+                    const std::size_t base = c & ~std::size_t{1};
+                    jac[r][c] = (r == c ? 1.0 : 0.0) - coupling[r][base] * di[base][c] -
+                                coupling[r][base + 1] * di[base + 1][c];
+                }
+            }
+            // Gaussian elimination; the Jacobian is diagonally well behaved.
+            for (std::size_t c = 0; c < kPorts; ++c) {
+                const double scale = 1.0 / jac[c][c];
+                for (std::size_t r = c + 1; r < kPorts; ++r) {
+                    const double m = jac[r][c] * scale;
+                    for (std::size_t k = c; k < kPorts; ++k) jac[r][k] -= m * jac[c][k];
+                    f[r] -= m * f[c];
+                }
+            }
+            double worst = 0.0;
+            for (std::size_t r = kPorts; r-- > 0;) {
+                for (std::size_t c = r + 1; c < kPorts; ++c) f[r] -= jac[r][c] * f[c];
+                f[r] /= jac[r][r];
+            }
+            for (std::size_t r = 0; r < kPorts; ++r) {
+                const double max_step = (r & 1U) ? 40.0 : 0.5;
+                const double d = std::clamp(f[r], -max_step, max_step);
+                v[r] -= d;
+                worst = std::max(worst, std::fabs(d));
+            }
+            if (worst < tolerance) break;
+        }
+    }
+
+    void solve_operating_point() noexcept {
+        Matrix m{};
+        std::array<double, kNodes> rhs{};
+        stamp_resistors(m, rhs);
+        // Capacitors open; the inductor is a short to the supply.
+        constexpr double kShort = 1.0e6;
+        m[kW][kW] += kShort;
+        rhs[kW] += kShort * kSupply;
+        Matrix inv{};
+        invert(m, inv);
+        couple(inv);
+        std::array<double, kNodes> x{};
+        for (std::size_t r = 0; r < kNodes; ++r) {
+            for (std::size_t c = 0; c < kNodes; ++c) x[r] += inv[r][c] * rhs[c];
+        }
+        dc_port_ = {-1.0, 100.0, -1.0, 100.0, -7.0, 230.0};
+        solve_ports(x, dc_port_, coupling_, 500, 1.0e-11);
+        Ports i{};
+        PortMatrix di{};
+        valves(dc_port_, i, di);
+        for (std::size_t r = 0; r < kNodes; ++r) {
+            for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * i[p];
+        }
+        dc_ = x;
+        // Current from the plate into node w, less what the reflected load takes.
+        dc_inductor_current_ = (x[kP3] - x[kW]) / 500.0 + (kSupply - x[kW]) / 15e3;
+        dc_[kW] = kSupply;
+    }
+
+    double rate_{96000.0};
+    double expression_{-1.0};
+    bool dirty_{true};
+    unsigned stale_{0};
+    std::array<double, kCaps> farads_{kFarads};
+    std::array<double, kCaps> built_farads_{kFarads};
+    std::array<double, kCaps> charge_{};
+    std::array<double, kCaps> current_{};
+    double inductor_current_{0.0};
+    double inductor_volts_{0.0};
+    double dc_inductor_current_{0.0};
+    std::array<double, kNodes> dc_{};
+    Ports dc_port_{};
+    Ports port_{};
+    std::array<double, kNodes> fixed_rhs_{};
+    Matrix inverse_{};
+    std::array<Ports, kNodes> solution_{};
+    PortMatrix coupling_{};
+};
+
+} // namespace hammond::dsp
