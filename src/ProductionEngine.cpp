@@ -39,6 +39,7 @@ struct ProductionEngine::DspStorage {
     std::array<double, kHardMaxBlockFrames> upper_scratch{};
     std::array<double, kHardMaxBlockFrames> lower_scratch{};
     std::array<double, kHardMaxBlockFrames> pedal_scratch{};
+    std::array<double, kHardMaxBlockFrames> percussion_scratch{};
     std::array<double, kHardMaxBlockFrames> click_upper_scratch{};
     std::array<double, kHardMaxBlockFrames> click_lower_scratch{};
     std::array<double, kHardMaxBlockFrames> load_scratch{};
@@ -190,6 +191,10 @@ bool ProductionEngine::restore_controls(const ControlSnapshot& snapshot) noexcep
     return true;
 }
 
+const std::array<double, kToneSourceCount>* ProductionEngine::wheel_gains() const noexcept {
+    return dsp_ ? &dsp_->console.wheel_gains : nullptr;
+}
+
 ControlSnapshot ProductionEngine::controls_snapshot() const noexcept {
     return engine_.controls_snapshot();
 }
@@ -231,12 +236,14 @@ ProcessResult ProductionEngine::process_stereo(
     const auto click_l = std::span<double>(dsp_->click_lower_scratch.data(), frames);
     const auto busbar_load = std::span<double>(dsp_->load_scratch.data(), frames);
 
+    const auto percussion = std::span<double>(dsp_->percussion_scratch.data(), frames);
     const PhysicalSplitOptions split_opts{
         to_tonewheel_voicing(extended_.tonewheel_model),
         extended_.leakage_level,
         extended_.pedal_sustain,
         true,
         extended_.tap_loading,
+        percussion,
         &dsp_->console.wheel_gains,
     };
 
@@ -253,7 +260,7 @@ ProcessResult ProductionEngine::process_stereo(
 
     const Status chain_status = process_split_chain(
         frames, upper, lower, pedal, click_u, click_l, busbar_load,
-        active_gen.expression(), left_output, right_output);
+        active_gen.expression(), left_output, right_output, percussion);
     if (chain_status != Status::Ok) return {chain_status, 0};
     return split_res;
 }
@@ -268,10 +275,12 @@ Status ProductionEngine::process_split_chain(
     std::span<const double> busbar_load,
     double expression,
     std::span<float> left_output,
-    std::span<float> right_output) noexcept {
+    std::span<float> right_output,
+    std::span<const double> percussion_in) noexcept {
     if (!prepared_ || !dsp_) return Status::NotPrepared;
     if (frames > max_block_frames_) return Status::BlockTooLarge;
-    if ((!upper_in.empty() && upper_in.size() < frames) ||
+    if ((!percussion_in.empty() && percussion_in.size() < frames) ||
+        (!upper_in.empty() && upper_in.size() < frames) ||
         (!lower_in.empty() && lower_in.size() < frames) ||
         (!pedal_in.empty() && pedal_in.size() < frames) ||
         (!keyclick_upper.empty() && keyclick_upper.size() < frames) ||
@@ -290,7 +299,8 @@ Status ProductionEngine::process_split_chain(
             const double u = upper_in.empty() ? 0.0 : upper_in[i];
             const double l = lower_in.empty() ? 0.0 : lower_in[i];
             const double p = pedal_in.empty() ? 0.0 : pedal_in[i];
-            const auto s = static_cast<float>((u + l + p) * expr);
+            const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
+            const auto s = static_cast<float>((u + l + p + perc) * expr);
             if (!left_output.empty()) left_output[i] = s;
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
@@ -323,10 +333,14 @@ Status ProductionEngine::process_split_chain(
              pedal_in.empty() ? 0.0 : pedal_in[i]},
             keyclick_upper.empty() ? 0.0 : keyclick_upper[i],
             keyclick_lower.empty() ? 0.0 : keyclick_lower[i]);
-        const double hum = d.console.hum(v);
-        double mono = d.scanner.process(v.upper, v.lower, v.pedal);
+        const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
+        auto present = v;
+        present.upper += perc;
+        const double hum = d.console.hum(present);
+        // The AO-28 takes percussion in after the scanner: it never has vibrato.
+        double mono = d.scanner.process(v.upper, v.lower, v.pedal) + perc;
         mono = d.console.rolloff(mono + hum);
-        mono = d.preamp.process(mono) + d.console.hiss(v);
+        mono = d.preamp.process(mono) + d.console.hiss(present);
         mono = d.spring.process(mono);
 
         double left_s = mono;

@@ -107,7 +107,7 @@ struct ConsoleStage {
                             &hiss_gain, &pedal_drift, &hum_second}) {
             s->snap();
         }
-        tonewheel_lp.set_lowpass(fs_, cutoff.value, 0.707);
+        tonewheel_lp.set_matched_lowpass(fs_, cutoff.value, 0.707);
     }
 
     // Per-manual key click and pedalboard voicing. The click inputs are the
@@ -186,7 +186,7 @@ struct ConsoleStage {
         if (cutoff.moving()) {
             const double fc = cutoff.next();
             if (++tick % kControlInterval == 0 || !cutoff.moving()) {
-                tonewheel_lp.set_lowpass(fs_, fc, 0.707);
+                tonewheel_lp.set_matched_lowpass(fs_, fc, 0.707);
             }
         }
         return tonewheel_lp.process(x);

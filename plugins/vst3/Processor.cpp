@@ -528,13 +528,15 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
                              : (extended_.tonewheel_model == TonewheelModel::AgedGritty)
                                  ? TonewheelVoicing::AgedGritty
                                  : TonewheelVoicing::Vintage1958;
-        const PhysicalSplitOptions split_opts{
+        PhysicalSplitOptions split_opts{
             voicing,
             extended_.leakage_level,
             extended_.pedal_sustain,
             true,
             extended_.tap_loading,
+            {split_bufs_->percussion.data(), frames},
         };
+        split_opts.wheel_gains = production_post_.wheel_gains();
         const std::span<double> upper{split_bufs_->upper.data(), frames};
         const std::span<double> lower{split_bufs_->lower.data(), frames};
         const std::span<double> pedal{split_bufs_->pedal.data(), frames};
@@ -554,7 +556,8 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
             if (production_post_.process_split_chain(
                     report.frames, upper, lower, pedal, click_u, click_l, load,
                     timeline_.engine().expression(),
-                    {left_buf_.data(), frames}, {right_buf_.data(), frames}) != Status::Ok) {
+                    {left_buf_.data(), frames}, {right_buf_.data(), frames},
+                    split_opts.percussion_output) != Status::Ok) {
                 return Steinberg::kResultFalse;
             }
         }

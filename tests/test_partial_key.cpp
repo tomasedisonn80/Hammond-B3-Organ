@@ -194,7 +194,7 @@ void partial_percussion_and_full_press(const RuntimeProfile& profile) {
         CHECK(engine.percussion_diagnostics().readiness == 1.0);
         process(engine, 101);
         CHECK_NEAR(engine.percussion_diagnostics().readiness,
-                   std::exp(-101.0L / (static_cast<long double>(rate) * 1.551L)), 3e-14L);
+                   std::exp(-101.0L / (static_cast<long double>(rate) * (4.0L / std::log(1000.0L)))), 3e-14L);
     }
 }
 

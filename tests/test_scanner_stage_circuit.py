@@ -26,15 +26,37 @@ RECOVERY_GAIN = 95.0 / 68.0
 SCAN_HZ = 412.0 / 60.0
 
 
+# The pickup, restated from the published plate measurements (picofarads,
+# widths in stator pitches).
+PLATE, NEIGHBOUR, STRAY, WIDTH, FRINGE = 24.5, 1.33, 7.0, 20.6 / 22.5, 0.06
+
+
+def capacitance(distance):
+    d = (distance ** 2 + FRINGE ** 2) / (2 * FRINGE) if distance < FRINGE else distance
+    u = WIDTH - d
+    overlap = u if u >= FRINGE else max(0.0, u + FRINGE) ** 2 / (4 * FRINGE)
+    t = max(0.0, 1.0 - abs(distance - 1.0))
+    return PLATE * overlap / (WIDTH - FRINGE / 2) + NEIGHBOUR * t * t * (3 - 2 * t)
+
+
+def plates(blend):
+    return [capacitance(d) for d in (1 + blend, blend, 1 - blend, 2 - blend)]
+
+
+MEAN_GAIN = sum(sum(c) / (sum(c) + STRAY)
+                for c in (plates((step + 0.5) / 256) for step in range(256))) / 256
+
+
 def reference(taps, mode, hz, rate, frame):
     position = (frame * SCAN_HZ / rate % 1.0) * 16.0
     index = int(position)
     blend = position - index
     depth = DEPTHS[mode % 3]
-    first = taps[depth[TRAVERSAL[index]] - 1]
-    second = taps[depth[TRAVERSAL[(index + 1) % 16]] - 1]
+    weights = plates(blend)
+    charge = sum(c * taps[depth[TRAVERSAL[(index - 1 + k) % 16]] - 1]
+                 for k, c in enumerate(weights))
     angle = 2.0 * math.pi * hz * frame / rate
-    transfer = (1.0 - blend) * first + blend * second
+    transfer = charge / (sum(weights) + STRAY) / MEAN_GAIN
     return RECOVERY_GAIN * (transfer * complex(math.cos(angle), math.sin(angle))).imag
 
 

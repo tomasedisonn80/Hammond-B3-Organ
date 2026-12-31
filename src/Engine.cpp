@@ -394,7 +394,8 @@ ProcessResult Engine::process_split(
         (!pedal_output.empty() && pedal_output.size() < frames) ||
         (!keyclick_upper.empty() && keyclick_upper.size() < frames) ||
         (!keyclick_lower.empty() && keyclick_lower.size() < frames) ||
-        (!busbar_load.empty() && busbar_load.size() < frames)) {
+        (!busbar_load.empty() && busbar_load.size() < frames) ||
+        (!options.percussion_output.empty() && options.percussion_output.size() < frames)) {
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
@@ -548,16 +549,18 @@ ProcessResult Engine::process_split(
                 lower += manual_coefficients_[1][tone] * s;
             }
         }
+        double percussion = 0.0;
         if (percussion_eligible_) {
             const double pg = percussion_state_.gain(percussion_settings);
             if (pg > 0.0) {
                 double harmonic = 0.0;
                 for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
-                    harmonic += percussion_coefficients_[tone] * source_samples[tone];
+                    harmonic += split_percussion_coefficients_[tone] * source_samples[tone];
                 }
-                upper += harmonic * pg;
+                percussion = harmonic * pg;
             }
         }
+        if (options.percussion_output.empty()) upper += percussion;
 
         // Contact chatter: the difference between what each bouncing wire really
         // connects and the settled routing above, i.e. the signal it chops.
@@ -604,6 +607,9 @@ ProcessResult Engine::process_split(
         const double gain = profile_.output_gain;
         const double active_hash = (active_busbar_load_ > 0.0 || any_pedal_active) ? ambient_hash : 0.0;
         if (!upper_output.empty()) upper_output[frame] = (upper + active_hash) * gain;
+        if (!options.percussion_output.empty()) {
+            options.percussion_output[frame] = percussion * gain;
+        }
         if (!lower_output.empty()) lower_output[frame] = lower * gain;
         if (!pedal_output.empty()) pedal_output[frame] = pedal_voice_out * gain;
         if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
@@ -848,6 +854,10 @@ void Engine::rebuild_coefficients() noexcept {
         struct Closed { std::uint8_t manual, tone; double turns, g, level; };
         std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
         std::size_t count = 0;
+        struct Tapped { std::uint8_t tone; double g, level; };
+        std::array<Tapped, kManualKeyCount> tapped{};
+        std::size_t percussion_count = 0;
+        double percussion_siemens = 0.0;
         for (std::size_t manual = 0; manual < kManualCount; ++manual) {
             if (!controls.route_enabled[manual]) continue;
             const auto bank = static_cast<std::size_t>(controls.selected_banks[manual]);
@@ -869,6 +879,11 @@ void Engine::rebuild_coefficients() noexcept {
                     const double g = 1.0 / ohms;
                     const double turns = profile_.drawbar_gains[positions[drawbar]];
                     wheel_siemens[tone] += g;
+                    if (perc && drawbar == harmonic_contact) {
+                        percussion_siemens += g;
+                        tapped[percussion_count++] = {static_cast<std::uint8_t>(tone), g,
+                                                      busbar::taper_level(ohms)};
+                    }
                     if (turns <= 0.0) continue;
                     reflected_siemens[manual] += turns * turns * g;
                     const double level = busbar::taper_level(ohms) * (perc ? upper_sustain_gain : 1.0);
@@ -876,6 +891,16 @@ void Engine::rebuild_coefficients() noexcept {
                                      static_cast<std::uint8_t>(tone), turns, g, level};
                 }
             }
+        }
+        // Percussion borrows the selected harmonic busbar and has its own
+        // transformer tap, so chords and shared wheels load it the same way.
+        split_percussion_coefficients_.fill(0.0);
+        for (std::size_t i = 0; i < percussion_count; ++i) {
+            const Tapped& t = tapped[i];
+            const double core = (1.0 + load_ohms * t.g) / (1.0 + load_ohms * percussion_siemens);
+            const double wheel = (1.0 + source_ohms * t.g) /
+                                 (1.0 + source_ohms * wheel_siemens[t.tone]);
+            split_percussion_coefficients_[t.tone] += t.level * core * wheel;
         }
         manual_coefficients_[0].fill(0.0);
         manual_coefficients_[1].fill(0.0);

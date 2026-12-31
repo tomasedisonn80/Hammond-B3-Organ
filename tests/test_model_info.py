@@ -114,8 +114,9 @@ class ModelInfoTests(unittest.TestCase):
         capacitance = 33 / 100_000_000
         r57, r58 = 1_500_000, 4_700_000
         expected = {
-            "slow_decay_seconds": (r58 * capacitance, "s", "derived"),
-            "fast_decay_seconds": (capacitance / (1 / r57 + 1 / r58), "s", "derived"),
+            # -60 dB after about 4 s slow and 1 s fast.
+            "slow_decay_seconds": (4 / math.log(1000), "s", "proposed"),
+            "fast_decay_seconds": (1 / math.log(1000), "s", "proposed"),
             "recovery_seconds": ((82_000 + 22_000) * capacitance, "s", "derived"),
             "normal_gain": (1.0, "normalized_amplitude", "proposed"),
             "soft_gain": (0.5, "normalized_amplitude", "proposed"),

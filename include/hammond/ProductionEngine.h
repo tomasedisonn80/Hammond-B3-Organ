@@ -60,6 +60,9 @@ public:
 
     [[nodiscard]] bool restore_controls(const ControlSnapshot& snapshot) noexcept;
     [[nodiscard]] ControlSnapshot controls_snapshot() const noexcept;
+    // This organ's per-wheel tolerances, for hosts that run the tone generator
+    // themselves and hand the result to process_split_chain.
+    [[nodiscard]] const std::array<double, kToneSourceCount>* wheel_gains() const noexcept;
 
     // Real-time stereo processing callback. Zero heap allocations, zero locks.
     // When extended_.dry_bypass_mode is true, delegates bit-exactly to Engine::process()
@@ -85,7 +88,8 @@ public:
         std::span<const double> busbar_load,
         double expression,
         std::span<float> left_output,
-        std::span<float> right_output) noexcept;
+        std::span<float> right_output,
+        std::span<const double> percussion_in = {}) noexcept;
 
     // Real-time zero-allocation mono post-tonewheel convenience wrapper.
     [[nodiscard]] Status process_post_chain(
