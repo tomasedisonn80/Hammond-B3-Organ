@@ -674,6 +674,23 @@ void test_factory_presets(const RuntimeProfile& profile) {
         check(prod.process_stereo(256, l, r, {}).status == Status::Ok, "preset render ok");
         check(max_abs(l) <= 1.0 && max_abs(r) <= 1.0, "preset output bounded");
     }
+
+    // Level matching leaves headroom: the hottest presets stay clear of the
+    // limiter on a held chord even with it switched off.
+    for (const std::size_t index : {8U, 14U, 17U}) {
+        ProductionControls pc = presets[index].controls;
+        pc.extended.limiter_enabled = false;
+        ProductionEngine engine{};
+        check(engine.prepare(profile, {48000.0, 256, 9, 0}) == Status::Ok, "prepare headroom engine");
+        check(engine.restore_production_controls(pc), "restore headroom preset");
+        double peak = 0.0;
+        for (int block = 0; block < 190; ++block) {
+            const auto events = block == 0 ? std::span<const Event>(chord) : std::span<const Event>{};
+            check(engine.process_stereo(256, l, r, events).status == Status::Ok, "headroom render");
+            peak = std::max({peak, static_cast<double>(max_abs(l)), static_cast<double>(max_abs(r))});
+        }
+        check(peak > 0.05 && peak < 0.9, "preset headroom");
+    }
 }
 
 } // namespace

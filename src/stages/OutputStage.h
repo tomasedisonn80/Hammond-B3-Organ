@@ -11,6 +11,10 @@
 
 namespace hammond::stages {
 
+// Fixed gain staging ahead of the limiter: at 0 dB output gain a held chord
+// sits well below full scale and the limiter only catches the loudest playing.
+inline constexpr double kOutputTrimDb = -7.0;
+
 struct OutputStage {
     dsp::StudioRoomFdn room{};
     std::array<dsp::Biquad, 2> eq_low{};
@@ -42,7 +46,7 @@ struct OutputStage {
         low_db.target = eq_on ? s.eq_low_db : 0.0;
         mid_db.target = eq_on ? s.eq_mid_db : 0.0;
         high_db.target = eq_on ? s.eq_high_db : 0.0;
-        gain.target = std::pow(10.0, s.output_gain_db / 20.0);
+        gain.target = std::pow(10.0, (s.output_gain_db + kOutputTrimDb) / 20.0);
         limit.target = s.limiter_enabled ? 1.0 : 0.0;
     }
 
