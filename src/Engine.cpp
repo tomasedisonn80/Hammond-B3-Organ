@@ -533,7 +533,7 @@ ProcessResult Engine::process_split(
             if (pg > 0.0) {
                 double harmonic = 0.0;
                 for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
-                    harmonic += percussion_coefficients_[tone] * source_samples[tone];
+                    harmonic += split_percussion_coefficients_[tone] * source_samples[tone];
                 }
                 percussion = harmonic * pg;
             }
@@ -832,6 +832,10 @@ void Engine::rebuild_coefficients() noexcept {
         struct Closed { std::uint8_t manual, tone; double turns, g, level; };
         std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
         std::size_t count = 0;
+        struct Tapped { std::uint8_t tone; double g, level; };
+        std::array<Tapped, kManualKeyCount> tapped{};
+        std::size_t percussion_count = 0;
+        double percussion_siemens = 0.0;
         for (std::size_t manual = 0; manual < kManualCount; ++manual) {
             if (!controls.route_enabled[manual]) continue;
             const auto bank = static_cast<std::size_t>(controls.selected_banks[manual]);
@@ -853,6 +857,11 @@ void Engine::rebuild_coefficients() noexcept {
                     const double g = 1.0 / ohms;
                     const double turns = profile_.drawbar_gains[positions[drawbar]];
                     wheel_siemens[tone] += g;
+                    if (perc && drawbar == harmonic_contact) {
+                        percussion_siemens += g;
+                        tapped[percussion_count++] = {static_cast<std::uint8_t>(tone), g,
+                                                      busbar::taper_level(ohms)};
+                    }
                     if (turns <= 0.0) continue;
                     reflected_siemens[manual] += turns * turns * g;
                     const double level = busbar::taper_level(ohms) * (perc ? upper_sustain_gain : 1.0);
@@ -861,18 +870,15 @@ void Engine::rebuild_coefficients() noexcept {
                 }
             }
         }
-        // Percussion borrows the selected harmonic busbar, so it loses level
-        // with chords and shared wheels like the drawbar it taps.
-        double tapped = 0.0;
-        for (const double c : percussion_coefficients_) tapped += c;
-        if (tapped > 0.0) {
-            const double bus = 1.0 + 0.08 * tap_loading_ * (tapped - 1.0);
-            for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
-                if (percussion_coefficients_[tone] <= 0.0) continue;
-                const double shared = std::max<double>(on_tone[tone], percussion_coefficients_[tone]);
-                percussion_coefficients_[tone] /=
-                    bus * (1.0 + 0.40 * tap_loading_ * (shared - 1.0));
-            }
+        // Percussion borrows the selected harmonic busbar and has its own
+        // transformer tap, so chords and shared wheels load it the same way.
+        split_percussion_coefficients_.fill(0.0);
+        for (std::size_t i = 0; i < percussion_count; ++i) {
+            const Tapped& t = tapped[i];
+            const double core = (1.0 + load_ohms * t.g) / (1.0 + load_ohms * percussion_siemens);
+            const double wheel = (1.0 + source_ohms * t.g) /
+                                 (1.0 + source_ohms * wheel_siemens[t.tone]);
+            split_percussion_coefficients_[t.tone] += t.level * core * wheel;
         }
         manual_coefficients_[0].fill(0.0);
         manual_coefficients_[1].fill(0.0);

@@ -264,6 +264,7 @@ private:
     std::array<double, kToneSourceCount> coefficients_{};
     std::array<std::array<double, kToneSourceCount>, kManualCount> manual_coefficients_{};
     std::array<double, kToneSourceCount> percussion_coefficients_{};
+    std::array<double, kToneSourceCount> split_percussion_coefficients_{};
     double active_busbar_load_{0.0};
     std::uint32_t pending_keyclick_events_{0};
     std::uint64_t frame_clock_{0};
