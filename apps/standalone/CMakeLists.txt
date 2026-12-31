@@ -118,6 +118,7 @@ if(HAMMOND_BUILD_STANDALONE)
         VERBATIM)
     # Several executables compile this header; Xcode needs one common owner.
     add_custom_target(hammond_standalone_profile DEPENDS "${HAMMOND_STANDALONE_PROFILE}")
+    add_dependencies(hammond_standalone_profile hammond_profile)
     set(HAMMOND_REFERENCE_ART "${CMAKE_CURRENT_BINARY_DIR}/generated/ReferenceArtData.h")
     add_custom_command(
         OUTPUT "${HAMMOND_REFERENCE_ART}"
