@@ -37,7 +37,8 @@ struct PreampStage {
     }
 
     [[nodiscard]] double process(double x) noexcept {
-        const double swelled = amp.process_swell(x, expression.next(), contour.next());
+        const double e = expression.next();
+        const double c = contour.next();
         const double mix = enabled.next();
         const double d = drive.next();
         if (requested_os != os && !oversampling_fade.active()) {
@@ -46,13 +47,15 @@ struct PreampStage {
             os = requested_os;
             oversampling_fade.start();
         }
-        if (mix <= 0.0) return swelled;
-        double y = amp.process_preamp(swelled, d, os);
+        // The swell-only path is needed while the preamp is off or fading.
+        const double dry = mix < 1.0 ? amp.process_swell(x, e, c) : 0.0;
+        if (mix <= 0.0) return dry;
+        double y = amp.process_preamp(x, e, c, d, os);
         if (oversampling_fade.active()) {
-            const double old = outgoing.process_preamp(swelled, d, previous_os);
+            const double old = outgoing.process_preamp(x, e, c, d, previous_os);
             y = old + oversampling_fade.gain() * (y - old);
         }
-        return swelled + mix * (y - swelled);
+        return dry + mix * (y - dry);
     }
 };
 
