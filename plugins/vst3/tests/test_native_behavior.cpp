@@ -713,7 +713,9 @@ void full_ownership(const std::string& bundle, const RuntimeProfile& profile) {
         const auto slot = i % 122;
         const auto bus = static_cast<int32>(slot / 61);
         const auto pitch = static_cast<int16>(36 + slot % 61);
-        onsets.events.push_back(note_on(bus, pitch, 0, static_cast<int16>(i % 16), static_cast<int32>(i)));
+        // Bus 0 channels 2 and 3 select Lower and Pedals, so keep clear of them.
+        const auto manual_channel = static_cast<int16>(bus == 0 && (i % 16 == 1 || i % 16 == 2) ? 0 : i % 16);
+        onsets.events.push_back(note_on(bus, pitch, 0, manual_channel, static_cast<int32>(i)));
         if (manual_counts[slot]++ == 0) physical.push_back(key(0, bus == 0 ? Manual::Upper : Manual::Lower,
                                                             static_cast<std::uint8_t>(pitch), true));
     }
@@ -746,7 +748,8 @@ void full_ownership(const std::string& bundle, const RuntimeProfile& profile) {
         const auto slot = i % 122;
         const auto bus = static_cast<int32>(slot / 61);
         const auto pitch = static_cast<int16>(36 + slot % 61);
-        releases.events.push_back(note_off(bus, pitch, 0, static_cast<int16>(i % 16), static_cast<int32>(i)));
+        const auto manual_channel = static_cast<int16>(bus == 0 && (i % 16 == 1 || i % 16 == 2) ? 0 : i % 16);
+        releases.events.push_back(note_off(bus, pitch, 0, manual_channel, static_cast<int32>(i)));
         if (--manual_counts[slot] == 0) physical.push_back(key(0, bus == 0 ? Manual::Upper : Manual::Lower,
                                                             static_cast<std::uint8_t>(pitch), false));
     }

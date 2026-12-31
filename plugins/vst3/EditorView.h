@@ -10,7 +10,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
-#include <thread>
+#include <string>
 
 namespace hammond::vst3 {
 
@@ -18,7 +18,11 @@ class Controller;
 
 // Native cross-platform VST3 IPlugView wrapping the shared hammond_ui ConsoleEditor
 // and SoftwareSurface framebuffer (X11 on Linux, Win32 GDI on Windows, Cocoa NSView on macOS).
-class EditorView final : public Steinberg::CPluginView {
+class EditorView final : public Steinberg::CPluginView
+#if defined(__linux__)
+    , public Steinberg::Linux::ITimerHandler
+#endif
+{
 public:
     explicit EditorView(Controller* controller);
     ~EditorView() override;
@@ -30,6 +34,15 @@ public:
     Steinberg::tresult PLUGIN_API onSize(Steinberg::ViewRect* newSize) override;
     Steinberg::tresult PLUGIN_API canResize() override;
     Steinberg::tresult PLUGIN_API checkSizeConstraint(Steinberg::ViewRect* rect) override;
+
+#if defined(__linux__)
+    // X11 events are handled on the host's UI thread through its run loop.
+    void PLUGIN_API onTimer() override;
+    DEFINE_INTERFACES
+        DEF_INTERFACE(Steinberg::Linux::ITimerHandler)
+    END_DEFINE_INTERFACES(Steinberg::CPluginView)
+    REFCOUNT_METHODS(Steinberg::CPluginView)
+#endif
 
     void notify_state_changed();
     void render_now();
@@ -44,6 +57,8 @@ public:
 
 private:
     void sync_from_controller();
+    template <typename Action> void interact(Action&& action);
+    void refresh_user_presets(const std::string& active);
     void platform_attach(void* parent);
     void platform_detach();
     void platform_resize(int width, int height);
@@ -58,6 +73,7 @@ private:
     int width_{1280};
     int height_{820};
     bool attached_{false};
+    bool interacting_{false};
 };
 
 } // namespace hammond::vst3

@@ -68,6 +68,8 @@ public:
     Steinberg::tresult PLUGIN_API setProcessing(Steinberg::TBool state) override;
     Steinberg::tresult PLUGIN_API process(Steinberg::Vst::ProcessData& data) override;
     Steinberg::uint32 PLUGIN_API getTailSamples() override;
+    // UI thread: notes clicked in the editor.
+    Steinberg::tresult PLUGIN_API notify(Steinberg::Vst::IMessage* message) override;
 
     // Serialized host UI/main thread, including while process() is active.
     // Parsing/serialization uses copied state and never accesses live Engine.
@@ -121,6 +123,10 @@ private:
     std::array<float, kHardMaxBlockFrames> right_buf_{};
     std::unique_ptr<SplitBuffers> split_bufs_{};
     NativeProcessDiagnostics last_process_{};
+    // Single producer (UI) / single consumer (audio) editor key queue.
+    std::array<std::uint32_t, 64> editor_notes_{};
+    std::atomic<std::uint32_t> note_write_{0};
+    std::atomic<std::uint32_t> note_read_{0};
     bool initialized_{false};
     bool profile_loaded_{false};
     bool prepared_{false};

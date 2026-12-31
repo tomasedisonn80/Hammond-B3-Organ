@@ -30,8 +30,9 @@ constexpr Color kBlackCap{34, 33, 30, 255};
 constexpr std::array<std::string_view, 9> kFootageLabels{
     "16'", "5 1/3'", "8'", "4'", "2 2/3'", "2'", "1 3/5'", "1 1/3'", "1'"};
 
-constexpr std::array<std::string_view, 8> kCategories{
-    "All", "Jazz", "Gospel", "Rock", "Blues & Soul", "Funk & R&B", "Ballad & Pop", "Solo & Reference"};
+constexpr std::array<std::string_view, 9> kCategories{
+    "All", "Jazz", "Gospel", "Rock", "Blues & Soul", "Funk & R&B", "Ballad & Pop", "Solo & Reference", "User"};
+constexpr int kUserCategory = 8;
 
 // Lookup exact compiled parameter IDs from ParameterBridge (preserving all 47 frozen IDs).
 [[nodiscard]] std::uint32_t console_param_id(EventType type, Manual manual, std::uint8_t index) noexcept {
@@ -196,7 +197,8 @@ void ConsoleEditor::render_header(SoftwareSurface* s, float w, float h) {
         s->fill_rounded_rect(name_r, 4.0F, {22, 21, 19, 255});
         s->outline_rounded_rect(name_r, 4.0F, kBrass);
         FactoryPreset fp{};
-        const std::string_view pname = factory_preset_by_index(active_preset_, fp) ? fp.name : "Custom";
+        const std::string_view pname = !active_user_.empty() ? std::string_view(active_user_)
+            : factory_preset_by_index(active_preset_, fp) ? fp.name : "Custom";
         s->draw_text_centered(pname, name_r, 14.0F, kIvory);
 
         s->fill_rounded_rect(next_r, 4.0F, {30, 28, 25, 255});
@@ -694,7 +696,7 @@ void ConsoleEditor::render_setup_view(SoftwareSurface* s, Rect area) {
             "M5: Oversampled AO-28 Tube Preamp & Frequency-Dependent Swell Contour\n"
             "M6/M7: Leslie 122/147 6550 Push-Pull Amp + 800 Hz Passive Crossover\n"
             "       + Dual-Rotor Horn/Drum Doppler & Stereo Virtual Microphones\n"
-            "MIDI: Ch 1 Upper / Ch 2 Lower / Ch 3 Pedals | CC11 Swell | CC1/CC64 Leslie\n"
+            "MIDI: Ch 1 Upper / Ch 2 Lower / Ch 3 Pedals | CC11 Swell | CC1/64 Leslie | CC12-20 Bars\n"
             "Voicing: Analytical atlas-derived model (no fabricated hardware claims).",
             info_r.x + 12.0F, info_r.y + 34.0F, 11.5F, kMuted);
     }
@@ -708,11 +710,19 @@ void ConsoleEditor::render_presets_view(SoftwareSurface* s, Rect area) {
                      area.x + 14.0F, area.y + 10.0F, 15.0F, kBrass, FontFace::Serif);
     }
 
+    const Rect save_r{area.x + area.w - 154.0F, area.y + 6.0F, 140.0F, 26.0F};
+    if (s) {
+        s->fill_rounded_rect(save_r, 4.0F, {76, 58, 34, 255});
+        s->outline_rounded_rect(save_r, 4.0F, kAmber);
+        s->draw_text_centered("SAVE CURRENT", save_r, 11.0F, kIvory);
+    }
+    hits_.push_back({save_r, 0, false, false, false, 0, -1.0, 7, 0, 0});
+
     // Category filter pills
     float cx = area.x + 14.0F;
     const float cy = area.y + 38.0F;
     for (int i = 0; i < static_cast<int>(kCategories.size()); ++i) {
-        const float pw = std::max(68.0F, (area.w - 28.0F - 42.0F) / 8.0F);
+        const float pw = std::max(68.0F, (area.w - 28.0F - 48.0F) / 9.0F);
         const Rect pr{cx, cy, pw, 28.0F};
         const bool sel = selected_category_ == i;
         if (s) {
@@ -738,14 +748,28 @@ void ConsoleEditor::render_presets_view(SoftwareSurface* s, Rect area) {
     const float list_h = area.h - (list_y - area.y) - 14.0F;
     const float row_h = 44.0F;
     const int visible_rows = std::max(1, static_cast<int>(list_h / row_h));
-    const int total_rows = static_cast<int>((filtered.size() + 1) / 2);
+    const bool user = selected_category_ == kUserCategory;
+    const std::size_t entries = user ? user_presets_.size() : filtered.size();
+    const int total_rows = static_cast<int>((entries + 1) / 2);
     preset_scroll_ = std::clamp(preset_scroll_, 0, std::max(0, total_rows - visible_rows));
 
     const float col_w = (area.w - 36.0F) * 0.5F;
     for (int r = 0; r < visible_rows; ++r) {
         for (int c = 0; c < 2; ++c) {
             const std::size_t idx = static_cast<std::size_t>((preset_scroll_ + r) * 2 + c);
-            if (idx >= filtered.size()) continue;
+            if (idx >= entries) continue;
+            if (user) {
+                const Rect ur{area.x + 14.0F + static_cast<float>(c) * (col_w + 8.0F),
+                              list_y + static_cast<float>(r) * row_h, col_w, row_h - 4.0F};
+                const bool current = user_presets_[idx] == active_user_;
+                if (s) {
+                    s->fill_rounded_rect(ur, 4.0F, current ? Color{62, 52, 34, 255} : Color{25, 25, 24, 255});
+                    s->outline_rounded_rect(ur, 4.0F, current ? kAmber : kPanelBorder);
+                    s->draw_text(user_presets_[idx], ur.x + 10.0F, ur.y + 12.0F, 12.5F, current ? kBrass : kIvory);
+                }
+                hits_.push_back({ur, 0, false, false, false, 0, -1.0, 8, static_cast<int>(idx), 0});
+                continue;
+            }
             const std::size_t pi = filtered[idx];
             const auto& p = all[pi];
             const Rect rr{area.x + 14.0F + static_cast<float>(c) * (col_w + 8.0F),
@@ -778,6 +802,7 @@ void ConsoleEditor::mouse_down(float x, float y, int width, int height) {
                 ? (active_preset_ == 0 ? kFactoryPresetCount - 1 : active_preset_ - 1)
                 : ((active_preset_ + 1) % kFactoryPresetCount);
             active_preset_ = next;
+            active_user_.clear();
             FactoryPreset fp{};
             if (factory_preset_by_index(next, fp)) controls_ = fp.controls;
             if (callbacks_.on_preset_load) callbacks_.on_preset_load(next);
@@ -785,6 +810,7 @@ void ConsoleEditor::mouse_down(float x, float y, int width, int height) {
         }
         if (hit.action_kind == 4) {
             active_preset_ = static_cast<std::size_t>(hit.action_arg);
+            active_user_.clear();
             FactoryPreset fp{};
             if (factory_preset_by_index(active_preset_, fp)) controls_ = fp.controls;
             if (callbacks_.on_preset_load) callbacks_.on_preset_load(active_preset_);
@@ -793,6 +819,20 @@ void ConsoleEditor::mouse_down(float x, float y, int width, int height) {
         if (hit.action_kind == 5) {
             selected_category_ = hit.action_arg;
             preset_scroll_ = 0;
+            return;
+        }
+        if (hit.action_kind == 7) {
+            selected_category_ = kUserCategory;
+            preset_scroll_ = 0;
+            if (callbacks_.on_user_save) callbacks_.on_user_save();
+            return;
+        }
+        if (hit.action_kind == 8) {
+            const auto index = static_cast<std::size_t>(hit.action_arg);
+            if (index < user_presets_.size()) {
+                active_user_ = user_presets_[index];
+                if (callbacks_.on_user_load) callbacks_.on_user_load(active_user_);
+            }
             return;
         }
         if (hit.action_kind == 6) {
