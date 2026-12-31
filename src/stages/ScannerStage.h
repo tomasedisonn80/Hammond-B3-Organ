@@ -1,7 +1,9 @@
 #pragma once
 
 // Scanner vibrato and chorus. Upper and lower route independently; pedals
-// always bypass.
+// always bypass. The wet path is the documentary LC line and scanner rotor with
+// no added voicing: chorus gets its dry component from the line's floating
+// return, so the two differ only by the circuit.
 
 #include "Smoothing.h"
 #include "hammond/ProductionParams.h"
@@ -14,12 +16,16 @@ struct ScannerStage {
     ScannerLineFoh line{};
     ScannerLineFoh outgoing_line{};
     ScannerRotor rotor{};
-    dsp::Biquad voice{};
-    Smoothed upper_route{}, lower_route{}, direct_gain{}, wet_gain{};
+    Smoothed upper_route{}, lower_route{};
     Fade mode_fade{};
     ScannerMode mode{ScannerMode::C3};
     ScannerMode previous_mode{ScannerMode::C3};
     ScannerMode requested_mode{ScannerMode::C3};
+    bool line_live{false};
+
+    // One flat recovery gain for all six settings: the inverse of the first
+    // divider, so a low note on the vibrato line comes out at its dry level.
+    static constexpr double kRecoveryGain = (27.0 + 68.0) / 68.0;
 
     [[nodiscard]] Status prepare(double fs) noexcept {
         const Status line_status = line.prepare(fs);
@@ -41,9 +47,8 @@ struct ScannerStage {
     }
 
     void reset_voicing(double fs) noexcept {
-        voice.set_peaking(fs, 1280.0, 0.85, 1.6);
-        voice.reset();
-        for (Smoothed* s : {&upper_route, &lower_route, &direct_gain, &wet_gain}) s->prepare(fs);
+        upper_route.prepare(fs);
+        lower_route.prepare(fs);
         mode_fade.prepare(fs);
     }
 
@@ -51,16 +56,11 @@ struct ScannerStage {
         upper_route.target = s.vibrato_upper ? 1.0 : 0.0;
         lower_route.target = s.vibrato_lower ? 1.0 : 0.0;
         requested_mode = s.scanner_mode;
-        ScannerReturnMode ret = ScannerReturnMode::Chorus;
-        (void)scanner_mode_return(requested_mode, ret);
-        const bool chorus = ret == ScannerReturnMode::Chorus;
-        // Chorus mixes dry with the scanned return; vibrato is the return alone.
-        direct_gain.target = chorus ? 0.44 : 0.0;
-        wet_gain.target = chorus ? 0.92 : 1.75;
     }
 
     void snap() noexcept {
-        for (Smoothed* s : {&upper_route, &lower_route, &direct_gain, &wet_gain}) s->snap();
+        upper_route.snap();
+        lower_route.snap();
         mode = previous_mode = requested_mode;
         mode_fade.finish();
     }
@@ -68,8 +68,6 @@ struct ScannerStage {
     [[nodiscard]] double process(double upper, double lower, double pedal) noexcept {
         const double ru = upper_route.next();
         const double rl = lower_route.next();
-        const double direct = direct_gain.next();
-        const double wet_level = wet_gain.next();
         if (requested_mode != mode && !mode_fade.active()) {
             previous_mode = mode;
             mode = requested_mode;
@@ -77,7 +75,19 @@ struct ScannerStage {
             outgoing_line = line;
             mode_fade.start();
         }
-        if (ru == 0.0 && rl == 0.0) return upper + lower + pedal;
+        if (ru == 0.0 && rl == 0.0) {
+            // The rotor is motor driven and keeps turning; the unfed line
+            // drains, so it restarts from rest.
+            ScannerRotorFrame idle{};
+            (void)rotor.process_frame({}, mode, idle);
+            if (line_live) {
+                (void)line.restore_state({});
+                mode_fade.finish();
+                line_live = false;
+            }
+            return upper + lower + pedal;
+        }
+        line_live = true;
 
         ScannerReturnMode ret = ScannerReturnMode::Chorus;
         (void)scanner_mode_return(mode, ret);
@@ -102,8 +112,7 @@ struct ScannerStage {
             tapped = old_frame.output_volts +
                      mode_fade.gain() * (tapped - old_frame.output_volts);
         }
-        const double wet = voice.process(tapped);
-        return direct * in + wet_level * wet + (1.0 - ru) * upper + (1.0 - rl) * lower + pedal;
+        return kRecoveryGain * tapped + (1.0 - ru) * upper + (1.0 - rl) * lower + pedal;
     }
 };
 
