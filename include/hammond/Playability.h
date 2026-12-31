@@ -7,6 +7,7 @@
 #include "hammond/Types.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -22,6 +23,14 @@ inline constexpr std::uint8_t kPedalDivision = 2;
 [[nodiscard]] constexpr std::uint8_t midi_division(std::uint8_t channel0) noexcept {
     return channel0 == 1 ? kLowerDivision : channel0 == 2 ? kPedalDivision : kUpperDivision;
 }
+
+// Performance controls that are not part of the saved sound.
+// Leslie switch: below half is Slow, otherwise Fast. It never passes through Stop.
+inline constexpr std::uint32_t kLeslieSwitchParamId = 6000;
+inline constexpr std::uint32_t kBypassParamId = 6001;  // Host bypass (plugin only).
+inline constexpr std::uint32_t kProgramParamId = 6002; // Factory preset (plugin only).
+
+inline constexpr std::size_t kPerformanceParameterCount = 3;
 
 // Built-in controller map. Returns 0 for an unmapped controller.
 [[nodiscard]] std::uint32_t default_controller_parameter(std::uint8_t division,

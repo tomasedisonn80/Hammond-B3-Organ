@@ -102,6 +102,8 @@ struct ExtendedSettings {
     // Quality & Playability
     OversamplingFactor oversampling{OversamplingFactor::X2};
     bool dry_bypass_mode{false};
+    // Host bypass, saved with plugin state only when on. Not a parameter here.
+    bool host_bypass{false};
     bool midi_split_enabled{false};
     std::uint8_t midi_split_note{60}; // 36..96 (C4 default)
     MidiControllerMap midi_controller_map{MidiControllerMap::GeneralMidi};

@@ -1,3 +1,4 @@
+#include "hammond/Playability.h"
 #include "NativeHarness.h"
 #include "hammond/ProductionParams.h"
 #include "NativePresetOracle.h"
@@ -110,8 +111,8 @@ void factory_and_parameters(const std::string& bundle) {
 
     const auto descriptors = parameter_descriptors();
     check(descriptors.size() == 47 &&
-          plugin.controller->getParameterCount() == static_cast<Steinberg::int32>(kTotalProductionParameterCount),
-          "native controller does not export 47 frozen + 36 extended controls");
+          plugin.controller->getParameterCount() == static_cast<Steinberg::int32>(kTotalProductionParameterCount + hammond::kPerformanceParameterCount),
+          "native controller does not export 47 frozen + 36 extended and 3 performance controls");
     for (std::size_t index = 0; index < descriptors.size(); ++index) {
         const auto& expected = descriptors[index];
         sv::ParameterInfo info{};
@@ -185,7 +186,8 @@ void factory_and_parameters(const std::string& bundle) {
     sentinel.id = 0xabcdefU;
     reject(plugin.controller->getParameterInfo(-1, sentinel), "negative parameter index accepted");
     reject(plugin.controller->getParameterInfo(
-        static_cast<Steinberg::int32>(kTotalProductionParameterCount), sentinel),
+        static_cast<Steinberg::int32>(kTotalProductionParameterCount + hammond::kPerformanceParameterCount),
+        sentinel),
         "out-of-range parameter index accepted");
     check(sentinel.id == 0xabcdefU, "failed parameter query changed destination");
     reject(plugin.controller->setParamNormalized(0xffffffffU, 0.5), "unknown parameter accepted");
