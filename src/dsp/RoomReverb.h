@@ -49,6 +49,7 @@ struct StudioRoomFdn {
         lfo2_inc = 0.71 / fs;
         damp_hp_ = 1.0 - std::exp(-kTwoPi * 75.0 / fs);
         cached_size_ = -1.0;
+        tap_scale_ = -1.0;
         place_images();
         reset();
     }
@@ -93,6 +94,43 @@ struct StudioRoomFdn {
         }
     }
 
+    // A tap at the current size: whole delay and the cubic weights, with the
+    // tap gain folded in.
+    struct ReadTap {
+        std::size_t delay{1};
+        std::array<double, 4> weight{};
+    };
+    std::array<std::array<ReadTap, kTaps>, 4> taps_{};
+    double tap_scale_{-1.0};
+
+    void place_taps(double scale) noexcept {
+        for (std::size_t i = 0; i < taps.size(); ++i) {
+            for (std::size_t t = 0; t < kTaps; ++t) {
+                const double samples = std::clamp(taps[i][t].samples * scale, 1.0,
+                                                  static_cast<double>(kEarlyCap - 4U));
+                const auto whole = static_cast<std::size_t>(samples);
+                const double f = samples - static_cast<double>(whole);
+                const double g = taps[i][t].gain;
+                // Catmull-Rom, as in FractionalDelay::read.
+                taps_[i][t] = {whole, {g * f * (-0.5 + f * (1.0 - 0.5 * f)),
+                                       g * (1.0 + f * f * (-2.5 + 1.5 * f)),
+                                       g * f * (0.5 + f * (2.0 - 1.5 * f)),
+                                       g * f * f * (-0.5 + 0.5 * f)}};
+            }
+        }
+        tap_scale_ = scale;
+    }
+
+    [[nodiscard]] static double read_tap(const FractionalDelay<kEarlyCap>& line,
+                                         const ReadTap& tap) noexcept {
+        constexpr std::size_t kMask = kEarlyCap - 1;
+        const std::size_t at = (line.write_pos - 1U - tap.delay) & kMask;
+        return tap.weight[0] * line.buffer[(at + 1U) & kMask] +
+               tap.weight[1] * line.buffer[at] +
+               tap.weight[2] * line.buffer[(at - 1U) & kMask] +
+               tap.weight[3] * line.buffer[(at - 2U) & kMask];
+    }
+
     [[nodiscard]] static double decay_seconds(double size) noexcept {
         return 0.35 + 1.45 * size * size;
     }
@@ -126,11 +164,10 @@ struct StudioRoomFdn {
         early_r.push(in_r);
         double er_l = 0.0;
         double er_r = 0.0;
+        if (room_scale != tap_scale_) place_taps(room_scale);
         for (std::size_t t = 0; t < kTaps; ++t) {
-            er_l += early_l.read(taps[0][t].samples * room_scale) * taps[0][t].gain
-                  + early_r.read(taps[2][t].samples * room_scale) * taps[2][t].gain;
-            er_r += early_l.read(taps[1][t].samples * room_scale) * taps[1][t].gain
-                  + early_r.read(taps[3][t].samples * room_scale) * taps[3][t].gain;
+            er_l += read_tap(early_l, taps_[0][t]) + read_tap(early_r, taps_[2][t]);
+            er_r += read_tap(early_l, taps_[1][t]) + read_tap(early_r, taps_[3][t]);
         }
         er_l *= 0.17;
         er_r *= 0.17;

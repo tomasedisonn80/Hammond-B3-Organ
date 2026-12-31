@@ -112,6 +112,18 @@ struct PolyphaseStage6 {
     }
 };
 
+// The valve circuits have nothing to gain from running faster than the chosen
+// factor gives them at ordinary rates, so faster hosts oversample less.
+[[nodiscard]] inline OversamplingFactor circuit_oversampling(double fs,
+                                                            OversamplingFactor os) noexcept {
+    const double wanted = 44100.0 * (os == OversamplingFactor::X4 ? 4.0 : 2.0);
+    while (os != OversamplingFactor::X1 &&
+           fs * (os == OversamplingFactor::X4 ? 2.0 : 1.0) >= wanted) {
+        os = os == OversamplingFactor::X4 ? OversamplingFactor::X2 : OversamplingFactor::X1;
+    }
+    return os;
+}
+
 struct PolyphaseOversampler {
     PolyphaseStage12 stage2x{};
     PolyphaseStage6 stage4x{};

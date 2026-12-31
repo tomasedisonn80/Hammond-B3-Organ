@@ -216,10 +216,39 @@ void test_organ_character() {
     CHECK(played(7, 0.5) != played(8, 0.5));
 }
 
+// Velocity of travel: a soft press spreads the nine staggered contacts over a
+// far longer time than a hard strike, and either way the chatter then stops.
+void test_velocity_spreads_contacts() {
+    for (const double rate : {44100.0, 96000.0}) {
+        const auto chatter_end = [rate](double velocity) {
+            const auto frames = static_cast<std::uint32_t>(rate * 0.05);
+            Engine engine;
+            CHECK(engine.prepare(load_test_profile(), {rate, frames, 1, 0},
+                                 make_vintage_console_model()) == Status::Ok);
+            ControlSnapshot controls{};
+            controls.drawbars[0][1] = {8, 8, 8, 8, 8, 8, 8, 8, 8};
+            CHECK(engine.restore_controls(controls));
+            const std::array<Event, 1> on{{{0, EventType::NoteOn, Manual::Upper, 60, velocity}}};
+            std::vector<double> click(frames);
+            CHECK(engine.process_split(frames, {}, {}, {}, click, {}, {}, on, {}).status == Status::Ok);
+            std::size_t last = 0;
+            for (std::size_t i = 0; i < click.size(); ++i) {
+                if (click[i] != 0.0) last = i;
+            }
+            return static_cast<double>(last) / rate;
+        };
+        const double hard = chatter_end(127.0);
+        const double soft = chatter_end(10.0);
+        CHECK(hard > 0.0 && hard < 0.008);
+        CHECK(soft > 2.0 * hard && soft < 0.040);
+    }
+}
+
 } // namespace
 
 int main() {
     test_organ_character();
+    test_velocity_spreads_contacts();
     test_sample_rates();
     test_contact_chatter_and_loading();
     test_no_clicks();
