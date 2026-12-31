@@ -10,6 +10,7 @@
 #include <functional>
 #include <iostream>
 #include <vector>
+#include <initializer_list>
 
 namespace {
 
@@ -149,10 +150,45 @@ void test_no_clicks() {
     CHECK(clean);
 }
 
+// Keying circuit: chatter only while contacts move, and busbar loading only
+// once several contacts share a wheel or busbar.
+void test_contact_chatter_and_loading() {
+    const auto run = [](double loading, std::initializer_list<std::uint8_t> notes,
+                        double& click_early, double& click_late) {
+        Engine engine;
+        CHECK(engine.prepare(load_test_profile(), {48000.0, 4800, 1, 0},
+                             make_vintage_console_model()) == Status::Ok);
+        ControlSnapshot controls{};
+        controls.drawbars[0][1] = {0, 0, 8, 0, 0, 0, 0, 0, 0};
+        CHECK(engine.restore_controls(controls));
+        std::vector<Event> on;
+        for (const auto note : notes) on.push_back({0, EventType::NoteOn, Manual::Upper, note, 100.0});
+        std::vector<double> upper(4800), click(4800);
+        PhysicalSplitOptions options{};
+        options.leakage_level = 0.0;
+        options.tap_loading = loading;
+        CHECK(engine.process_split(4800, upper, {}, {}, click, {}, {}, on, options).status == Status::Ok);
+        click_early = click_late = 0.0;
+        double energy = 0.0;
+        for (std::size_t i = 0; i < upper.size(); ++i) {
+            (i < 480 ? click_early : click_late) += std::fabs(click[i]);
+            if (i >= 960) energy += upper[i] * upper[i];
+        }
+        return std::sqrt(energy);
+    };
+    double early = 0.0;
+    double late = 0.0;
+    const double one = run(0.0, {60}, early, late);
+    CHECK(early > 0.0 && late == 0.0);
+    CHECK(std::fabs(run(1.0, {60}, early, late) - one) < 1.0e-12);
+    CHECK(run(1.0, {60, 64, 67}, early, late) < 0.97 * run(0.0, {60, 64, 67}, early, late));
+}
+
 } // namespace
 
 int main() {
     test_sample_rates();
+    test_contact_chatter_and_loading();
     test_no_clicks();
     return EXIT_SUCCESS;
 }

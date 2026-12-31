@@ -294,7 +294,7 @@ void coordinated(const std::string& bundle, const RuntimeProfile& profile, doubl
     plugin.start(rate, static_cast<Steinberg::int32>(kMaximumFrames));
     Engine reference;
     nt::require(reference.prepare(profile, {rate, kMaximumFrames, 0, 0},
-                                   make_nominal_console_model()) == Status::Ok,
+                                   make_vintage_console_model()) == Status::Ok,
                 "coordinated reference prepared");
     Counters ui_counts{}, audio_counts{};
     const auto initial = pattern(31, true);
@@ -437,7 +437,7 @@ void concurrent_stress(const std::string& bundle, const RuntimeProfile& profile,
     plugin.start(rate, static_cast<Steinberg::int32>(kMaximumFrames));
     Engine reference;
     nt::require(reference.prepare(profile, {rate, kMaximumFrames, 0, 0},
-                                   make_nominal_console_model()) == Status::Ok,
+                                   make_vintage_console_model()) == Status::Ok,
                 "stress reference prepared");
     ControlSnapshot latest = pattern(0, false);
     nt::require_ok(plugin.load_state(nt::snapshot_text(latest)), "initial stress state");
