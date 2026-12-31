@@ -568,8 +568,8 @@ void rejected_rate(Engine engine, double requested, Status status) {
 
 void rejection_contract(const RuntimeProfile& profile) {
     const std::array<double, 10> bad_rates{
-        0.0, -48000.0, 44100.5, std::nextafter(48000.0, 0.0), 88200.0,
-        192000.0, std::numeric_limits<double>::quiet_NaN(),
+        0.0, -48000.0, 11025.0, std::nextafter(22050.0, 0.0), 500000.0,
+        768000.0, std::numeric_limits<double>::quiet_NaN(),
         std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
         std::numeric_limits<double>::denorm_min()};
     Engine unprepared;
@@ -620,7 +620,7 @@ void rejection_contract(const RuntimeProfile& profile) {
         migrate(engine, 96000);
         const auto original = engine;
         const auto snapshot = inspect(engine);
-        CHECK(engine.prepare(profile, {32000, kBlock, kSeed, 0}, console) == Status::InvalidSpec);
+        CHECK(engine.prepare(profile, {16000, kBlock, kSeed, 0}, console) == Status::InvalidSpec);
         CHECK(inspect(engine) == snapshot);
         exact_future(engine, original);
     }

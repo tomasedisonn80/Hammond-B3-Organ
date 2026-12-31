@@ -22,7 +22,7 @@ import crossover_reference as reference
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_REPORT = ROOT / "docs/development/2026-11-15-product-continuation/reports/crossover-response-acceptance.json"
+DEFAULT_REPORT = ROOT / "data/crossover/leslie-122-response-acceptance.json"
 RATES = (44100, 48000, 96000, 192000)
 FREQUENCIES = (400.0, 800.0, 1600.0, 5000.0, 10000.0, 20000.0)
 PORTS = ("treble_gain", "bass_gain", "input_admittance")

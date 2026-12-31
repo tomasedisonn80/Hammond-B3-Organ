@@ -327,8 +327,8 @@ void errors_and_transactions() {
         });
     }
     for (const double rate : std::array<double, 9>{
-            0.0, -48000.0, 44101.0, 192001.0, std::nextafter(48000.0, 0.0),
-            1536001.0, nan, infinity, -infinity}) {
+            0.0, -48000.0, 11025.0, 22049.0, std::nextafter(22050.0, 0.0),
+            6144001.0, nan, infinity, -infinity}) {
         rejected(prepared, Status::InvalidSpec, [rate](ScannerRotor& rotor, ScannerRotorFrame&) {
             return rotor.prepare(rate);
         });

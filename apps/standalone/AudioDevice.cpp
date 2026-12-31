@@ -114,7 +114,7 @@ bool AudioDevice::open(Session& session, const RuntimeProfile& profile,
     }
     if (!is_supported_sample_rate(static_cast<double>(config.sample_rate)) ||
         !supported_buffer(config.buffer_frames)) {
-        error = "Audio requires 44100/48000/96000 Hz and 128/256/512/1024/2048 frames";
+        error = "Audio requires 22050-384000 Hz and 128/256/512/1024/2048 frames";
         return false;
     }
     if (config.device_name.find('\0') != std::string::npos) {

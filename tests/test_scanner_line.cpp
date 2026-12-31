@@ -450,8 +450,8 @@ void test_admission_and_rejection() {
         rejected_calls += 3;
     }
     const std::array<double, 10> invalid_rates{
-        nan, infinity, -infinity, 0.0, -48000.0, 22050.0, 48001.0,
-        std::nextafter(44100.0, infinity), std::nextafter(1536000.0, infinity), 1000000.0};
+        nan, infinity, -infinity, 0.0, -48000.0, 11025.0, 22049.0,
+        std::nextafter(22050.0, -infinity), std::nextafter(6144000.0, infinity), 10000000.0};
     for (const double rate : invalid_rates) {
         CHECK(!is_supported_scanner_sample_rate(rate));
         auto line = original;

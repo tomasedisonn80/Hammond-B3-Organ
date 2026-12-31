@@ -398,8 +398,8 @@ void test_rejections_and_precedence() {
         check_equal_continuation(line, original);
         ++rejected_calls;
     }
-    for (const double rate : {nan, infinity, -infinity, -48000.0, 0.0, 48001.0,
-                              std::nextafter(44100.0, infinity), std::nextafter(1536000.0, infinity)}) {
+    for (const double rate : {nan, infinity, -infinity, -48000.0, 0.0, 11025.0,
+                              std::nextafter(22050.0, -infinity), std::nextafter(6144000.0, infinity)}) {
         auto line = original;
         CHECK(line.prepare(rate) == Status::InvalidSpec);
         check_equal_continuation(line, original);

@@ -221,11 +221,10 @@ void test_invalid_rates_and_not_prepared_precedence() {
     const double infinity = std::numeric_limits<double>::infinity();
     const std::array<double, 19> invalid_rates{
         std::numeric_limits<double>::quiet_NaN(), infinity, -infinity,
-        0.0, -0.0, -48000.0, 1.0, 22050.0, 88200.0, 192000.0,
+        0.0, -0.0, -48000.0, 1.0, 11025.0, 500000.0, 768000.0,
         std::numeric_limits<double>::denorm_min(), std::numeric_limits<double>::max(),
-        std::nextafter(44100.0, 0.0), std::nextafter(44100.0, infinity),
-        std::nextafter(48000.0, 0.0), std::nextafter(48000.0, infinity),
-        std::nextafter(96000.0, 0.0), std::nextafter(96000.0, infinity), 48000.25};
+        std::nextafter(22050.0, 0.0), std::nextafter(384000.0, infinity),
+        1.0e6, 2.0e6, 22049.0, 384001.0, 48000.0e3};
     PercussionState empty;
     const auto initial = empty.diagnostics();
     for (const double rate : invalid_rates) {

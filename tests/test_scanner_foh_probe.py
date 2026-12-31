@@ -317,7 +317,7 @@ class ScannerFohProbe(unittest.TestCase):
             with self.subTest(value=value):
                 self.rejected("--operation", "response", "--sample-rate", 48000, "--mode", "vibrato",
                               "--frequencies", value)
-        for value in (0, -1, 48001, "48000.0001", "nan"):
+        for value in (0, -1, 11025, "22049.9999", "nan"):
             self.rejected("--operation", "response", "--sample-rate", value,
                           "--mode", "vibrato", "--frequencies", 0)
         for value in ("Vibrato", "CHORUS", "rotary", ""):

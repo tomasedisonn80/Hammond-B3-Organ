@@ -32,14 +32,9 @@ enum class ScannerReturnMode : std::uint8_t { Vibrato = 0, Chorus = 1 };
     return mode == ScannerReturnMode::Vibrato || mode == ScannerReturnMode::Chorus;
 }
 
-// Internal research rates. This does not change the Engine/native host-rate API.
+// The host range, plus up to 16x oversampling of it.
 [[nodiscard]] constexpr bool is_supported_scanner_sample_rate(double rate) noexcept {
-    for (const double host : std::array<double, 3>{44100.0, 48000.0, 96000.0}) {
-        for (const double factor : std::array<double, 5>{1.0, 2.0, 4.0, 8.0, 16.0}) {
-            if (rate == host * factor) return true;
-        }
-    }
-    return false;
+    return rate >= kMinSampleRate && rate <= kMaxSampleRate * 16.0;
 }
 
 struct ScannerLineState {

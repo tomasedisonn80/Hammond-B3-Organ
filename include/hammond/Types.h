@@ -109,8 +109,12 @@ struct ProcessResult {
     }
 };
 
+inline constexpr double kMinSampleRate = 22050.0;
+inline constexpr double kMaxSampleRate = 384000.0;
+
+// Any finite host rate in range. NaN fails both comparisons.
 [[nodiscard]] constexpr bool is_supported_sample_rate(double rate) noexcept {
-    return rate == 44100.0 || rate == 48000.0 || rate == 96000.0;
+    return rate >= kMinSampleRate && rate <= kMaxSampleRate;
 }
 
 [[nodiscard]] constexpr bool is_valid_manual(Manual manual) noexcept {

@@ -412,7 +412,7 @@ void validation_atomicity_and_owned_profile() {
         invalid.keys[1][60].off_thresholds[8] = invalid.keys[1][60].on_thresholds[8];
         reject(invalid);
     }
-    for (const double rate : {0.0, -48000.0, 47999.0, 192000.0, nan, infinity}) {
+    for (const double rate : {0.0, -48000.0, 8000.0, 768000.0, nan, infinity}) {
         ContactBank bank = original;
         CHECK(bank.prepare(good, rate) == Status::InvalidSpec);
         same_future(bank, original);

@@ -961,7 +961,7 @@ void test_restores_lifecycle_and_routes(const RuntimeProfile& profile) {
     CHECK(timeline->normalized_anchor(0x2000U, changed_anchor));
     CHECK(before_rate->normalized_anchor(0x2000U, anchor) && bits(anchor, changed_anchor));
     auto valid = std::make_unique<HostTimeline>(*timeline);
-    CHECK(timeline->reconfigure(88200.0, 32) == Status::InvalidSpec);
+    CHECK(timeline->reconfigure(768000.0, 32) == Status::InvalidSpec);
     CHECK(timeline->reconfigure(44100.0, 0) == Status::InvalidSpec);
     live_equal(*timeline, *valid);
     (void)accepted(*timeline, 64, {});

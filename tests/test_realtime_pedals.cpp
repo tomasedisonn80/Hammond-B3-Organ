@@ -515,7 +515,7 @@ void test_engine(const RuntimeProfile& profile) {
         record(Path::Lifecycle, status == Status::Ok);
         CHECK(status == Status::Ok);
         same_engine(engine, migrated);
-        status = observe(Path::Lifecycle, [&] { return engine.reconfigure_sample_rate(32000); });
+        status = observe(Path::Lifecycle, [&] { return engine.reconfigure_sample_rate(16000); });
         record(Path::Lifecycle, status == Status::Ok);
         CHECK(status == Status::InvalidSpec);
         same_engine(engine, migrated);
@@ -975,7 +975,7 @@ void test_timeline(const RuntimeProfile& profile) {
     CHECK(full->engine().sample_rate() == 96000);
     same_phases(full->engine(), before_rate);
     *reference = *full;
-    status = observe(Path::Lifecycle, [&] { return full->reconfigure(32000, 128); });
+    status = observe(Path::Lifecycle, [&] { return full->reconfigure(16000, 128); });
     record(Path::Lifecycle, status == Status::Ok);
     CHECK(status == Status::InvalidSpec);
     same_timeline(*full, *reference);

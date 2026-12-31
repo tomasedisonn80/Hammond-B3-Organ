@@ -310,7 +310,7 @@ void occupancy_restore_and_lifecycle(const RuntimeProfile& profile) {
     const auto changed = engine;
     CHECK(engine.reconfigure_sample_rate(44100.0) == Status::Ok);
     same_future(engine, changed);
-    CHECK(engine.reconfigure_sample_rate(88200.0) == Status::InvalidSpec);
+    CHECK(engine.reconfigure_sample_rate(768000.0) == Status::InvalidSpec);
     same_future(engine, changed);
     auto invalid = controls;
     invalid.pedal_drawbars[1] = 9;

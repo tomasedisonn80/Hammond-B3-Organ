@@ -467,7 +467,7 @@ void controls_rates_and_historical_diagnostics(const RuntimeProfile& profile,
         check_frames(engine, sources, profile, routes, held, {5, 7}, 43, 0.0L, false);
         CHECK(engine.last_pedal_frame().sample_rate == rate);
     }
-    for (const double bad_rate : {32000.0, 0.0, std::numeric_limits<double>::infinity(),
+    for (const double bad_rate : {16000.0, 0.0, std::numeric_limits<double>::infinity(),
                                   std::numeric_limits<double>::quiet_NaN()}) {
         const auto before = histories(engine);
         const auto controls = engine.controls_snapshot();

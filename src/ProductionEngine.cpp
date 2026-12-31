@@ -1,6 +1,11 @@
 #include "hammond/ProductionEngine.h"
 
-#include "ProductionDsp.h"
+#include "stages/ConsoleStage.h"
+#include "stages/LeslieStage.h"
+#include "stages/OutputStage.h"
+#include "stages/PreampStage.h"
+#include "stages/ScannerStage.h"
+#include "stages/SpringStage.h"
 #include "hammond/ConsoleModel.h"
 
 #include <algorithm>
@@ -11,8 +16,6 @@
 
 namespace hammond {
 namespace {
-
-using namespace hammond::dsp;
 
 [[nodiscard]] TonewheelVoicing to_tonewheel_voicing(TonewheelModel model) noexcept {
     switch (model) {
@@ -40,52 +43,16 @@ struct ProductionEngine::DspStorage {
     std::array<double, kHardMaxBlockFrames> click_lower_scratch{};
     std::array<double, kHardMaxBlockFrames> load_scratch{};
 
-    // Verified M4 physical 36-state LC ScannerLineFoh + 16-plate ScannerRotor + 6BA6 preamp voicing.
-    ScannerLineFoh scanner_line{};
-    ScannerRotor scanner_rotor{};
-    Biquad scanner_preamp_voice{};
+    // One object per stage, in signal order. Each lives in src/stages/.
+    stages::ConsoleStage console{};
+    stages::ScannerStage scanner{};
+    stages::PreampStage preamp{};
+    stages::SpringStage spring{};
+    stages::LeslieStage leslie{};
+    stages::OutputStage output{};
 
-    // Verified M6 800 Hz passive LC Leslie crossover.
-    LeslieCrossover leslie_crossover{};
-
-    // M3 Per-manual Keyclick shapers (with mechanical micro-bounce), tap-loading, pedal & tonewheel voicing.
-    KeyclickShaper click_upper{};
-    KeyclickShaper click_lower{};
-    Biquad pedal_voicing_peak{};
-    Biquad pedal_voicing_lp{};
-    Biquad tonewheel_lp{};
-    double hum_phase{0.0};
-    double hum_gate_env{0.0};
-    double smooth_load{0.0};
-
-    // M5 Multi-stage AO-28 Tube Preamp, Matching Transformer & RC Swell Network.
-    Ao28Preamp ao28{};
-
-    // Pre-Leslie Physically Dispersive Accutronics/Gibbs 3-Spring Reverb Tank.
-    AccutronicsSpringTank spring_tank{};
-
-    // M6 Leslie 122 / 147 Push-Pull 6550 Tube Amplifier + Output Transformer.
-    Leslie6550Amp leslie_amp{};
-
-    // M7 Physical Leslie 122/147 Drivers, 3D Dual-Rotor & Plywood Cabinet Acoustics.
-    LeslieCabinetAcoustics leslie_cab{};
-
-    // Post-Leslie 8-Channel Modulated Studio Room FDN + Early Reflections.
-    StudioRoomFdn room_fdn{};
-
-    // 3-Band Stereo Mastering EQ & Transparent Soft-Knee Limiter.
-    std::array<Biquad, 2> eq_low{};
-    std::array<Biquad, 2> eq_mid{};
-    std::array<Biquad, 2> eq_high{};
-    SmoothStereoLimiter limiter{};
-
-    // Cached parameters for lazy coefficient updates.
-    TonewheelModel cached_tw_model{TonewheelModel::Vintage1958};
-    LeslieModel cached_leslie_model{LeslieModel::Model122};
-    double cached_eq_low{0.0};
-    double cached_eq_mid{0.0};
-    double cached_eq_high{0.0};
-    bool coeffs_initialized{false};
+    // The first block after preparation starts on the settings, without ramps.
+    bool snap_pending{true};
 };
 
 ProductionEngine::ProductionEngine() : dsp_(std::make_unique<DspStorage>()) {}
@@ -102,14 +69,11 @@ Status ProductionEngine::prepare(const RuntimeProfile& profile,
     if (vintage_status != Status::Ok) return vintage_status;
     dsp_->vintage_engine_prepared = true;
 
-    const Status scan_line_status = dsp_->scanner_line.prepare(spec.sample_rate);
-    if (scan_line_status != Status::Ok) return scan_line_status;
+    const Status scan_status = dsp_->scanner.prepare(spec.sample_rate);
+    if (scan_status != Status::Ok) return scan_status;
 
-    const Status scan_rotor_status = dsp_->scanner_rotor.prepare(spec.sample_rate);
-    if (scan_rotor_status != Status::Ok) return scan_rotor_status;
-
-    const Status xo_status = dsp_->leslie_crossover.prepare(spec.sample_rate);
-    if (xo_status != Status::Ok) return xo_status;
+    const Status leslie_status = dsp_->leslie.prepare(spec.sample_rate);
+    if (leslie_status != Status::Ok) return leslie_status;
 
     sample_rate_ = spec.sample_rate;
     max_block_frames_ = spec.max_block_frames;
@@ -125,14 +89,11 @@ Status ProductionEngine::prepare_post_chain(double sample_rate,
         max_block_frames == 0 || max_block_frames > kHardMaxBlockFrames) {
         return Status::InvalidSpec;
     }
-    const Status scan_line_status = dsp_->scanner_line.prepare(sample_rate);
-    if (scan_line_status != Status::Ok) return scan_line_status;
+    const Status scan_status = dsp_->scanner.prepare(sample_rate);
+    if (scan_status != Status::Ok) return scan_status;
 
-    const Status scan_rotor_status = dsp_->scanner_rotor.prepare(sample_rate);
-    if (scan_rotor_status != Status::Ok) return scan_rotor_status;
-
-    const Status xo_status = dsp_->leslie_crossover.prepare(sample_rate);
-    if (xo_status != Status::Ok) return xo_status;
+    const Status leslie_status = dsp_->leslie.prepare(sample_rate);
+    if (leslie_status != Status::Ok) return leslie_status;
 
     dsp_->vintage_engine_prepared = false;
     sample_rate_ = sample_rate;
@@ -156,98 +117,39 @@ Status ProductionEngine::reconfigure_sample_rate(double sample_rate) noexcept {
         if (vint_status != Status::Ok) return vint_status;
     }
 
-    const Status sl_status = dsp_->scanner_line.reconfigure_sample_rate(sample_rate);
-    if (sl_status != Status::Ok) return sl_status;
+    const Status scan_status = dsp_->scanner.reconfigure(sample_rate);
+    if (scan_status != Status::Ok) return scan_status;
 
-    const Status sr_status = dsp_->scanner_rotor.reconfigure_sample_rate(sample_rate);
-    if (sr_status != Status::Ok) return sr_status;
-
-    const Status xo_status = dsp_->leslie_crossover.reconfigure_sample_rate(sample_rate);
-    if (xo_status != Status::Ok) return xo_status;
+    const Status leslie_status = dsp_->leslie.reconfigure(sample_rate);
+    if (leslie_status != Status::Ok) return leslie_status;
 
     sample_rate_ = sample_rate;
-    dsp_->coeffs_initialized = false;
+    reset_dsp_state();
     update_filter_coefficients();
     return Status::Ok;
 }
 
+// Scanner and Leslie crossover are prepared by their callers.
 void ProductionEngine::reset_dsp_state() noexcept {
     if (!dsp_ || sample_rate_ <= 0.0) return;
     const double fs = sample_rate_;
-    const bool is_147 = (extended_.leslie_model == LeslieModel::Model147);
-
-    dsp_->scanner_preamp_voice.set_peaking(fs, 1280.0, 0.85, 1.6);
-    dsp_->scanner_preamp_voice.reset();
-    dsp_->click_upper.prepare(fs);
-    dsp_->click_lower.prepare(fs);
-    dsp_->pedal_voicing_peak.set_peaking(fs, 115.0, 1.1, 2.2);
-    dsp_->pedal_voicing_peak.reset();
-    dsp_->pedal_voicing_lp.set_lowpass(fs, 880.0, 0.72);
-    dsp_->pedal_voicing_lp.reset();
-    dsp_->tonewheel_lp.reset();
-    dsp_->hum_phase = 0.0;
-    dsp_->hum_gate_env = 0.0;
-    dsp_->smooth_load = 0.0;
-
-    dsp_->ao28.prepare(fs);
-    dsp_->spring_tank.prepare(fs);
-    dsp_->leslie_amp.prepare(fs);
-    dsp_->leslie_cab.prepare(fs, is_147);
-    dsp_->room_fdn.prepare(fs);
-    for (auto& eq : dsp_->eq_low) eq.reset();
-    for (auto& eq : dsp_->eq_mid) eq.reset();
-    for (auto& eq : dsp_->eq_high) eq.reset();
-    dsp_->limiter.prepare(fs);
-
-    dsp_->coeffs_initialized = false;
+    dsp_->console.prepare(fs);
+    dsp_->preamp.prepare(fs);
+    dsp_->spring.prepare(fs);
+    dsp_->output.prepare(fs);
+    dsp_->snap_pending = true;
     telemetry_ = {};
 }
 
+// Hands the settings to every stage as smoothing targets.
 void ProductionEngine::update_filter_coefficients() noexcept {
-    if (!prepared_ || !dsp_ || sample_rate_ <= 0.0) return;
-    const double fs = sample_rate_;
-
-    if (!dsp_->coeffs_initialized) {
-        dsp_->scanner_preamp_voice.set_peaking(fs, 1280.0, 0.85, 1.6);
-        dsp_->pedal_voicing_peak.set_peaking(fs, 115.0, 1.1, 2.2);
-        dsp_->pedal_voicing_lp.set_lowpass(fs, 880.0, 0.72);
-        dsp_->ao28.prepare(fs);
-        dsp_->spring_tank.prepare(fs);
-        dsp_->leslie_amp.prepare(fs);
-        dsp_->leslie_cab.prepare(fs, extended_.leslie_model == LeslieModel::Model147);
-        dsp_->room_fdn.prepare(fs);
-        dsp_->limiter.prepare(fs);
-    }
-
-    if (!dsp_->coeffs_initialized || dsp_->cached_tw_model != extended_.tonewheel_model) {
-        // Authentic B-3 matching-transformer / pickup-bus rolloff per generator era.
-        const double fc = (extended_.tonewheel_model == TonewheelModel::RecappedClean) ? 8400.0
-                        : (extended_.tonewheel_model == TonewheelModel::AgedGritty) ? 5100.0
-                        : 6300.0;
-        dsp_->tonewheel_lp.set_lowpass(fs, fc, 0.707);
-        dsp_->cached_tw_model = extended_.tonewheel_model;
-    }
-
-    if (!dsp_->coeffs_initialized || dsp_->cached_leslie_model != extended_.leslie_model) {
-        dsp_->leslie_cab.update_model(extended_.leslie_model == LeslieModel::Model147);
-        dsp_->cached_leslie_model = extended_.leslie_model;
-    }
-
-    if (!dsp_->coeffs_initialized ||
-        dsp_->cached_eq_low != extended_.eq_low_db ||
-        dsp_->cached_eq_mid != extended_.eq_mid_db ||
-        dsp_->cached_eq_high != extended_.eq_high_db) {
-        for (std::size_t ch = 0; ch < 2U; ++ch) {
-            dsp_->eq_low[ch].set_low_shelf(fs, 115.0, extended_.eq_low_db);
-            dsp_->eq_mid[ch].set_peaking(fs, 1000.0, 0.8, extended_.eq_mid_db);
-            dsp_->eq_high[ch].set_high_shelf(fs, 4500.0, extended_.eq_high_db);
-        }
-        dsp_->cached_eq_low = extended_.eq_low_db;
-        dsp_->cached_eq_mid = extended_.eq_mid_db;
-        dsp_->cached_eq_high = extended_.eq_high_db;
-    }
-
-    dsp_->coeffs_initialized = true;
+    if (!prepared_ || !dsp_) return;
+    dsp_->console.set(extended_);
+    dsp_->scanner.set(extended_);
+    dsp_->preamp.set(extended_);
+    dsp_->spring.set(extended_);
+    dsp_->leslie.set(extended_);
+    dsp_->output.set(extended_);
 }
 
 bool ProductionEngine::set_extended_settings(const ExtendedSettings& settings) noexcept {
@@ -397,159 +299,39 @@ Status ProductionEngine::process_split_chain(
         return Status::Ok;
     }
 
-    const double fs = sample_rate_;
-    const double dt = 1.0 / fs;
-    const double expr = std::clamp(expression, 0.0, 1.0);
-    const OversamplingFactor os = extended_.oversampling;
-
-    const double load_alpha = 1.0 - std::exp(-dt / 0.0075);
-    const double hum_att = 1.0 - std::exp(-dt / 0.005);
-    const double hum_rel = 1.0 - std::exp(-dt / 1.50);
-    const double hum_inc = 60.0 * dt;
-    const double hum_gain = ((extended_.tonewheel_model == TonewheelModel::AgedGritty) ? 0.0028
-                           : (extended_.tonewheel_model == TonewheelModel::RecappedClean) ? 0.00045
-                           : 0.00125) * extended_.leakage_level;
-    const double age_click_mult = (extended_.tonewheel_model == TonewheelModel::AgedGritty) ? 1.24
-                                : (extended_.tonewheel_model == TonewheelModel::RecappedClean) ? 0.88
-                                : 1.04;
-
-    ScannerReturnMode scan_ret = ScannerReturnMode::Chorus;
-    (void)scanner_mode_return(extended_.scanner_mode, scan_ret);
-    const bool scanner_is_chorus = (scan_ret == ScannerReturnMode::Chorus);
-    const bool any_vibrato = extended_.vibrato_upper || extended_.vibrato_lower;
-    const bool is_147 = (extended_.leslie_model == LeslieModel::Model147);
-    const double out_gain = std::pow(10.0, extended_.output_gain_db / 20.0);
+    auto& d = *dsp_;
+    d.preamp.expression.target = std::clamp(expression, 0.0, 1.0);
+    if (d.snap_pending) {
+        d.console.snap();
+        d.scanner.snap();
+        d.preamp.snap();
+        d.spring.snap();
+        d.leslie.snap();
+        d.output.snap();
+        d.snap_pending = false;
+    }
 
     float peak_l = 0.0F;
     float peak_r = 0.0F;
 
     for (std::uint32_t i = 0; i < frames; ++i) {
-        // 1. M3 Console: Per-manual phase-accurate 9-contact keyclick + transformer tap-loading + pedal voicing.
-        double u = upper_in.empty() ? 0.0 : upper_in[i];
-        double l = lower_in.empty() ? 0.0 : lower_in[i];
-        double p = pedal_in.empty() ? 0.0 : pedal_in[i];
+        const auto v = d.console.voices(
+            {upper_in.empty() ? 0.0 : upper_in[i],
+             lower_in.empty() ? 0.0 : lower_in[i],
+             pedal_in.empty() ? 0.0 : pedal_in[i]},
+            keyclick_upper.empty() ? 0.0 : keyclick_upper[i],
+            keyclick_lower.empty() ? 0.0 : keyclick_lower[i],
+            busbar_load.empty() ? 0.0 : busbar_load[i]);
+        const double hum = d.console.hum(v);
+        double mono = d.scanner.process(v.upper, v.lower, v.pedal);
+        mono = d.console.rolloff(mono + hum);
+        mono = d.preamp.process(mono);
+        mono = d.spring.process(mono);
 
-        if (extended_.keyclick_level > 0.001) {
-            const double imp_u = keyclick_upper.empty() ? 0.0 : keyclick_upper[i];
-            const double imp_l = keyclick_lower.empty() ? 0.0 : keyclick_lower[i];
-            u += dsp_->click_upper.process(imp_u, extended_.keyclick_level, age_click_mult, fs);
-            l += dsp_->click_lower.process(imp_l, extended_.keyclick_level, age_click_mult, fs);
-        }
-
-        // Authentic pedalboard LC voicing (punchy low-end warmth, smooth upper rolloff).
-        if (p != 0.0 || dsp_->pedal_voicing_lp.z1 != 0.0) {
-            p = dsp_->pedal_voicing_lp.process(dsp_->pedal_voicing_peak.process(p));
-        }
-
-        // Authentic matching-transformer busbar tap-loading (drawbar rob / organic compression).
-        const double load_sample = busbar_load.empty() ? 0.0 : busbar_load[i];
-        dsp_->smooth_load = flush_denormal(dsp_->smooth_load + load_alpha * (load_sample - dsp_->smooth_load));
-        const double load_comp = 1.0 / (1.0 + 0.082 * extended_.tap_loading * dsp_->smooth_load);
-        u *= load_comp;
-        l *= load_comp;
-
-        // Subtle synchronous-motor & power-transformer mains hum (60 + 120 + 180 Hz),
-        // smoothly gated by active organ presence so idle DAW tracks drop to pure digital silence.
-        const double sig_present = (std::fabs(u) + std::fabs(l) + std::fabs(p) > 1.0e-7) ? 1.0 : 0.0;
-        const double hc = sig_present > dsp_->hum_gate_env ? hum_att : hum_rel;
-        dsp_->hum_gate_env = flush_denormal(dsp_->hum_gate_env + hc * (sig_present - dsp_->hum_gate_env));
-        if (dsp_->hum_gate_env < 1.0e-6) dsp_->hum_gate_env = 0.0;
-
-        dsp_->hum_phase += hum_inc;
-        if (dsp_->hum_phase >= 1.0) dsp_->hum_phase -= 1.0;
-        const double hp = kTwoPi * dsp_->hum_phase;
-        const double hum = (dsp_->hum_gate_env > 0.0)
-            ? (hum_gain * dsp_->hum_gate_env * (std::sin(hp) + 0.38 * std::sin(2.0 * hp) + 0.14 * std::sin(3.0 * hp)))
-            : 0.0;
-
-        // 2. M4 Exact 36-State Physical LC ScannerLineFoh + 16-Plate ScannerRotor.
-        // Per-manual routing (Upper/Lower independent; pedals ALWAYS bypass scanner).
-        double organ_mono = 0.0;
-        if (any_vibrato) {
-            const double scan_in = std::clamp(
-                (extended_.vibrato_upper ? u : 0.0) + (extended_.vibrato_lower ? l : 0.0),
-                -8.0, 8.0);
-            ScannerLineFrame line_frame{};
-            ScannerRotorFrame rotor_frame{};
-            if (dsp_->scanner_line.process_frame(scan_in, scan_ret, line_frame) == Status::Ok &&
-                dsp_->scanner_rotor.process_frame(line_frame.taps_volts, extended_.scanner_mode, rotor_frame) == Status::Ok) {
-                const double wet = dsp_->scanner_preamp_voice.process(rotor_frame.output_volts);
-                // Level-calibrated physical LC ladder output:
-                // - Chorus mixes dry + phase-swept LC return for iconic lush C1-C3 shimmer.
-                // - Vibrato uses pure LC scanner return matched to dry bus gain.
-                const double scanned = scanner_is_chorus
-                    ? (0.44 * scan_in + 0.92 * wet)
-                    : (1.75 * wet);
-                const double dry_bypass = (!extended_.vibrato_upper ? u : 0.0) +
-                                          (!extended_.vibrato_lower ? l : 0.0);
-                organ_mono = scanned + dry_bypass + p;
-            } else {
-                organ_mono = u + l + p;
-            }
-        } else {
-            organ_mono = u + l + p;
-        }
-
-        organ_mono = dsp_->tonewheel_lp.process(organ_mono + hum);
-
-        // 3. M5 AO-28 Swell Pedal Loudness Network -> Multi-Stage 12AX7/12AU7/12BH7 Tube Preamp.
-        organ_mono = dsp_->ao28.process_swell(organ_mono, expr, extended_.ao28_swell_contour);
-        if (extended_.ao28_enabled) {
-            organ_mono = dsp_->ao28.process_preamp(organ_mono, extended_.ao28_drive, os);
-        }
-
-        // 4. Pre-Leslie Physically Dispersive Accutronics/Gibbs 3-Spring Reverb Tank.
-        if (extended_.spring_reverb_enabled && extended_.spring_reverb_mix > 0.001) {
-            organ_mono = dsp_->spring_tank.process(
-                organ_mono, extended_.spring_reverb_mix, extended_.spring_reverb_decay);
-        }
-
-        // 5 & 6. M6 Leslie 122/147 6550 Power Amp + Verified 800 Hz LC Crossover + M7 3D Cabinet Acoustics.
-        double left_s = organ_mono;
-        double right_s = organ_mono;
-        if (extended_.leslie_enabled) {
-            const double amp_out = dsp_->leslie_amp.process(
-                organ_mono, extended_.leslie_amp_drive, is_147, os);
-
-            LeslieCrossoverFrame xo_frame{};
-            double treble_v = amp_out * 0.5;
-            double bass_v = amp_out * 0.5;
-            if (dsp_->leslie_crossover.process_frame(std::clamp(amp_out, -32.0, 32.0), xo_frame) == Status::Ok) {
-                treble_v = xo_frame.treble_volts;
-                bass_v = xo_frame.bass_volts;
-            }
-
-            dsp_->leslie_cab.process(
-                treble_v, bass_v,
-                extended_.leslie_speed,
-                extended_.leslie_rise_time,
-                extended_.leslie_fall_time,
-                extended_.leslie_mic_distance,
-                extended_.leslie_mic_spread,
-                extended_.leslie_horn_drum_balance,
-                left_s, right_s);
-        }
-
-        // 7a. Post-Leslie 8-Channel Modulated Studio Room FDN + Early Reflections.
-        if (extended_.room_reverb_enabled && extended_.room_reverb_mix > 0.001) {
-            dsp_->room_fdn.process(
-                left_s, right_s, extended_.room_reverb_mix, extended_.room_reverb_size,
-                left_s, right_s);
-        }
-
-        // 7b. 3-Band Stereo Mastering EQ.
-        if (extended_.eq_enabled) {
-            left_s = dsp_->eq_high[0].process(dsp_->eq_mid[0].process(dsp_->eq_low[0].process(left_s)));
-            right_s = dsp_->eq_high[1].process(dsp_->eq_mid[1].process(dsp_->eq_low[1].process(right_s)));
-        }
-
-        // 7c. Output Gain & Transparent Soft-Knee Peak Limiter.
-        left_s *= out_gain;
-        right_s *= out_gain;
-
-        if (extended_.limiter_enabled) {
-            dsp_->limiter.process(left_s, right_s);
-        }
+        double left_s = mono;
+        double right_s = mono;
+        d.leslie.process(mono, left_s, right_s);
+        d.output.process(left_s, right_s);
 
         const auto fl = static_cast<float>(left_s);
         const auto fr = static_cast<float>(right_s);
@@ -559,10 +341,10 @@ Status ProductionEngine::process_split_chain(
         peak_r = std::max(peak_r, std::fabs(fr));
     }
 
-    telemetry_.horn_angle_turns = dsp_->leslie_cab.horn_angle;
-    telemetry_.drum_angle_turns = dsp_->leslie_cab.drum_angle;
-    telemetry_.horn_hz = dsp_->leslie_cab.horn_hz;
-    telemetry_.drum_hz = dsp_->leslie_cab.drum_hz;
+    telemetry_.horn_angle_turns = dsp_->leslie.cabinet.horn_angle;
+    telemetry_.drum_angle_turns = dsp_->leslie.cabinet.drum_angle;
+    telemetry_.horn_hz = dsp_->leslie.cabinet.horn_hz;
+    telemetry_.drum_hz = dsp_->leslie.cabinet.drum_hz;
     telemetry_.peak_left = peak_l;
     telemetry_.peak_right = peak_r;
     telemetry_.leslie_active = extended_.leslie_enabled;
