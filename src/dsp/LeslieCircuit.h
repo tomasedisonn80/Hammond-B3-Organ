@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Common.h"
+#include "FastMath.h"
+#include "SmallSolve.h"
 
 #include <algorithm>
 #include <array>
@@ -63,6 +65,7 @@ public:
         winding_volts_ = {};
         flux_ = 0.0;
         port_ = dc_port_;
+        previous_port_ = dc_port_;
     }
 
     // volts is the signal across the console connector: differential on the 122,
@@ -97,15 +100,18 @@ public:
         inject(rhs.data(), kB, kP1, flux_ / kHalfPrimaryHenries * b4 * b4);
 
         std::array<double, kMaxNodes> x{};
-        for (std::size_t r = 0; r < nodes_; ++r) {
-            double sum = 0.0;
-            for (std::size_t c = 0; c < nodes_; ++c) sum += inverse_[r][c] * rhs[c];
-            x[r] = sum;
+        for (std::size_t c = 0; c < nodes_; ++c) {
+            const double v = rhs[c];
+            if (v == 0.0) continue;
+            for (std::size_t r = 0; r < nodes_; ++r) x[r] += inverse_columns_[c][r] * v;
         }
         Ports amps{};
-        solve_ports(x, port_, amps, 40, 1.0e-2);
-        for (std::size_t r = 0; r < nodes_; ++r) {
-            for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * amps[p];
+        predict_ports();
+        solve_ports(x, port_, amps, 40, 5.0e-2);
+        for (std::size_t p = 0; p < kPorts; ++p) {
+            const double current = amps[p];
+            if (current == 0.0) continue;
+            for (std::size_t r = 0; r < nodes_; ++r) x[r] += solution_columns_[p][r] * current;
         }
 
         for (std::size_t c = 0; c < cap_count_; ++c) {
@@ -367,8 +373,24 @@ private:
                          admittance_[j][n]);
             }
         }
-        invert(m, inverse_);
-        couple(inverse_);
+        Matrix inverse{};
+        invert(m, inverse);
+        couple(inverse);
+        for (std::size_t r = 0; r < kMaxNodes; ++r) {
+            for (std::size_t c = 0; c < kMaxNodes; ++c) inverse_columns_[c][r] = inverse[r][c];
+            for (std::size_t p = 0; p < kPorts; ++p) solution_columns_[p][r] = solution_[r][p];
+        }
+    }
+
+    // Straight-line guess from the last two solutions, bounded so that a hard
+    // corner cannot throw the guess far.
+    void predict_ports() noexcept {
+        constexpr Ports kReach{0.5, 20.0, 0.5, 20.0, 2.0, 30.0, 10.0, 2.0, 30.0, 10.0};
+        for (std::size_t p = 0; p < kPorts; ++p) {
+            const double last = port_[p];
+            port_[p] = last + std::clamp(last - previous_port_[p], -kReach[p], kReach[p]);
+            previous_port_[p] = last;
+        }
     }
 
     static double softplus(double x, double& slope) noexcept {
@@ -381,9 +403,9 @@ private:
             slope = 0.0;
             return 0.0;
         }
-        const double e = std::exp(x);
+        const double e = fast_exp(x);
         slope = e / (1.0 + e);
-        return std::log1p(e);
+        return fast_log1p(e);
     }
 
     static double grid_current(double vgk, double scale, double& slope) noexcept {
@@ -408,7 +430,7 @@ private:
             const double e1 = vpk / kp * l;
             i[p] = 0.0;
             if (e1 > 1.0e-12) {
-                i[p] = 2.0 * std::pow(e1, ex) / kg1;
+                i[p] = 2.0 * fast_pow(e1, ex) / kg1;
                 const double slope = ex * i[p] / e1;
                 di[p][g] = slope * vpk * s / q;
                 if (v[p] > 1.0e-3) di[p][p] = slope * (l / kp - vpk * vpk * v[g] * s / (q * q * q));
@@ -429,7 +451,7 @@ private:
             const double e1 = vsk / kp * l;
             i[p] = 0.0;
             if (e1 > 1.0e-12) {
-                const double base = 2.0 * std::pow(e1, ex) / kg1;
+                const double base = 2.0 * fast_pow(e1, ex) / kg1;
                 const double knee = std::atan(vpk / kvb);
                 const double slope = ex * base * knee / e1;
                 i[p] = base * knee;
@@ -440,7 +462,7 @@ private:
             const double sum = v[g] + vsk / mu;
             i[s2] = 0.0;
             if (sum > 0.0) {
-                i[s2] = std::pow(sum, ex) / kg2;
+                i[s2] = fast_pow(sum, ex) / kg2;
                 const double slope = ex * i[s2] / sum;
                 di[s2][g] = slope;
                 di[s2][s2] = v[s2] > 1.0 ? slope / mu : 0.0;
@@ -489,22 +511,7 @@ private:
                 subtract_block<3>(r, 7, di, jac[r]);
             }
             // The push-pull transformer couples the pair strongly, so pivot.
-            for (std::size_t c = 0; c < kPorts; ++c) {
-                std::size_t pivot = c;
-                for (std::size_t r = c + 1; r < kPorts; ++r) {
-                    if (std::fabs(jac[r][c]) > std::fabs(jac[pivot][c])) pivot = r;
-                }
-                if (pivot != c) {
-                    std::swap(jac[pivot], jac[c]);
-                    std::swap(f[pivot], f[c]);
-                }
-                const double scale = 1.0 / jac[c][c];
-                for (std::size_t r = c + 1; r < kPorts; ++r) {
-                    const double m = jac[r][c] * scale;
-                    for (std::size_t k = c; k < kPorts; ++k) jac[r][k] -= m * jac[c][k];
-                    f[r] -= m * f[c];
-                }
-            }
+            eliminate<kPorts, true>(jac, f, std::make_index_sequence<kPorts>{});
             double worst = 0.0;
             for (std::size_t r = kPorts; r-- > 0;) {
                 for (std::size_t c = r + 1; c < kPorts; ++c) f[r] -= jac[r][c] * f[c];
@@ -580,8 +587,10 @@ private:
     Vector dc_{};
     Ports dc_port_{};
     Ports port_{};
+    Ports previous_port_{};
     Vector fixed_rhs_{};
-    Matrix inverse_{};
+    Matrix inverse_columns_{};
+    std::array<Vector, kPorts> solution_columns_{};
     std::array<Ports, kMaxNodes> solution_{};
     PortMatrix coupling_{};
 };
