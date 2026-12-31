@@ -52,7 +52,7 @@ struct LeslieCabinetAcoustics {
         wood_alpha_ = 1.0 - std::exp(-kTwoPi * 2650.0 / fs);
         drum_split_alpha_ = 1.0 - std::exp(-kTwoPi * 200.0 / fs);
         v21_throat.set_peaking(fs, 2150.0, 1.15, 2.5);
-        v21_rolloff.set_lowpass(fs, is_147 ? 6900.0 : 6100.0, 0.68);
+        v21_rolloff.set_matched_lowpass(fs, is_147 ? 6900.0 : 6100.0, 0.68);
         woofer_hp.set_highpass(fs, 32.0, 0.707);
         woofer_port.set_peaking(fs, 85.0, 1.25, 2.3);
         woofer_body.set_peaking(fs, 215.0, 1.35, 1.9);
@@ -62,7 +62,7 @@ struct LeslieCabinetAcoustics {
 
     // Horn driver rolloff, continuously between the 122 and the 147.
     void update_model(double blend_147) noexcept {
-        v21_rolloff.set_lowpass(fs_, 6100.0 + 800.0 * blend_147, 0.68);
+        v21_rolloff.set_matched_lowpass(fs_, 6100.0 + 800.0 * blend_147, 0.68);
     }
 
     void reset() noexcept {
