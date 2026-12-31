@@ -278,7 +278,7 @@ void test_runtime_validation(const RuntimeProfile& nominal) {
     const auto inf = std::numeric_limits<double>::infinity();
     const auto tiny = std::numeric_limits<double>::denorm_min();
     CHECK(hammond::validate_runtime_profile(RuntimeProfile{}, 48000) == Status::InvalidProfile);
-    for (double rate : {0.0, -1.0, 22050.0, 44100.5, 48000.1, 192000.0, nan, inf, -inf}) {
+    for (double rate : {0.0, -1.0, 11025.0, 22049.0, 384001.0, 768000.0, nan, inf, -inf}) {
         CHECK(!hammond::is_supported_sample_rate(rate));
         CHECK(hammond::validate_runtime_profile(nominal, rate) == Status::InvalidSpec);
     }

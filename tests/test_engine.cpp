@@ -591,7 +591,7 @@ void test_prepare_atomicity_and_profile_ownership(const RuntimeProfile& nominal)
         CHECK(state_of(engine) == before);
         check_continuation(engine, reference);
     };
-    for (const double rate : {0.0, -48000.0, 22050.0, 48000.5,
+    for (const double rate : {0.0, -48000.0, 11025.0, 768000.0,
                               std::numeric_limits<double>::quiet_NaN(),
                               std::numeric_limits<double>::infinity()})
         reject(profile, ProcessSpec{rate, max_block, 123, 900}, Status::InvalidSpec);

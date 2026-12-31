@@ -573,7 +573,7 @@ void test_lifecycle_and_failed_prepare(const RuntimeProfile& profile) {
 
     const std::array invalid_specs{
         ProcessSpec{0.0, 1024, 100, 0}, ProcessSpec{-1.0, 1024, 100, 0},
-        ProcessSpec{22050.0, 1024, 100, 0},
+        ProcessSpec{11025.0, 1024, 100, 0},
         ProcessSpec{std::numeric_limits<double>::quiet_NaN(), 1024, 100, 0},
         ProcessSpec{std::numeric_limits<double>::infinity(), 1024, 100, 0},
         ProcessSpec{-std::numeric_limits<double>::infinity(), 1024, 100, 0},

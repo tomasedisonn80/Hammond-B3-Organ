@@ -376,7 +376,7 @@ void test_all_rate_pairs(const RuntimeProfile& profile, Observations& observed) 
             same_bits(phases(sources), before);
             CHECK(pedals == original_pedals);
             ++observed.rate_changes;
-            CHECK(sources.reconfigure_sample_rate(192000.0) == Status::InvalidSpec);
+            CHECK(sources.reconfigure_sample_rate(768000.0) == Status::InvalidSpec);
             CHECK(sources.reconfigure_sample_rate(std::numeric_limits<double>::quiet_NaN()) ==
                   Status::InvalidSpec);
             same_bits(phases(sources), before);

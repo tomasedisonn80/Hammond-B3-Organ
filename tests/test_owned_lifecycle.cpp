@@ -492,7 +492,7 @@ void test_rate_rollback(const RuntimeProfile& profile) {
     for (const auto mode : {ContactMode::Ideal, ContactMode::LinearTravel}) {
         auto ordinary = warm(profile, mode, 48000.0);
         change_rate(*ordinary, 96000.0);
-        for (const double rate : {0.0, -48000.0, 32000.0,
+        for (const double rate : {0.0, -48000.0, 16000.0,
                                   std::numeric_limits<double>::infinity(),
                                   std::numeric_limits<double>::quiet_NaN()}) {
             rejected_rate(*ordinary, rate, Status::InvalidSpec);

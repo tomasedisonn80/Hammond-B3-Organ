@@ -235,7 +235,7 @@ void check_rejections_and_precedence() {
     CHECK(crossover.process_frame(1.0, output) == Status::Ok);
     const auto state_before = crossover.state();
     const double residual_before = crossover.preparation_residual();
-    for (const auto rate : std::array<double, 6>{0.0, -1.0, 32000.0, 88200.0, infinity, nan}) {
+    for (const auto rate : std::array<double, 6>{0.0, -1.0, 16000.0, 768000.0, infinity, nan}) {
         CHECK(crossover.prepare(rate) == Status::InvalidSpec);
         CHECK(crossover.reconfigure_sample_rate(rate) == Status::InvalidSpec);
         CHECK(crossover.state() == state_before);

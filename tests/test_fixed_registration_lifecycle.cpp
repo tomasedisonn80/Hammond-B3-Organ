@@ -586,10 +586,10 @@ void rejected_restore(const Engine& original, const ControlSnapshot& bad) {
 
 void rejection_continuation(const RuntimeProfile& profile) {
     const std::array<double, 7> bad_rates{
-        0.0, -48000.0, 32000.0, 88200.0,
+        0.0, -48000.0, 16000.0, 768000.0,
         std::numeric_limits<double>::quiet_NaN(),
         std::numeric_limits<double>::infinity(),
-        std::nextafter(48000.0, std::numeric_limits<double>::infinity())};
+        std::nextafter(384000.0, std::numeric_limits<double>::infinity())};
     for (const auto rate : kRates) {
         for (const bool cancelled : {false, true}) {
             for (const bool clean_cache : {false, true}) {

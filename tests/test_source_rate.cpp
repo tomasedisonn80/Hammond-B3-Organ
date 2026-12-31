@@ -178,7 +178,7 @@ void test_unprepared_and_prepare_rate(const RuntimeProfile& profile,
     bank.process_frame(output);
     CHECK(output == Frame{});
 
-    CHECK(bank.prepare(profile, 22050.0, kSeed) == Status::InvalidSpec);
+    CHECK(bank.prepare(profile, 11025.0, kSeed) == Status::InvalidSpec);
     CHECK(!bank.prepared() && bank.sample_rate() == 0.0);
     for (const double rate : kRates) {
         CHECK(bank.prepare(profile, rate, kSeed) == Status::Ok);
@@ -246,11 +246,11 @@ void test_same_rate_is_exact_noop(const RuntimeProfile& profile, Observations& o
 
 void test_invalid_rates(const RuntimeProfile& profile, Observations& observed) {
     const std::array<double, 17> invalid{
-        0.0, -0.0, -44100.0, -48000.0, -96000.0, 1.0, 22050.0, 88200.0, 192000.0,
+        0.0, -0.0, -44100.0, -48000.0, -96000.0, 1.0, 11025.0, 500000.0, 768000.0,
         std::numeric_limits<double>::denorm_min(), std::numeric_limits<double>::max(),
         std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
-        -std::numeric_limits<double>::infinity(), std::nextafter(44100.0, 0.0),
-        std::nextafter(48000.0, 96000.0), std::nextafter(96000.0, 0.0)};
+        -std::numeric_limits<double>::infinity(), std::nextafter(22050.0, 0.0),
+        std::nextafter(384000.0, 1.0e9), 8000.0};
     for (const double rate : kRates) {
         TonewheelBank bank;
         CHECK(bank.prepare(profile, rate, kSeed) == Status::Ok);

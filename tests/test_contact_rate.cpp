@@ -439,9 +439,9 @@ void supported_duration_extremes_and_endpoint_clamping() {
 
 void invalid_rates_and_prepare_are_atomic() {
     const std::array<double, 16> invalid{
-        0.0, -0.0, -1.0, 1.0, 32000.0, 88200.0, 192000.0,
-        std::nextafter(44100.0, 0.0), std::nextafter(44100.0, 48000.0),
-        std::nextafter(48000.0, 44100.0), std::nextafter(96000.0, 192000.0),
+        0.0, -0.0, -1.0, 1.0, 16000.0, 500000.0, 768000.0,
+        std::nextafter(22050.0, 0.0), std::nextafter(384000.0, 1.0e9),
+        8000.0, 1.0e6,
         std::numeric_limits<double>::denorm_min(), std::numeric_limits<double>::max(),
         std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
         std::numeric_limits<double>::quiet_NaN()};
@@ -457,7 +457,7 @@ void invalid_rates_and_prepare_are_atomic() {
         ++evidence.rejected_migrations;
         CHECK(empty.sample_rate() == 0.0 && !empty.prepared());
     }
-    CHECK(empty.prepare(make_nominal_contact_profile(), 32000.0) == Status::InvalidSpec);
+    CHECK(empty.prepare(make_nominal_contact_profile(), 16000.0) == Status::InvalidSpec);
     CHECK(empty.sample_rate() == 0.0 && !empty.prepared());
 
     for (const double rate : kRates) {
@@ -483,7 +483,7 @@ void invalid_rates_and_prepare_are_atomic() {
             bad_profile.keys[1][60].release_seconds = std::numeric_limits<double>::quiet_NaN();
             CHECK(bank.prepare(bad_profile, 96000.0) == Status::InvalidProfile);
             same_future(bank, expected);
-            CHECK(bank.prepare(profile, 32000.0) == Status::InvalidSpec);
+            CHECK(bank.prepare(profile, 16000.0) == Status::InvalidSpec);
             same_future(bank, expected);
             CHECK(bank.sample_rate() == rate);
             CHECK(bank.prepare(profile, 96000.0) == Status::Ok);

@@ -32,7 +32,7 @@ constexpr double max_energy_joules = 1.0e6;
 constexpr double maximum_preparation_residual = 1.0e-12;
 
 [[nodiscard]] bool valid_rate(double rate) noexcept {
-    return rate == 44100.0 || rate == 48000.0 || rate == 96000.0 || rate == 192000.0;
+    return rate >= 22050.0 && rate <= 384000.0;
 }
 
 [[nodiscard]] bool valid_load(double resistance) noexcept {

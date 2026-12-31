@@ -371,8 +371,8 @@ void test_unprepared_and_diagnostics(const RuntimeProfile& profile) {
         for (double sample : output) CHECK(sample == 0.0);
         CHECK(!bank.prepared());
     }
-    const std::array<double, 8> invalid_rates{0.0, -48000.0, 32000.0, 44100.5,
-        192000.0, std::numeric_limits<double>::infinity(),
+    const std::array<double, 8> invalid_rates{0.0, -48000.0, 16000.0, 22049.0,
+        768000.0, std::numeric_limits<double>::infinity(),
         -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()};
     for (double rate : invalid_rates) {
         CHECK(bank.prepare(profile, rate, kSeed) == Status::InvalidSpec);
@@ -412,7 +412,7 @@ void test_failed_prepare_preserves_future(const RuntimeProfile& profile) {
         advance_equal(bank, control, 257);
     };
     rejected(profile, 0.0, Status::InvalidSpec);
-    rejected(profile, 96001.0, Status::InvalidSpec);
+    rejected(profile, 384001.0, Status::InvalidSpec);
     rejected(profile, std::numeric_limits<double>::quiet_NaN(), Status::InvalidSpec);
     rejected(RuntimeProfile{}, 48000.0, Status::InvalidProfile);
 

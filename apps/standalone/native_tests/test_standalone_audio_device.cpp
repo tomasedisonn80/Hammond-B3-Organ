@@ -323,7 +323,7 @@ void test_matrix(const RuntimeProfile& profile) {
 void test_rejections_and_reopen(const RuntimeProfile& profile, const std::string& name) {
     Session session;
     AudioDevice device;
-    for (const auto rate : std::array{-1, 0, 22050, 44101, 192000}) {
+    for (const auto rate : std::array{-1, 0, 11025, 22049, 768000}) {
         AudioDeviceConfig config;
         config.sample_rate = rate;
         refused_open(device, session, profile, config);

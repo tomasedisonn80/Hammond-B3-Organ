@@ -1,0 +1,158 @@
+// Audio render tests for the full production chain: every accepted sample rate
+// renders sanely, and no setting change clicks while a chord is held.
+
+#include "TestSupport.h"
+#include "hammond/ProductionEngine.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <functional>
+#include <iostream>
+#include <vector>
+
+namespace {
+
+using namespace hammond;
+constexpr std::uint32_t kBlock = 256;
+
+struct Render {
+    std::vector<float> left;
+    std::vector<float> right;
+};
+
+void render(ProductionEngine& engine, double seconds, Render& out) {
+    std::array<float, kBlock> l{};
+    std::array<float, kBlock> r{};
+    const auto blocks = static_cast<std::size_t>(seconds * engine.sample_rate() / kBlock) + 1U;
+    for (std::size_t b = 0; b < blocks; ++b) {
+        CHECK(engine.process_stereo(kBlock, l, r, {}).status == Status::Ok);
+        out.left.insert(out.left.end(), l.begin(), l.end());
+        out.right.insert(out.right.end(), r.begin(), r.end());
+    }
+}
+
+void hold_chord(ProductionEngine& engine, const ExtendedSettings& settings, double rate) {
+    CHECK(engine.prepare(load_test_profile(), {rate, kBlock, 1, 0}) == Status::Ok);
+    ControlSnapshot controls{};
+    controls.drawbars[0][1] = {8, 8, 8, 0, 0, 0, 0, 0, 0};
+    CHECK(engine.restore_controls(controls));
+    CHECK(engine.set_extended_settings(settings));
+    const std::array<Event, 2> chord{{
+        {0, EventType::NoteOn, Manual::Upper, 48, 110.0},
+        {0, EventType::NoteOn, Manual::Upper, 55, 110.0},
+    }};
+    std::array<float, kBlock> l{};
+    std::array<float, kBlock> r{};
+    CHECK(engine.process_stereo(kBlock, l, r, chord).status == Status::Ok);
+}
+
+// Largest second difference: a step or kink stands far above a smooth signal.
+double roughness(const Render& audio, std::size_t begin, std::size_t end) {
+    double worst = 0.0;
+    for (const auto* ch : {&audio.left, &audio.right}) {
+        for (std::size_t i = std::max<std::size_t>(begin, 2); i < std::min(end, ch->size()); ++i) {
+            const double d = static_cast<double>((*ch)[i]) - 2.0 * (*ch)[i - 1] + (*ch)[i - 2];
+            worst = std::max(worst, std::fabs(d));
+        }
+    }
+    return worst;
+}
+
+void test_sample_rates() {
+    for (const double rate : {22050.0, 44100.0, 47999.5, 48000.0, 88200.0, 96000.0,
+                              176400.0, 192000.0, 384000.0}) {
+        ExtendedSettings s{};
+        s.vibrato_upper = true;
+        s.room_reverb_enabled = true;
+        s.oversampling = OversamplingFactor::X4;
+        ProductionEngine engine;
+        hold_chord(engine, s, rate);
+        Render audio;
+        render(engine, 0.5, audio);
+        double peak = 0.0;
+        for (const float v : audio.left) {
+            CHECK(std::isfinite(v));
+            peak = std::max(peak, std::fabs(static_cast<double>(v)));
+        }
+        std::cout << "rate " << rate << " peak " << peak << '\n';
+        CHECK(peak > 0.01 && peak <= 1.0);
+    }
+    ProductionEngine engine;
+    for (const double rate : {0.0, 8000.0, 500000.0, std::nan("")}) {
+        CHECK(engine.prepare(load_test_profile(), {rate, kBlock, 1, 0}) == Status::InvalidSpec);
+    }
+}
+
+struct Change {
+    const char* name;
+    std::function<void(ExtendedSettings&)> setup;
+    std::function<void(ExtendedSettings&)> apply;
+};
+
+void test_no_clicks() {
+    using S = ExtendedSettings;
+    const auto none = [](S&) {};
+    const auto vib = [](S& s) { s.vibrato_upper = true; };
+    const auto room = [](S& s) { s.room_reverb_enabled = true; };
+    const auto eq = [](S& s) { s.eq_enabled = true; s.eq_low_db = 9.0; s.eq_high_db = -9.0; };
+    const std::vector<Change> changes{
+        {"leslie off", none, [](S& s) { s.leslie_enabled = false; }},
+        {"leslie on", [](S& s) { s.leslie_enabled = false; }, [](S& s) { s.leslie_enabled = true; }},
+        {"leslie model", none, [](S& s) { s.leslie_model = LeslieModel::Model147; }},
+        {"leslie speed", none, [](S& s) { s.leslie_speed = LeslieSpeed::Fast; }},
+        {"amp drive", none, [](S& s) { s.leslie_amp_drive = 1.0; }},
+        {"mic distance", none, [](S& s) { s.leslie_mic_distance = 1.0; }},
+        {"mic spread", none, [](S& s) { s.leslie_mic_spread = 0.0; }},
+        {"horn balance", none, [](S& s) { s.leslie_horn_drum_balance = 1.0; }},
+        {"ao28 off", none, [](S& s) { s.ao28_enabled = false; }},
+        {"ao28 drive", none, [](S& s) { s.ao28_drive = 1.0; }},
+        {"oversampling", none, [](S& s) { s.oversampling = OversamplingFactor::X4; }},
+        {"no oversampling", none, [](S& s) { s.oversampling = OversamplingFactor::X1; }},
+        {"spring off", none, [](S& s) { s.spring_reverb_enabled = false; }},
+        {"spring mix", none, [](S& s) { s.spring_reverb_mix = 1.0; }},
+        {"vibrato on", none, vib},
+        {"vibrato off", vib, [](S& s) { s.vibrato_upper = false; }},
+        {"scanner depth", vib, [](S& s) { s.scanner_mode = ScannerMode::C1; }},
+        {"scanner chorus to vibrato", vib, [](S& s) { s.scanner_mode = ScannerMode::V3; }},
+        {"tonewheel model", none, [](S& s) { s.tonewheel_model = TonewheelModel::AgedGritty; }},
+        {"leakage", none, [](S& s) { s.leakage_level = 1.0; }},
+        {"tap loading", none, [](S& s) { s.tap_loading = 1.0; }},
+        {"room on", none, room},
+        {"room size", room, [](S& s) { s.room_reverb_size = 1.0; }},
+        {"eq on", none, eq},
+        {"eq off", eq, [](S& s) { s.eq_enabled = false; }},
+        {"output gain", none, [](S& s) { s.output_gain_db = -18.0; }},
+        {"limiter off", [](S& s) { s.output_gain_db = 12.0; },
+         [](S& s) { s.limiter_enabled = false; s.output_gain_db = 0.0; }},
+    };
+
+    bool clean = true;
+    for (const auto& change : changes) {
+        ExtendedSettings settings{};
+        change.setup(settings);
+        ProductionEngine engine;
+        hold_chord(engine, settings, 48000.0);
+        Render audio;
+        render(engine, 1.0, audio);
+        const std::size_t at = audio.left.size();
+        change.apply(settings);
+        CHECK(engine.set_extended_settings(settings));
+        render(engine, 1.0, audio);
+        // Reference: the signal before the change and well after it.
+        const double steady = std::max(roughness(audio, at - 24000, at),
+                                       roughness(audio, at + 24000, audio.left.size()));
+        const double ratio = roughness(audio, at, at + 4800) / steady;
+        std::cout << change.name << ": " << ratio << '\n';
+        if (ratio > 2.0) clean = false;
+    }
+    CHECK(clean);
+}
+
+} // namespace
+
+int main() {
+    test_sample_rates();
+    test_no_clicks();
+    return EXIT_SUCCESS;
+}

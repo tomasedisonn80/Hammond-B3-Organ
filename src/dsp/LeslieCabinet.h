@@ -1,0 +1,253 @@
+#pragma once
+
+#include "Common.h"
+#include "hammond/ProductionParams.h"
+
+namespace hammond::dsp {
+
+// ============================================================================
+// M7 Physical Leslie 122/147 Drivers, 3D Dual-Rotor & Plywood Cabinet Acoustics
+// ============================================================================
+struct LeslieCabinetAcoustics {
+    Biquad v21_throat{};
+    Biquad v21_rolloff{};
+    Biquad woofer_hp{};
+    Biquad woofer_port{};
+    Biquad woofer_body{};
+    Biquad woofer_cone_lp{};
+
+    double horn_angle{0.08};
+    double drum_angle{0.31};
+    double horn_hz{0.80};
+    double drum_hz{0.67};
+    double flutter_phase{0.0};
+
+    OnePole horn_band_split{};
+
+    FractionalDelay<8192> horn_delay_lo{};
+    FractionalDelay<8192> horn_delay_hi{};
+    FractionalDelay<8192> drum_delay{};
+
+    OnePole horn_baffle_l{};
+    OnePole horn_baffle_r{};
+    OnePole drum_baffle_l{};
+    OnePole drum_baffle_r{};
+    OnePole cab_refl_l{};
+    OnePole cab_refl_r{};
+
+    double fs_{48000.0};
+    double dt_{1.0 / 48000.0};
+    double inv_c_fs_{48000.0 / 343.0};
+    double split_alpha_{0.27};
+    double wood_alpha_{0.29};
+    double brake_alpha_{0.00017};
+    double r1_off_{74.4}, r2_off_{127.2}, r3_off_{184.8};
+
+    void prepare(double fs, bool is_147) noexcept {
+        fs_ = fs;
+        dt_ = 1.0 / fs;
+        inv_c_fs_ = fs / 343.0;
+        split_alpha_ = 1.0 - std::exp(-kTwoPi * 2400.0 / fs);
+        wood_alpha_ = 1.0 - std::exp(-kTwoPi * 2650.0 / fs);
+        brake_alpha_ = 1.0 - std::exp(-dt_ / 0.12);
+        r1_off_ = 0.00155 * fs;
+        r2_off_ = 0.00265 * fs;
+        r3_off_ = 0.00385 * fs;
+        v21_throat.set_peaking(fs, 2150.0, 1.15, 2.5);
+        v21_rolloff.set_lowpass(fs, is_147 ? 6900.0 : 6100.0, 0.68);
+        woofer_hp.set_highpass(fs, 32.0, 0.707);
+        woofer_port.set_peaking(fs, 85.0, 1.25, 2.3);
+        woofer_body.set_peaking(fs, 215.0, 1.35, 1.9);
+        woofer_cone_lp.set_lowpass(fs, 960.0, 0.707);
+        reset();
+    }
+
+    // Horn driver rolloff, continuously between the 122 and the 147.
+    void update_model(double blend_147) noexcept {
+        v21_rolloff.set_lowpass(fs_, 6100.0 + 800.0 * blend_147, 0.68);
+    }
+
+    void reset() noexcept {
+        v21_throat.reset();
+        v21_rolloff.reset();
+        woofer_hp.reset();
+        woofer_port.reset();
+        woofer_body.reset();
+        woofer_cone_lp.reset();
+        horn_angle = 0.08;
+        drum_angle = 0.31;
+        horn_hz = 0.80;
+        drum_hz = 0.67;
+        flutter_phase = 0.0;
+        horn_band_split.reset();
+        horn_delay_lo.reset();
+        horn_delay_hi.reset();
+        drum_delay.reset();
+        horn_baffle_l.reset();
+        horn_baffle_r.reset();
+        drum_baffle_l.reset();
+        drum_baffle_r.reset();
+        cab_refl_l.reset();
+        cab_refl_r.reset();
+    }
+
+    void process(double treble_volts,
+                 double bass_volts,
+                 LeslieSpeed speed,
+                 double rise_time,
+                 double fall_time,
+                 double mic_distance,
+                 double mic_spread,
+                 double horn_drum_balance,
+                 double& out_l,
+                 double& out_r) noexcept {
+        double horn_drv = v21_rolloff.process(v21_throat.process(treble_volts));
+        horn_drv = smooth_tanh(horn_drv * 0.72) * 1.38;
+
+        double drum_drv = woofer_cone_lp.process(
+            woofer_body.process(woofer_port.process(woofer_hp.process(bass_volts))));
+        drum_drv = smooth_tanh(drum_drv * 0.68) * 1.46;
+
+        const double horn_target = (speed == LeslieSpeed::Fast) ? 6.67
+                                 : (speed == LeslieSpeed::Slow) ? 0.80 : 0.0;
+        const double drum_target = (speed == LeslieSpeed::Fast) ? 5.70
+                                 : (speed == LeslieSpeed::Slow) ? 0.67 : 0.0;
+        const double rise_scale = 0.5 + std::clamp(rise_time, 0.0, 1.0) * 1.5;
+        const double fall_scale = 0.5 + std::clamp(fall_time, 0.0, 1.0) * 1.5;
+
+        const double horn_tau = (horn_target >= horn_hz) ? (0.82 * rise_scale) : (1.18 * fall_scale);
+        const double drum_tau = (drum_target >= drum_hz) ? (4.90 * rise_scale) : (6.10 * fall_scale);
+
+        // Accurate first-order Taylor for dt/tau << 1 (dt/tau < 5e-4, accuracy < 1e-7, zero std::exp).
+        const double h_alpha = dt_ / std::max(0.05, horn_tau);
+        const double d_alpha = dt_ / std::max(0.05, drum_tau);
+        horn_hz += h_alpha * (horn_target - horn_hz);
+        drum_hz += d_alpha * (drum_target - drum_hz);
+        if (speed == LeslieSpeed::Stop && horn_hz < 0.02) horn_hz = 0.0;
+        if (speed == LeslieSpeed::Stop && drum_hz < 0.02) drum_hz = 0.0;
+
+        flutter_phase += 0.37 * dt_;
+        if (flutter_phase >= 1.0) flutter_phase -= 1.0;
+        const double flutter = 1.0 + 0.003 * std::sin(kTwoPi * flutter_phase);
+
+        if (speed == LeslieSpeed::Stop && horn_hz == 0.0) {
+            double diff = 0.08 - horn_angle;
+            if (diff > 0.5) diff -= 1.0;
+            if (diff < -0.5) diff += 1.0;
+            horn_angle += diff * brake_alpha_;
+        } else {
+            horn_angle += horn_hz * flutter * dt_;
+        }
+        if (horn_angle >= 1.0) horn_angle -= 1.0;
+        if (horn_angle < 0.0) horn_angle += 1.0;
+
+        drum_angle += drum_hz * (2.0 - flutter) * dt_;
+        if (drum_angle >= 1.0) drum_angle -= 1.0;
+
+        const double horn_lo = horn_band_split.process(horn_drv, split_alpha_);
+        const double horn_hi = horn_drv - horn_lo;
+
+        horn_delay_lo.push(horn_lo);
+        horn_delay_hi.push(horn_hi);
+        drum_delay.push(drum_drv);
+
+        const double dist_m = 0.28 + std::clamp(mic_distance, 0.0, 1.0) * 1.22;
+        const double spread = std::clamp(mic_spread, 0.0, 1.0);
+        const double half_ang_h = 0.5 * spread * kPi;
+        const double half_ang_d = 0.5 * (spread * 0.45) * kPi;
+
+        const double ha = horn_angle * kTwoPi;
+        const double da = drum_angle * kTwoPi;
+        const double cos_ha = std::cos(ha), sin_ha = std::sin(ha);
+        const double cos_da = std::cos(da), sin_da = std::sin(da);
+        const double cos_mh = std::cos(half_ang_h), sin_mh = std::sin(half_ang_h);
+        const double cos_md = std::cos(half_ang_d), sin_md = std::sin(half_ang_d);
+
+        // Angle-addition identities save 4 trig calls per sample!
+        const double cos_hl = cos_ha * cos_mh + sin_ha * sin_mh;
+        const double cos_hr = cos_ha * cos_mh - sin_ha * sin_mh;
+        const double cos_dl = cos_da * cos_md + sin_da * sin_md;
+        const double cos_dr = cos_da * cos_md - sin_da * sin_md;
+
+        constexpr double kHornR = 0.19;
+        constexpr double kDrumR = 0.165;
+        const double d2h = dist_m * dist_m + kHornR * kHornR;
+        const double d2d = dist_m * dist_m + kDrumR * kDrumR;
+        const double dist_hl = std::sqrt(d2h - 2.0 * dist_m * kHornR * cos_hl);
+        const double dist_hr = std::sqrt(d2h - 2.0 * dist_m * kHornR * cos_hr);
+        const double dist_dl = std::sqrt(d2d - 2.0 * dist_m * kDrumR * cos_dl);
+        const double dist_dr = std::sqrt(d2d - 2.0 * dist_m * kDrumR * cos_dr);
+
+        const double del_hl = dist_hl * inv_c_fs_;
+        const double del_hr = dist_hr * inv_c_fs_;
+        const double del_dl = dist_dl * inv_c_fs_;
+        const double del_dr = dist_dr * inv_c_fs_;
+
+        const double att_hl = dist_m / std::max(0.12, dist_hl);
+        const double att_hr = dist_m / std::max(0.12, dist_hr);
+        const double att_dl = dist_m / std::max(0.12, dist_dl);
+        const double att_dr = dist_m / std::max(0.12, dist_dr);
+
+        // Chebyshev T4(cos x) = 8*c^4 - 8*c^2 + 1 gives exact cos(4x) with ZERO trig calls!
+        const double c_hl2 = cos_hl * cos_hl;
+        const double c_hr2 = cos_hr * cos_hr;
+        const double cos4_l = 8.0 * c_hl2 * c_hl2 - 8.0 * c_hl2 + 1.0;
+        const double cos4_r = 8.0 * c_hr2 * c_hr2 - 8.0 * c_hr2 + 1.0;
+        const double louver_l = 1.0 - 0.11 * (0.5 - 0.5 * cos4_l);
+        const double louver_r = 1.0 - 0.11 * (0.5 - 0.5 * cos4_r);
+
+        const double fwd_hl = 0.5 + 0.5 * cos_hl;
+        const double fwd_hr = 0.5 + 0.5 * cos_hr;
+        const double rear_hl = 0.5 - 0.5 * cos_hl;
+        const double rear_hr = 0.5 - 0.5 * cos_hr;
+
+        const double dir_lo_l = (0.68 + 0.32 * cos_hl) * louver_l;
+        const double dir_lo_r = (0.68 + 0.32 * cos_hr) * louver_r;
+        const double dir_hi_l = (0.20 + 0.80 * fwd_hl * fwd_hl + 0.11 * rear_hl * rear_hl) * louver_l;
+        const double dir_hi_r = (0.20 + 0.80 * fwd_hr * fwd_hr + 0.11 * rear_hr * rear_hr) * louver_r;
+
+        const double direct_hl = (horn_delay_lo.read(del_hl) * dir_lo_l
+                                + horn_delay_hi.read(del_hl) * dir_hi_l) * att_hl;
+        const double direct_hr = (horn_delay_lo.read(del_hr) * dir_lo_r
+                                + horn_delay_hi.read(del_hr) * dir_hi_r) * att_hr;
+
+        const double baffle_c_l = std::clamp(0.24 + 0.72 * fwd_hl, 0.14, 0.96);
+        const double baffle_c_r = std::clamp(0.24 + 0.72 * fwd_hr, 0.14, 0.96);
+        const double hl_dir = horn_baffle_l.process(direct_hl, baffle_c_l);
+        const double hr_dir = horn_baffle_r.process(direct_hr, baffle_c_r);
+
+        // Internal plywood cabinet wall early reflections (opposite/side horn radiation).
+        const double r1_del = del_hl + r1_off_;
+        const double r2_del = del_hr + r2_off_;
+        const double r3_del = 0.5 * (del_hl + del_hr) + r3_off_;
+        const double sin_hl = sin_ha * cos_mh - cos_ha * sin_mh;
+        const double sin_hr = sin_ha * cos_mh + cos_ha * sin_mh;
+        // cos(theta + 2.15) = -0.54735*cos - 0.83690*sin (zero extra trig!).
+        const double side_l = 0.5 + 0.5 * (-0.54735 * cos_hl - 0.83690 * sin_hl);
+        const double side_r = 0.5 + 0.5 * (-0.54735 * cos_hr + 0.83690 * sin_hr);
+        const double refl_raw_l = (horn_delay_lo.read(r1_del) + 0.45 * horn_delay_hi.read(r1_del)) * (0.45 + 0.55 * side_l)
+                                + horn_delay_lo.read(r3_del) * 0.40;
+        const double refl_raw_r = (horn_delay_lo.read(r2_del) + 0.45 * horn_delay_hi.read(r2_del)) * (0.45 + 0.55 * side_r)
+                                + horn_delay_lo.read(r3_del) * 0.40;
+        const double cab_l = cab_refl_l.process(refl_raw_l, wood_alpha_);
+        const double cab_r = cab_refl_r.process(refl_raw_r, wood_alpha_);
+        const double refl_mix = 0.24 + 0.22 * std::clamp(mic_distance, 0.0, 1.0);
+
+        const double hl = hl_dir + cab_l * refl_mix;
+        const double hr = hr_dir + cab_r * refl_mix;
+
+        const double dl_raw = drum_delay.read(del_dl) * (0.68 + 0.32 * cos_dl) * att_dl;
+        const double dr_raw = drum_delay.read(del_dr) * (0.68 + 0.32 * cos_dr) * att_dr;
+        const double dl_alpha = std::clamp(0.32 + 0.50 * (0.5 + 0.5 * cos_dl), 0.18, 0.90);
+        const double dr_alpha = std::clamp(0.32 + 0.50 * (0.5 + 0.5 * cos_dr), 0.18, 0.90);
+        const double dl = drum_baffle_l.process(dl_raw, dl_alpha);
+        const double dr = drum_baffle_r.process(dr_raw, dr_alpha);
+
+        const double h_gain = std::clamp(horn_drum_balance * 2.0, 0.0, 1.6);
+        const double d_gain = std::clamp((1.0 - horn_drum_balance) * 2.0, 0.0, 1.6);
+        out_l = hl * h_gain + dl * d_gain;
+        out_r = hr * h_gain + dr * d_gain;
+    }
+};
+
+} // namespace hammond::dsp

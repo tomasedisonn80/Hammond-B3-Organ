@@ -273,7 +273,7 @@ void test_invalid_inputs_are_atomic() {
     }
 
     for (const double rate : {nan, infinity, -infinity, 0.0, -48000.0,
-                             22050.0, 192000.0, std::nextafter(48000.0, infinity)}) {
+                             11025.0, 768000.0, std::nextafter(384000.0, infinity)}) {
         auto candidate = baseline;
         CHECK(validate_percussion_profile(valid_profile, rate) == Status::InvalidSpec);
         CHECK(candidate.prepare(valid_profile, rate) == Status::InvalidSpec);

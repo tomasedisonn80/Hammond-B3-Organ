@@ -185,8 +185,8 @@ void boundary_admission_and_recovery() {
     CHECK(subject.prepare(96000.0, {1024.0, 1.0}) == Status::Ok);
     CHECK(subject.restore_state(precharge) == Status::Ok);
     const auto intact = subject;
-    for (const double rate : rates) for (const double direction : {-infinity, infinity}) {
-        CHECK(subject.reconfigure_sample_rate(std::nextafter(rate, direction)) == Status::InvalidSpec);
+    for (const double rate : {std::nextafter(22050.0, -infinity), std::nextafter(384000.0, infinity)}) {
+        CHECK(subject.reconfigure_sample_rate(rate) == Status::InvalidSpec);
         continued_twins(subject, intact);
         ++rejected;
     }
