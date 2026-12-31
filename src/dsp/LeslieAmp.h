@@ -22,7 +22,7 @@ struct LeslieAmp {
     void prepare(double fs) noexcept {
         fs_ = fs;
         for (std::size_t m = 0; m < 2U; ++m) {
-            circuit[m].prepare(m == 1U, std::min(fs * 2.0, kMaxCircuitRate));
+            circuit[m].prepare(m == 1U, fs < 88200.0 ? fs * 2.0 : fs);
         }
         gain = nominal_gains();
         reset();
@@ -72,12 +72,7 @@ struct LeslieAmp {
     [[nodiscard]] Bands process(double x, double drive, double blend_147,
                                 OversamplingFactor os) noexcept {
         const double volts_per_unit = std::pow(10.0, 1.3 * std::clamp(drive, 0.0, 1.0));
-        // The circuit never needs to run much above 192 kHz, so high host rates
-        // use less oversampling.
-        while (os != OversamplingFactor::X1 &&
-               fs_ * (os == OversamplingFactor::X4 ? 4.0 : 2.0) > kMaxCircuitRate) {
-            os = os == OversamplingFactor::X4 ? OversamplingFactor::X2 : OversamplingFactor::X1;
-        }
+        os = circuit_oversampling(fs_, os);
         const double multiple = os == OversamplingFactor::X4 ? 4.0
                               : os == OversamplingFactor::X2 ? 2.0 : 1.0;
         const double in = std::clamp(x, -32.0, 32.0) * volts_per_unit;
@@ -117,7 +112,6 @@ struct LeslieAmp {
     }
 
 private:
-    static constexpr double kMaxCircuitRate = 200000.0;
     // Small-signal gain of the stage; the cabinet is voiced for this level.
     static constexpr std::array<double, 2> kStageGain{1.35, 1.6};
     // Solver rounding leaves a tiny residue at rest; report it as silence.

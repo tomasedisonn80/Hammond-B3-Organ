@@ -23,30 +23,35 @@ struct SpringTank {
     static constexpr std::array<double, 2> kTravelSeconds{0.0330, 0.0411};
 
     struct Dispersion {
-        struct Section {
-            std::array<double, kStretchCap> line{};
-            double x1{0.0};
-            double y1{0.0};
-        };
-        std::array<Section, kSections> sections{};
+        using Row = std::array<double, kSections>;
+        // line[step][section]: one sample walks a single contiguous row.
+        std::array<Row, kStretchCap> line{};
+        Row x1{};
+        Row y1{};
         std::size_t pos{0};
 
         void reset() noexcept {
-            for (auto& s : sections) s = Section{};
+            line = {};
+            x1 = {};
+            y1 = {};
             pos = 0;
         }
 
         // Every section is (a + z^-K) / (1 + a z^-K). The fraction of K is a
         // first-order allpass, so the whole chain stays lossless.
         double process(double x, std::size_t length, double coeff) noexcept {
-            for (auto& s : sections) {
-                const double whole = s.line[pos];
-                const double delayed = flush_denormal(coeff * (whole - s.y1) + s.x1);
-                s.x1 = whole;
-                s.y1 = delayed;
-                const double w = flush_denormal(x - kDispersion * delayed);
-                s.line[pos] = w;
-                x = kDispersion * w + delayed;
+            Row& row = line[pos];
+            // The fractional allpasses only read the old row, so they run together.
+            Row delayed{};
+            for (std::size_t s = 0; s < kSections; ++s) {
+                delayed[s] = flush_denormal(coeff * (row[s] - y1[s]) + x1[s]);
+                x1[s] = row[s];
+                y1[s] = delayed[s];
+            }
+            for (std::size_t s = 0; s < kSections; ++s) {
+                const double w = flush_denormal(x - kDispersion * delayed[s]);
+                row[s] = w;
+                x = kDispersion * w + delayed[s];
             }
             pos = (pos + 1U < length) ? pos + 1U : 0U;
             return x;
