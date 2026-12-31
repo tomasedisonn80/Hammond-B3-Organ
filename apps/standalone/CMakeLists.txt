@@ -147,6 +147,8 @@ if(HAMMOND_BUILD_STANDALONE)
             "${PROJECT_SOURCE_DIR}/docs/design/atlas-cover-reference.jpg"
         COMMENT "Verifying and embedding the exact masked reference apron"
         VERBATIM)
+    add_custom_target(hammond_standalone_reference_art
+        DEPENDS "${HAMMOND_REFERENCE_ART}" "${HAMMOND_REFERENCE_APRON}")
     add_library(hammond_standalone_drawing STATIC Drawing.cpp
         "${HAMMOND_REFERENCE_ART}" "${HAMMOND_REFERENCE_APRON}")
     target_link_libraries(hammond_standalone_drawing PUBLIC SDL2::SDL2-static)
@@ -155,6 +157,7 @@ if(HAMMOND_BUILD_STANDALONE)
         PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(hammond_standalone_drawing PRIVATE SDL_MAIN_HANDLED)
     hammond_configure_target(hammond_standalone_drawing)
+    add_dependencies(hammond_standalone_drawing hammond_standalone_reference_art)
     add_executable(hammond_standalone
         main.cpp InstrumentView.cpp "${HAMMOND_STANDALONE_PROFILE}")
     target_link_libraries(hammond_standalone PRIVATE
@@ -191,6 +194,7 @@ if(HAMMOND_BUILD_STANDALONE)
             "${CMAKE_CURRENT_BINARY_DIR}/generated")
         target_compile_definitions(test_standalone_reference_apron_art PRIVATE SDL_MAIN_HANDLED)
         hammond_configure_target(test_standalone_reference_apron_art)
+        add_dependencies(test_standalone_reference_apron_art hammond_standalone_reference_art)
         add_test(NAME test_standalone_reference_apron_art COMMAND test_standalone_reference_apron_art)
         set_tests_properties(test_standalone_reference_apron_art PROPERTIES
             TIMEOUT 30 LABELS "standalone;native;reference-apron")
@@ -206,6 +210,7 @@ if(HAMMOND_BUILD_STANDALONE)
         target_compile_definitions(hammond_standalone_drawing_apron_unavailable PRIVATE
             SDL_MAIN_HANDLED SDL_CreateTexture=hammond_test_create_texture)
         hammond_configure_target(hammond_standalone_drawing_apron_unavailable)
+        add_dependencies(hammond_standalone_drawing_apron_unavailable hammond_standalone_reference_art)
         add_executable(test_standalone_reference_apron_unavailable
             native_tests/test_standalone_reference_apron_raster.cpp
             native_tests/reference_apron_unavailable_texture.cpp InstrumentView.cpp)
