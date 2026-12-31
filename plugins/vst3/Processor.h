@@ -106,6 +106,7 @@ private:
         std::array<double, kHardMaxBlockFrames> click_upper{};
         std::array<double, kHardMaxBlockFrames> click_lower{};
         std::array<double, kHardMaxBlockFrames> busbar_load{};
+        std::array<double, kHardMaxBlockFrames> percussion{};
     };
 
     RuntimeProfile profile_{};
@@ -127,6 +128,13 @@ private:
     std::array<std::uint32_t, 64> editor_notes_{};
     std::atomic<std::uint32_t> note_write_{0};
     std::atomic<std::uint32_t> note_read_{0};
+    [[nodiscard]] Steinberg::tresult reset_processing_state() noexcept;
+
+    ControlSnapshot program_console_{};
+    bool program_pending_{false};
+    // Written by the audio thread and setState, read by getState.
+    std::atomic<bool> bypass_{false};
+    double bypass_gain_{1.0};
     bool initialized_{false};
     bool profile_loaded_{false};
     bool prepared_{false};

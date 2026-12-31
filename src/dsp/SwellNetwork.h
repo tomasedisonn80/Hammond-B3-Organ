@@ -5,14 +5,16 @@
 namespace hammond::dsp {
 
 // The AO-28 expression control, as drawn on the B-3 preamplifier schematic
-// (theatreorgans.com b3pre-a). One rotor, on the V4B grid, faces two stators of
-// 60 pF. LOUD takes the signal directly after C16. SOFT takes it through C18 ||
+// (theatreorgans.com b3pre-a). One rotor, on the V4B grid, faces two stators. LOUD takes the signal directly after C16. SOFT takes it through C18 ||
 // R30 and C20 || R32, with R31 + C19 and R33 + C21 shunting to ground and R34
 // as the leak. That network scoops the middle of the band by about 17 dB more
 // than the bass and top, so the organ keeps its body with the pedal back.
 namespace swell {
 
-inline constexpr double kStatorFarads = 60e-12;
+// The schematic marks the control "60 pF/sec". Three sections in parallel is an
+// assumption: it keeps V4B's gain into C22 close to what the output stage is
+// voiced for.
+inline constexpr double kStatorFarads = 180e-12;
 inline constexpr double kStrayFarads = 0.5e-12; // left coupled at an end stop
 inline constexpr double kC18 = 220e-12;
 inline constexpr double kC20 = 220e-12;

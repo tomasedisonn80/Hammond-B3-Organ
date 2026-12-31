@@ -114,9 +114,9 @@ void percussion_metadata(std::ostream& output, const hammond::PercussionProfile&
               "\"uncertainty\":null,\"missing_evidence\":"
               "\"No calibrated specimen envelope or complete AO-28 transfer; RC products are hypotheses, not audible decay lengths.\","
               "\"parameters\":{";
-    parameter(output, "slow_decay_seconds", profile.slow_decay_seconds, "s", "derived", "[133,135]");
+    parameter(output, "slow_decay_seconds", profile.slow_decay_seconds, "s", "proposed", "[134,135]");
     output << ',';
-    parameter(output, "fast_decay_seconds", profile.fast_decay_seconds, "s", "derived", "[133,135]");
+    parameter(output, "fast_decay_seconds", profile.fast_decay_seconds, "s", "proposed", "[134,135]");
     output << ',';
     parameter(output, "recovery_seconds", profile.recovery_seconds, "s", "derived", "[133,135]");
     output << ',';

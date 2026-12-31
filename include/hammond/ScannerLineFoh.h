@@ -63,7 +63,7 @@ private:
     using Vector = std::array<double, kScannerStateCoordinateCount>;
     using Matrix = std::array<Vector, kScannerStateCoordinateCount>;
     struct Operator {
-        Matrix transition{};
+        Matrix transition{}; // indexed [column][row]
         Vector previous_forcing{};
         Vector current_forcing{};
     };

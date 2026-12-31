@@ -37,6 +37,11 @@ space bar switches the Leslie between slow and fast.
 fast/slow), the Leslie half-moon switch (slow, stop, fast), preamp drive, spring
 reverb and swell.
 
+Percussion works as on a B-3: it sounds only on the upper manual's B bank,
+triggers once per detached phrase (lift every key to recharge it), silences the
+1' drawbar, lowers the drawbars slightly on Normal, is louder on Fast, and never
+goes through the vibrato.
+
 **Rotary & FX.** The Leslie cabinet (on or bypassed, model 122 or 147, speed,
 horn/drum balance, rise and fall time, microphone distance and spread), spring
 reverb, room reverb, three-band EQ, output gain and the limiter.

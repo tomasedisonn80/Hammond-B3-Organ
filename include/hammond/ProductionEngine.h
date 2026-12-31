@@ -85,7 +85,8 @@ public:
         std::span<const double> busbar_load,
         double expression,
         std::span<float> left_output,
-        std::span<float> right_output) noexcept;
+        std::span<float> right_output,
+        std::span<const double> percussion_in = {}) noexcept;
 
     // Real-time zero-allocation mono post-tonewheel convenience wrapper.
     [[nodiscard]] Status process_post_chain(

@@ -35,8 +35,8 @@ def valve(name, grid, plate, cathode, mu, ex, kg1, kp, kvb):
 
 def netlist(freq, volts, u, out):
     share = u * u  # rotor share on the LOUD stator
-    loud = 0.5e-12 + 60e-12 * share
-    soft = 0.5e-12 + 60e-12 * (1 - share)
+    loud = 0.5e-12 + 180e-12 * share
+    soft = 0.5e-12 + 180e-12 * (1 - share)
     stop = 0.4 + 10 / freq
     return f"""AO-28 reconstruction
 Vin in 0 SIN(0 {volts} {freq})

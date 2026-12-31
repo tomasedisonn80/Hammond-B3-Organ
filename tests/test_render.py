@@ -865,10 +865,10 @@ class RendererTests(unittest.TestCase):
     def test_shared_percussion_matches_nominal_decay_without_note_retrigger(self):
         frames, rate = 5003, 48000
         score = self.score("0 note_on upper 60 100\n2000 note_on upper 64 100\n")
-        fast_tau = (1.5e6 * 4.7e6 / (1.5e6 + 4.7e6)) * 3.3e-7
+        slow_tau, fast_tau = 4 / math.log(1000), 1 / math.log(1000)
         for harmonic, registration in (("second", "000800000"), ("third", "000080000")):
             source = self.render(frames=frames, rate=rate, seed=7, drawbars=registration, events=score)
-            for decay, tau, fast_gain in (("slow", 1.551, 1.0), ("fast", fast_tau, 1.5)):
+            for decay, tau, fast_gain in (("slow", slow_tau, 1.0), ("fast", fast_tau, 1.5)):
                 for volume, level in (("normal", 1.0), ("soft", 0.5)):
                     with self.subTest(harmonic=harmonic, decay=decay, volume=volume):
                         actual = self.render(
@@ -896,7 +896,7 @@ class RendererTests(unittest.TestCase):
         source = self.render(frames=frames, seed=7, drawbars="000800000", events=events)
         actual = self.render(frames=frames, seed=7, drawbars="000000000", events=events,
                              percussion="second", percussion_decay="fast")
-        tau = (1.5e6 * 4.7e6 / (1.5e6 + 4.7e6)) * 3.3e-7
+        tau = 1 / math.log(1000)
         q_at_release = math.exp(-release / (rate * tau))
         recovered = 1 - (1 - q_at_release) * math.exp(-gap / (rate * 0.03432))
         self.assertLess(recovered, 1)
@@ -920,7 +920,7 @@ class RendererTests(unittest.TestCase):
         self.assertEqual(actual[1][onset:detector], source[1][onset:detector])
         self.assertTrue(any(actual[1][onset:detector]))
         gains = [0.0 if frame < onset else 1.0 if frame < detector
-                 else math.exp(-(frame - detector) / (rate * 1.551))
+                 else math.exp(-(frame - detector) / (rate * 4 / math.log(1000)))
                  for frame in range(frames)]
         self.assert_pcm_scaled(actual[1], source[1], gains)
 

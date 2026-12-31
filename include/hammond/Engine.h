@@ -62,6 +62,9 @@ struct PhysicalSplitOptions {
     // 0..1: busbar loading (more contacts on one drawbar busbar add less than
     // linearly) and tone robbing (one wheel feeding several contacts).
     double tap_loading{0.35};
+    // Percussion joins the AO-28 after the vibrato scanner. When connected it
+    // receives the percussion stem; when empty percussion stays in upper.
+    std::span<double> percussion_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -215,19 +218,30 @@ private:
                       std::size_t tone) noexcept;
     void clear_bounces(std::size_t manual) noexcept;
 
-    // A contact that has just made or broken chatters against its busbar.
-    // While `inverted`, the wire is momentarily in the opposite state.
+    // A contact wire that has just made or broken against its busbar. It
+    // alternates between flight (open) and touching, then wipes along the bar
+    // with a rough, unsettled conductance. Times are in samples and may be
+    // fractional, so the chatter sounds the same at every sample rate.
     struct Bounce {
         double weight{0.0};
-        std::uint32_t remaining{0};
-        std::uint32_t until_toggle{0};
+        double until{0.0};      // left in the current segment
+        double flight{0.0};     // next open gap; each rebound is shorter
+        double rebound{0.0};    // gap ratio from one bounce to the next
+        double wipe{0.0};       // rubbing time left once the wire stays down
+        double roughness{0.0};  // depth of the conductance fluctuation
+        double conductance{1.0};
+        std::uint8_t flights{0};
         std::uint8_t manual{0};
         std::uint8_t key{0};
         std::uint8_t contact{0};
         std::uint8_t tone{0};
         bool closing{false};
-        bool inverted{false};
+        bool open{false};
+        bool live{false};
     };
+    [[nodiscard]] double bounce_uniform() noexcept;
+    void next_bounce_segment(Bounce& bounce) noexcept;
+    [[nodiscard]] double advance_bounce(Bounce& bounce) noexcept;
     static constexpr std::size_t kMaxBounces = 96;
     std::array<Bounce, kMaxBounces> bounces_{};
     std::uint64_t bounce_rng_{0x2545f4914f6cdd1dULL};
@@ -250,6 +264,7 @@ private:
     std::array<double, kToneSourceCount> coefficients_{};
     std::array<std::array<double, kToneSourceCount>, kManualCount> manual_coefficients_{};
     std::array<double, kToneSourceCount> percussion_coefficients_{};
+    std::array<double, kToneSourceCount> split_percussion_coefficients_{};
     double active_busbar_load_{0.0};
     std::uint32_t pending_keyclick_events_{0};
     std::uint64_t frame_clock_{0};
