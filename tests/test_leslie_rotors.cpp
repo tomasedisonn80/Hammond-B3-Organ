@@ -1,6 +1,7 @@
 // Leslie rotor behaviour: speed ramps, counter-rotation and stereo movement.
 
 #include "TestSupport.h"
+#include "../src/dsp/LeslieHorn.h"
 #include "hammond/ProductionEngine.h"
 
 #include <array>
@@ -48,9 +49,48 @@ struct Rig {
     }
 };
 
+// Level of a sine through the horn beam at one angle.
+double beam_level(double hz, double cos_off_axis) {
+    dsp::LeslieHornBeam beam;
+    const double low = 1.0 - std::exp(-dsp::kTwoPi * 1800.0 / kRate);
+    const double high = 1.0 - std::exp(-dsp::kTwoPi * 4000.0 / kRate);
+    double energy = 0.0;
+    for (int n = 0; n < 9600; ++n) {
+        const double y = beam.process(std::sin(dsp::kTwoPi * hz * n / kRate), cos_off_axis,
+                                      low, high);
+        if (n >= 4800) energy += y * y;
+    }
+    return std::sqrt(energy);
+}
+
+// The higher the note, the more it fades as the mouth turns away; a reflected
+// or distorted signal stays bounded and dies away when the input stops.
+void test_horn() {
+    const double low = beam_level(500.0, -1.0) / beam_level(500.0, 1.0);
+    const double mid = beam_level(2500.0, -1.0) / beam_level(2500.0, 1.0);
+    const double high = beam_level(8000.0, -1.0) / beam_level(8000.0, 1.0);
+    std::cout << "rear/front " << low << ' ' << mid << ' ' << high << '\n';
+    CHECK(low > mid && mid > high);
+
+    for (const double rate : {22050.0, 48000.0, 384000.0}) {
+        dsp::LeslieHornDriver driver;
+        driver.prepare(rate, 6100.0);
+        double peak = 0.0;
+        for (int n = 0; n < static_cast<int>(rate * 0.1); ++n) {
+            peak = std::max(peak, std::fabs(driver.process(
+                40.0 * std::sin(dsp::kTwoPi * 3000.0 * n / rate))));
+        }
+        CHECK(std::isfinite(peak) && peak < 5.0);
+        double last = 1.0;
+        for (int n = 0; n < static_cast<int>(rate); ++n) last = driver.process(0.0);
+        CHECK(std::fabs(last) < 1.0e-9);
+    }
+}
+
 } // namespace
 
 int main() {
+    test_horn();
     Rig rig(LeslieSpeed::Slow);
     CHECK(std::fabs(rig.engine.telemetry().horn_hz - 0.80) < 1e-9);
 
