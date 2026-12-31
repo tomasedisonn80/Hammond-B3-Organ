@@ -23,7 +23,33 @@ namespace {
     return turns >= 1.0 ? turns - 1.0 : turns;
 }
 
+// Driver/driven gear teeth for the twelve shaft speeds, C through B.
+constexpr std::array<std::array<double, 2>, 12> kGears{{
+    {85, 104}, {71, 82}, {67, 73}, {105, 108}, {103, 100}, {84, 77},
+    {74, 64}, {98, 80}, {96, 74}, {88, 64}, {67, 46}, {108, 70}}};
+constexpr double kMotorRevsPerSecond = 20.0; // 1200 rpm on 60 Hz mains
+
+// The other wheel on the same geared shaft, or kToneSourceCount if the slot
+// is blank (wheels 37..41). Wheels n and n+48 share a shaft for n <= 36;
+// the 192-tooth wheels 85..91 share with wheels 42..48.
+[[nodiscard]] constexpr std::size_t shaft_partner(std::size_t i) noexcept {
+    if (i < 36U) return i + 48U;
+    if (i < 41U) return kToneSourceCount;
+    if (i < 48U) return i + 43U;
+    return i < 84U ? i - 48U : i - 43U;
+}
+
 } // namespace
+
+double TonewheelBank::gear_frequency_hz(std::size_t index) noexcept {
+    if (index >= kToneSourceCount) return 0.0;
+    // Wheels 1..84: seven octaves of 2..128 teeth. Wheels 85..91 have 192
+    // teeth and run on the F..B shafts.
+    const bool top = index >= 84U;
+    const std::size_t pitch = top ? index - 79U : index % 12U;
+    const double teeth = top ? 192.0 : static_cast<double>(2U << (index / 12U));
+    return kMotorRevsPerSecond * kGears[pitch][0] / kGears[pitch][1] * teeth;
+}
 
 Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
                               std::uint64_t seed) noexcept {
@@ -44,6 +70,7 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
         if (!std::isfinite(increment) || increment < 0x1p-53 || increment >= 0.5) {
             return Status::InvalidProfile;
         }
+        const double geared = gear_frequency_hz(index) / sample_rate;
 
         // Draw once per ascending tone ID, including seed zero. The top 53 bits
         // become an exactly representable offset in [0,1), in units of 2^-53.
@@ -57,8 +84,8 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
         constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
         candidate[index] = SourceState{source.frequency_hz, source.peak_amplitude,
                                       init_phase,
-                                      increment, 0.0, wheel_var,
-                                      std::cos(two_pi * increment), std::sin(two_pi * increment),
+                                      increment, 0.0, wheel_var, geared,
+                                      std::cos(two_pi * geared), std::sin(two_pi * geared),
                                       std::sin(two_pi * init_phase), std::cos(two_pi * init_phase)};
     }
 
@@ -94,8 +121,10 @@ Status TonewheelBank::reconfigure_sample_rate(double sample_rate) noexcept {
     constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         sources_[index].increment_turns = increments[index];
-        sources_[index].cos_inc = std::cos(two_pi * increments[index]);
-        sources_[index].sin_inc = std::sin(two_pi * increments[index]);
+        const double geared = gear_frequency_hz(index) / sample_rate;
+        sources_[index].geared_increment_turns = geared;
+        sources_[index].cos_inc = std::cos(two_pi * geared);
+        sources_[index].sin_inc = std::sin(two_pi * geared);
         sources_[index].sin_val = std::sin(two_pi * sources_[index].phase_turns);
         sources_[index].cos_val = std::cos(two_pi * sources_[index].phase_turns);
     }
@@ -161,22 +190,22 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
         }
         const double s1 = source.sin_val;
         const double c1 = source.cos_val;
-        const double f = source.frequency_hz;
+        const double f = gear_frequency_hz(index);
 
         double wave = s1;
         if (index < 12) {
-            // Wheels 1..12 (32.7..61.7 Hz): Hammond complex pedal tonewheels with
-            // specially machined tooth profiles for authoritative 16'/8' bass harmonics.
+            // Wheels 1..12 (32.7..61.7 Hz) are the "complex" wheels: a squared
+            // tooth profile, so odd harmonics dominate and evens nearly cancel.
             const double s1_sq = s1 * s1;
             const double s2 = 2.0 * s1 * c1;
             const double s3 = s1 * (3.0 - 4.0 * s1_sq);
-            const double s4 = 2.0 * s2 * (1.0 - 2.0 * s1_sq);
             const double s5 = s1 * (5.0 - 20.0 * s1_sq + 16.0 * s1_sq * s1_sq);
-            const double h2 = (2.0 * f < nyquist_guard) ? 0.20 : 0.0;
-            const double h3 = (3.0 * f < nyquist_guard) ? 0.34 : 0.0;
-            const double h4 = (4.0 * f < nyquist_guard) ? 0.09 : 0.0;
-            const double h5 = (5.0 * f < nyquist_guard) ? 0.14 : 0.0;
-            wave = (s1 + h2 * s2 + h3 * s3 + h4 * s4 + h5 * s5) * 0.78;
+            const double s7 = s1 * (7.0 + s1_sq * (-56.0 + s1_sq * (112.0 - 64.0 * s1_sq)));
+            const double h2 = (2.0 * f < nyquist_guard) ? 0.03 : 0.0;
+            const double h3 = (3.0 * f < nyquist_guard) ? 0.33 : 0.0;
+            const double h5 = (5.0 * f < nyquist_guard) ? 0.17 : 0.0;
+            const double h7 = (7.0 * f < nyquist_guard) ? 0.09 : 0.0;
+            wave = (s1 + h2 * s2 + h3 * s3 + h5 * s5 + h7 * s7) * 0.78;
         } else if (index < 48) {
             // Wheels 13..48 (65.4..493.9 Hz): LC pickup filters leave warm 2nd & 3rd
             // harmonic character from magnetic pickup core saturation and slight eccentricity.
@@ -218,33 +247,31 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
         }
 
         // Advance phase_turns and coupled quadrature oscillator in lockstep.
-        source.phase_turns = wrapped_turns(source.phase_turns + source.increment_turns);
+        source.phase_turns = wrapped_turns(source.phase_turns + source.geared_increment_turns);
         const double next_s = s1 * source.cos_inc + c1 * source.sin_inc;
         const double next_c = c1 * source.cos_inc - s1 * source.sin_inc;
         source.sin_val = next_s;
         source.cos_val = next_c;
     }
 
-    // Authentic 91-wheel mechanical bin crosstalk matrix:
-    // Each physical Hammond generator bin shares a shaft with a wheel 4 octaves (48 semitones) away,
-    // plus magnetic pickup induction from octave (±12) and adjacent (±1) coils.
+    // Generator crosstalk: the other wheel on the same shaft (strongest), the
+    // octave neighbours through the filter wiring, and the adjacent wheels.
+    // Missing neighbours at either end contribute nothing.
     const double leak = std::clamp(leakage_level, 0.0, 1.0) * leak_mult;
     if (leak > 1e-6) {
-        const double c_bin48 = 0.026 * leak;
+        const double c_shaft = 0.026 * leak;
         const double c_oct12 = 0.012 * leak;
         const double c_octm12 = 0.009 * leak;
         const double c_adj = 0.0055 * leak;
+        const auto at = [&raw](std::size_t i) { return i < kToneSourceCount ? raw[i] : 0.0; };
         for (std::size_t i = 0; i < kToneSourceCount; ++i) {
-            const std::size_t bin_partner = (i + 48U < kToneSourceCount) ? (i + 48U) : (i + 48U - kToneSourceCount);
-            const std::size_t oct_up = (i + 12U < kToneSourceCount) ? (i + 12U) : (i + 12U - kToneSourceCount);
-            const std::size_t oct_dn = (i >= 12U) ? (i - 12U) : (i + kToneSourceCount - 12U);
-            const std::size_t adj_up = (i + 1U < kToneSourceCount) ? (i + 1U) : 0U;
-            const std::size_t adj_dn = (i > 0U) ? (i - 1U) : (kToneSourceCount - 1U);
-            output[i] = raw[i]
-                      + c_bin48 * raw[bin_partner]
-                      + c_oct12 * raw[oct_up]
-                      + c_octm12 * raw[oct_dn]
-                      + c_adj * (raw[adj_up] + raw[adj_dn]);
+            double mix = raw[i];
+            const std::size_t partner = shaft_partner(i);
+            mix += c_shaft * at(partner);
+            mix += c_oct12 * at(i + 12U);
+            if (i >= 12U) mix += c_octm12 * at(i - 12U);
+            mix += c_adj * (at(i + 1U) + (i > 0U ? at(i - 1U) : 0.0));
+            output[i] = mix;
         }
     } else {
         output = raw;
