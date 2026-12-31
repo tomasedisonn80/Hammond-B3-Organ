@@ -6,7 +6,8 @@
 namespace hammond::dsp {
 
 // AO-28 preamplifier and swell: the circuit model, oversampled, scaled so a
-// small signal passes at unity gain at 1 kHz with the pedal fully down.
+// small signal at 1 kHz has the same gain at every drive setting with the pedal
+// fully down.
 struct Ao28Preamp {
     Ao28Circuit circuit{};
     PolyphaseOversampler oversampler{};
@@ -77,7 +78,7 @@ struct Ao28Preamp {
                                         OversamplingFactor os) noexcept {
         const double e = std::clamp(expr, 0.0, 1.0);
         const double c = std::clamp(contour, 0.0, 1.0);
-        const double volts_per_unit = 0.02 * std::pow(10.0, std::clamp(drive, 0.0, 1.0));
+        const double volts_per_unit = 0.01 * std::pow(10.0, 1.2 * std::clamp(drive, 0.0, 1.0));
         const double multiple = os == OversamplingFactor::X4 ? 4.0
                               : os == OversamplingFactor::X2 ? 2.0 : 1.0;
         circuit.set_rate(fs_ * multiple);
@@ -88,13 +89,16 @@ struct Ao28Preamp {
         });
         // A closed pedal is silent: fade over the last 1% of travel.
         const double mute = 1.0 - c * (1.0 - fade_floor(e));
-        const double out = out_dc_block.process(y) * mute / (gain_ * volts_per_unit);
+        const double out = out_dc_block.process(y) * mute * kStageGain / (gain_ * volts_per_unit);
         // Solver rounding leaves about 1e-10 at rest; report it as silence.
         return std::fabs(out) < kSilence ? 0.0 : out;
     }
 
 private:
     static constexpr double kSilence = 1.0e-7;
+    // Small-signal gain of the whole stage. The Leslie amp after it is voiced
+    // for the level the earlier preamp model delivered.
+    static constexpr double kStageGain = 2.6;
     static double fade_floor(double e) noexcept { return std::min(e * 100.0, 1.0); }
 };
 

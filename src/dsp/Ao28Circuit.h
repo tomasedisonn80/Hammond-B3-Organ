@@ -81,7 +81,7 @@ public:
             for (std::size_t c = 0; c < kNodes; ++c) sum += inverse_[r][c] * rhs[c];
             x[r] = sum;
         }
-        solve_ports(x, port_, coupling_, 20, 1.0e-7);
+        solve_ports(x, port_, coupling_, 40, 1.0e-7);
 
         std::array<double, kPorts> amps{};
         std::array<std::array<double, kPorts>, kPorts> unused{};
