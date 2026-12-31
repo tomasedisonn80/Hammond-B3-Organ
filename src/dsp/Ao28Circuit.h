@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Common.h"
+#include "FastMath.h"
+#include "SmallSolve.h"
 
 namespace hammond::dsp {
 
@@ -54,6 +56,7 @@ public:
         inductor_volts_ = dc_[kW] - kOutputSupply;
         flux_ = 0.0;
         port_ = dc_port_;
+        previous_port_ = dc_port_;
     }
 
     // 0 = pedal back, 1 = pedal fully down.
@@ -84,18 +87,16 @@ public:
         rhs[kW] -= il_history + saturation(flux_ + inductor_volts_ / rate_);
 
         std::array<double, kNodes> x{};
-        for (std::size_t r = 0; r < kNodes; ++r) {
-            double sum = 0.0;
-            for (std::size_t c = 0; c < kNodes; ++c) sum += inverse_[r][c] * rhs[c];
-            x[r] = sum;
+        for (std::size_t c = 0; c < kNodes; ++c) {
+            const double v = rhs[c];
+            for (std::size_t r = 0; r < kNodes; ++r) x[r] += inverse_columns_[c][r] * v;
         }
-        solve_ports(x, port_, coupling_, 40, 1.0e-5);
-
         std::array<double, kPorts> amps{};
-        std::array<std::array<double, kPorts>, kPorts> unused{};
-        valves(port_, amps, unused);
-        for (std::size_t r = 0; r < kNodes; ++r) {
-            for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * amps[p];
+        predict_ports();
+        solve_ports(x, port_, coupling_, 40, 5.0e-3, amps);
+        for (std::size_t p = 0; p < kPorts; ++p) {
+            const double current = amps[p];
+            for (std::size_t r = 0; r < kNodes; ++r) x[r] += solution_columns_[p][r] * current;
         }
 
         for (std::size_t c = 0; c < kCaps; ++c) {
@@ -271,10 +272,26 @@ private:
         // The inductor returns to the supply.
         fixed_rhs_[kW] += kOutputSupply / (k * kPrimaryHenries);
         built_farads_ = farads_;
-        invert(m, inverse_);
-        couple(inverse_);
+        Matrix inverse{};
+        invert(m, inverse);
+        couple(inverse);
+        for (std::size_t r = 0; r < kNodes; ++r) {
+            for (std::size_t c = 0; c < kNodes; ++c) inverse_columns_[c][r] = inverse[r][c];
+            for (std::size_t p = 0; p < kPorts; ++p) solution_columns_[p][r] = solution_[r][p];
+        }
         dirty_ = false;
         stale_ = 0;
+    }
+
+    // Straight-line guess from the last two solutions, bounded so that a hard
+    // corner cannot throw the guess far.
+    void predict_ports() noexcept {
+        for (std::size_t p = 0; p < kPorts; ++p) {
+            const double reach = (p & 1U) ? 10.0 : 0.25;
+            const double last = port_[p];
+            port_[p] = last + std::clamp(last - previous_port_[p], -reach, reach);
+            previous_port_[p] = last;
+        }
     }
 
     static double softplus(double x, double& slope) noexcept {
@@ -282,9 +299,9 @@ private:
             slope = 1.0;
             return x;
         }
-        const double e = std::exp(x);
+        const double e = fast_exp(x);
         slope = e / (1.0 + e);
-        return std::log1p(e);
+        return fast_log1p(e);
     }
 
     // Koren plate law plus a soft grid-current diode, with derivatives.
@@ -308,7 +325,7 @@ private:
             const double l = softplus(t.kp * (1.0 / t.mu + vgk / q), s);
             const double e1 = vpk / t.kp * l;
             if (e1 > 1.0e-12) {
-                i[p] = 2.0 * std::pow(e1, t.ex) / t.kg1;
+                i[p] = 2.0 * fast_pow(e1, t.ex) / t.kg1;
                 const double slope = t.ex * i[p] / e1;
                 const double dg = vpk * s / q;
                 const double dp = l / t.kp - vpk * vpk * vgk * s / (q * q * q);
@@ -322,10 +339,11 @@ private:
         }
     }
 
-    // Solves v = M x + K i(v) for the port voltages, starting from v.
+    // Solves v = M x + K i(v) for the port voltages, starting from v, and
+    // returns the valve currents at the solution in amps.
     static void solve_ports(const std::array<double, kNodes>& x, Ports& v,
                             const PortMatrix& coupling, int iterations,
-                            double tolerance) noexcept {
+                            double tolerance, Ports& amps) noexcept {
         Ports open{};
         for (std::size_t n = 0; n < 3; ++n) {
             const Valve& t = kValves[n];
@@ -349,15 +367,9 @@ private:
                                 coupling[r][base + 1] * di[base + 1][c];
                 }
             }
-            // Gaussian elimination; the Jacobian is diagonally well behaved.
-            for (std::size_t c = 0; c < kPorts; ++c) {
-                const double scale = 1.0 / jac[c][c];
-                for (std::size_t r = c + 1; r < kPorts; ++r) {
-                    const double m = jac[r][c] * scale;
-                    for (std::size_t k = c; k < kPorts; ++k) jac[r][k] -= m * jac[c][k];
-                    f[r] -= m * f[c];
-                }
-            }
+            // The Jacobian is diagonally well behaved, so no pivoting.
+            eliminate<kPorts, false>(jac, f, std::make_index_sequence<kPorts>{});
+            const Ports before = v;
             double worst = 0.0;
             for (std::size_t r = kPorts; r-- > 0;) {
                 for (std::size_t c = r + 1; c < kPorts; ++c) f[r] -= jac[r][c] * f[c];
@@ -369,7 +381,16 @@ private:
                 v[r] -= d;
                 worst = std::max(worst, std::fabs(d));
             }
-            if (worst < tolerance) break;
+            if (worst < tolerance || it + 1 == iterations) {
+                // The last step is tiny, so follow the slopes instead of
+                // evaluating the valves once more.
+                for (std::size_t r = 0; r < kPorts; ++r) {
+                    double sum = i[r];
+                    for (std::size_t c = 0; c < kPorts; ++c) sum += di[r][c] * (v[c] - before[c]);
+                    amps[r] = sum;
+                }
+                return;
+            }
         }
     }
 
@@ -389,10 +410,8 @@ private:
             for (std::size_t c = 0; c < kNodes; ++c) x[r] += inv[r][c] * rhs[c];
         }
         dc_port_ = {-1.7, 145.0, -1.7, 145.0, -12.0, 270.0};
-        solve_ports(x, dc_port_, coupling_, 500, 1.0e-11);
         Ports i{};
-        PortMatrix di{};
-        valves(dc_port_, i, di);
+        solve_ports(x, dc_port_, coupling_, 500, 1.0e-11, i);
         for (std::size_t r = 0; r < kNodes; ++r) {
             for (std::size_t p = 0; p < kPorts; ++p) x[r] += solution_[r][p] * i[p];
         }
@@ -417,8 +436,10 @@ private:
     std::array<double, kNodes> dc_{};
     Ports dc_port_{};
     Ports port_{};
+    Ports previous_port_{};
     std::array<double, kNodes> fixed_rhs_{};
-    Matrix inverse_{};
+    Matrix inverse_columns_{};
+    std::array<std::array<double, kNodes>, kPorts> solution_columns_{};
     std::array<Ports, kNodes> solution_{};
     PortMatrix coupling_{};
 };
