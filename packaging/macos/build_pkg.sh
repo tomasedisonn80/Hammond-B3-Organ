@@ -27,15 +27,17 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 
-if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
-    # Nested code first.
-    for bundle in "$plugins/Components/HammondB3.component/Contents/Resources/plugin.vst3" \
-                  "$plugins/Components/HammondB3.component" "$plugins/VST3/HammondB3.vst3" "$app"; do
-        codesign --force --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" "$bundle"
-    done
-else
+# Sign nested code first. "-" is an ad hoc signature, which Apple silicon needs.
+identity=${MACOS_SIGN_IDENTITY:--}
+options=(--options runtime --timestamp)
+if [ "$identity" = "-" ]; then
+    options=()
     echo "::warning::No signing identity; building an unsigned (ad hoc) package."
 fi
+for bundle in "$plugins/Components/HammondB3.component/Contents/Resources/plugin.vst3" \
+              "$plugins/Components/HammondB3.component" "$plugins/VST3/HammondB3.vst3" "$app"; do
+    codesign --force ${options[@]+"${options[@]}"} --sign "$identity" "$bundle"
+done
 
 # Keep installed bundles where the package puts them.
 components=$(mktemp)
