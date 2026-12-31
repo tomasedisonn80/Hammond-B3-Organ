@@ -237,6 +237,7 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.pedal_sustain,
         true,
         extended_.tap_loading,
+        &dsp_->console.wheel_gains,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
@@ -325,7 +326,7 @@ Status ProductionEngine::process_split_chain(
         const double hum = d.console.hum(v);
         double mono = d.scanner.process(v.upper, v.lower, v.pedal);
         mono = d.console.rolloff(mono + hum);
-        mono = d.preamp.process(mono);
+        mono = d.preamp.process(mono) + d.console.hiss(v);
         mono = d.spring.process(mono);
 
         double left_s = mono;

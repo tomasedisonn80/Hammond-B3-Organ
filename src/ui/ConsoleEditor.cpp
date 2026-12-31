@@ -684,6 +684,21 @@ void ConsoleEditor::render_setup_view(SoftwareSurface* s, Rect area) {
                                             read_param_norm(static_cast<std::uint32_t>(ExtendedParamId::MidiSplitNote))));
     ry += 62.0F;
 
+    // This organ: how old it is, how noisy, and which individual instrument.
+    const std::array<std::pair<std::string_view, ExtendedParamId>, 3> kOrganKnobs{{
+        {"AGEING", ExtendedParamId::Ageing},
+        {"NOISE FLOOR", ExtendedParamId::NoiseFloor},
+        {"ORGAN SERIAL", ExtendedParamId::OrganSerial},
+    }};
+    const float c3 = (rw - 20.0F) / 3.0F;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto pid = static_cast<std::uint32_t>(kOrganKnobs[i].second);
+        const double norm = read_param_norm(pid);
+        draw_knob(s, {right_p.x + pad + static_cast<float>(i) * (c3 + 10.0F), ry, c3, 98.0F},
+                  kOrganKnobs[i].first, pid, norm, format_extended_parameter(pid, norm));
+    }
+    ry += 108.0F;
+
     if (s) {
         const Rect info_r{right_p.x + pad, ry, rw, std::max(120.0F, right_p.y + right_p.h - ry - 14.0F)};
         s->fill_rounded_rect(info_r, 5.0F, {20, 21, 20, 255});

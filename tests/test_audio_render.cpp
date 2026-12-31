@@ -118,6 +118,9 @@ void test_no_clicks() {
         {"scanner chorus to vibrato", vib, [](S& s) { s.scanner_mode = ScannerMode::V3; }},
         {"tonewheel model", none, [](S& s) { s.tonewheel_model = TonewheelModel::AgedGritty; }},
         {"leakage", none, [](S& s) { s.leakage_level = 1.0; }},
+        {"ageing", none, [](S& s) { s.ageing = 1.0; }},
+        {"organ serial", [](S& s) { s.ageing = 1.0; }, [](S& s) { s.organ_serial = 42; }},
+        {"noise floor", none, [](S& s) { s.noise_floor = 1.0; }},
         {"tap loading", none, [](S& s) { s.tap_loading = 1.0; }},
         {"room on", none, room},
         {"room size", room, [](S& s) { s.room_reverb_size = 1.0; }},
@@ -184,9 +187,39 @@ void test_contact_chatter_and_loading() {
     CHECK(run(1.0, {60, 64, 67}, early, late) < 0.97 * run(0.0, {60, 64, 67}, early, late));
 }
 
+// Ageing and noise: repeatable per organ, different between organs, silent
+// before anything is played, and gone when the noise floor is off.
+void test_organ_character() {
+    const auto idle = [](double noise) {
+        ExtendedSettings s{};
+        s.noise_floor = noise;
+        ProductionEngine engine;
+        CHECK(engine.prepare(load_test_profile(), {48000.0, kBlock, 1, 0}) == Status::Ok);
+        CHECK(engine.set_extended_settings(s));
+        Render audio;
+        render(engine, 0.5, audio);
+        for (const float v : audio.left) CHECK(v == 0.0F);
+    };
+    idle(1.0);
+
+    const auto played = [](std::uint8_t serial, double ageing) {
+        ExtendedSettings s{};
+        s.organ_serial = serial;
+        s.ageing = ageing;
+        ProductionEngine engine;
+        hold_chord(engine, s, 48000.0);
+        Render audio;
+        render(engine, 1.0, audio);
+        return audio.left;
+    };
+    CHECK(played(7, 0.5) == played(7, 0.5));
+    CHECK(played(7, 0.5) != played(8, 0.5));
+}
+
 } // namespace
 
 int main() {
+    test_organ_character();
     test_sample_rates();
     test_contact_chatter_and_loading();
     test_no_clicks();

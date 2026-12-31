@@ -16,7 +16,7 @@ namespace hammond::vst3 {
 class EditorView;
 
 // Production VST3 EditController exposing all 47 frozen console parameter IDs
-// plus 36 additive DSP/Leslie/FX/MIDI parameters (83 total), B3CONTROLS1-5
+// plus 39 additive DSP/Leslie/FX/MIDI parameters (86 total), B3CONTROLS1-5
 // state compatibility, IMidiMapping, 42 factory presets, and native IPlugView.
 class Controller final : public Steinberg::Vst::EditController,
                          public Steinberg::Vst::IMidiMapping {

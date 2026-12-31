@@ -14,7 +14,7 @@
 
 namespace hammond {
 
-inline constexpr std::size_t kExtendedParameterCount = 36;
+inline constexpr std::size_t kExtendedParameterCount = 39;
 inline constexpr std::size_t kTotalProductionParameterCount =
     kParameterCount + kExtendedParameterCount;
 inline constexpr std::uint32_t kExtendedParameterIdBase = 5001;
@@ -61,6 +61,11 @@ struct ExtendedSettings {
     double leakage_level{0.30};    // 0..1 (tonewheel crosstalk & hum)
     double tap_loading{0.35};      // 0..1 (transformer busbar rob)
     double pedal_sustain{0.25};    // 0..1 (pedal decay/sustain)
+
+    // Instrument ageing and noise floor
+    double ageing{0.25};           // 0..1 component drift from factory values
+    double noise_floor{0.25};      // 0..1 hum, motor noise and hiss (0 = none)
+    std::uint8_t organ_serial{0};  // 0..127, picks one organ's tolerances
 
     // Vibrato / Chorus Scanner (M4)
     ScannerMode scanner_mode{ScannerMode::C3};
@@ -129,7 +134,7 @@ struct ExtendedParameterDescriptor {
     [[nodiscard]] bool operator==(const ExtendedParameterDescriptor&) const noexcept = default;
 };
 
-// Enumerated IDs for the 36 additive parameters (5001..5036).
+// Enumerated IDs for the 39 additive parameters (5001..5039).
 enum class ExtendedParamId : std::uint32_t {
     TonewheelModel = 5001,
     KeyclickLevel = 5002,
@@ -167,6 +172,9 @@ enum class ExtendedParamId : std::uint32_t {
     DryBypassMode = 5034,
     MidiSplitEnabled = 5035,
     MidiSplitNote = 5036,
+    Ageing = 5037,
+    NoiseFloor = 5038,
+    OrganSerial = 5039,
 };
 
 [[nodiscard]] bool is_valid_extended_settings(const ExtendedSettings& settings) noexcept;

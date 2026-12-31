@@ -111,7 +111,7 @@ void factory_and_parameters(const std::string& bundle) {
     const auto descriptors = parameter_descriptors();
     check(descriptors.size() == 47 &&
           plugin.controller->getParameterCount() == static_cast<Steinberg::int32>(kTotalProductionParameterCount),
-          "native controller does not export 47 frozen + 36 extended controls");
+          "native controller does not export 47 frozen + 39 extended controls");
     for (std::size_t index = 0; index < descriptors.size(); ++index) {
         const auto& expected = descriptors[index];
         sv::ParameterInfo info{};

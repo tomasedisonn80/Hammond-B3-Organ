@@ -62,6 +62,9 @@ struct PhysicalSplitOptions {
     // 0..1: busbar loading (more contacts on one drawbar busbar add less than
     // linearly) and tone robbing (one wheel feeding several contacts).
     double tap_loading{0.35};
+    // Optional per-wheel level tolerances of one particular organ. Null or all
+    // ones is the factory-fresh generator. Changes are smoothed.
+    const std::array<double, kToneSourceCount>* wheel_gains{nullptr};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -232,6 +235,8 @@ private:
     std::array<Bounce, kMaxBounces> bounces_{};
     std::uint64_t bounce_rng_{0x2545f4914f6cdd1dULL};
     double tap_loading_{0.0};
+    std::array<double, kToneSourceCount> wheel_gains_{};
+    bool wheel_gains_primed_{false};
     bool tap_loading_primed_{false};
 
     RuntimeProfile profile_{};

@@ -133,6 +133,7 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     bounce_rng_ = 0x2545f4914f6cdd1dULL;
     tap_loading_ = 0.0;
     tap_loading_primed_ = false;
+    wheel_gains_primed_ = false;
     frame_clock_ = spec.initial_frame;
     percussion_eligible_ = false;
     coefficients_dirty_ = false;
@@ -424,8 +425,24 @@ ProcessResult Engine::process_split(
         coefficients_dirty_ = true;
     }
 
+    bool wheels_moving = false;
+    if (options.wheel_gains != nullptr) {
+        if (!wheel_gains_primed_) {
+            wheel_gains_ = *options.wheel_gains;
+            wheel_gains_primed_ = true;
+        }
+        wheels_moving = wheel_gains_ != *options.wheel_gains;
+    }
+
     for (std::uint32_t frame = 0; frame < frames; ++frame) {
         pending_keyclick_events_ = 0;
+        if (wheels_moving && ((frame_clock_ + frame) & 15U) == 0U) {
+            for (std::size_t w = 0; w < kToneSourceCount; ++w) {
+                const double target = (*options.wheel_gains)[w];
+                wheel_gains_[w] += loading_alpha * (target - wheel_gains_[w]);
+                if (std::fabs(target - wheel_gains_[w]) < 1.0e-4) wheel_gains_[w] = target;
+            }
+        }
         if (tap_loading_ != loading_target && ((frame_clock_ + frame) & 15U) == 0U) {
             tap_loading_ += loading_alpha * (loading_target - tap_loading_);
             if (std::fabs(loading_target - tap_loading_) < 1.0e-4) tap_loading_ = loading_target;
@@ -456,6 +473,11 @@ ProcessResult Engine::process_split(
         double ambient_hash = 0.0;
         source_bank_.process_frame_physical(
             source_samples, options.voicing, options.leakage_level, &ambient_hash);
+        if (options.wheel_gains != nullptr) {
+            for (std::size_t w = 0; w < kToneSourceCount; ++w) {
+                source_samples[w] *= wheel_gains_[w];
+            }
+        }
 
         if (source_leakage_configuration_.configured &&
             (source_leakage_configuration_.edge_count != 0 ||
