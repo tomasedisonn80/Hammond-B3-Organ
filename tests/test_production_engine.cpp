@@ -372,6 +372,10 @@ void test_polyphase_oversampling_alias_rejection(const RuntimeProfile& profile) 
         ExtendedSettings ext{};
         ext.tonewheel_model = TonewheelModel::RecappedClean;
         ext.leakage_level = 0.0;
+        // A factory-fresh, noiseless organ: hiss and part drift would sit in
+        // the alias bins and in the drive level.
+        ext.ageing = 0.0;
+        ext.noise_floor = 0.0;
         ext.ao28_enabled = true;
         ext.ao28_drive = 0.95;
         ext.ao28_swell_contour = false;
