@@ -260,18 +260,18 @@ void musical_ownership(const std::string& bundle, const RuntimeProfile& profile,
     ReferenceSession session(bundle, profile, rate);
     EventList notes;
     notes.events = {
-        note_on(0, 60, 0, 0, 10), note_on(0, 60, 5, 1, 11), note_on(0, 60, 7, 0, 10),
+        note_on(0, 60, 0, 0, 10), note_on(0, 60, 5, 4, 11), note_on(0, 60, 7, 0, 10),
         note_on(1, 60, 9, 0, 20), note_on(2, 48, 11, 0, 30), note_on(2, 48, 13, 1, 31),
-        note_on(0, 64, 15, 2), note_on(0, 64, 16, 2),
+        note_on(0, 64, 15, 5), note_on(0, 64, 16, 5),
         note_on(2, 52, 17, 3), note_on(2, 52, 18, 3),
         note_on(2, 36, 21, 0, 40, std::numeric_limits<float>::denorm_min()),
         note_on(0, 67, 22, 0, 50, std::numeric_limits<float>::denorm_min()),
         note_on(0, 0, 23, 0, 60),
         note_on(0, 67, 25, 0, 50),
-        note_off(0, 60, 80, 0, 10), note_off(0, 60, 90, 1, 11),
+        note_off(0, 60, 80, 0, 10), note_off(0, 60, 90, 4, 11),
         note_off(1, 60, 91, 0, 20), note_off(2, 48, 92, 0, 30), note_off(2, 48, 100, 1, 31),
-        note_off(0, 64, 110, 2), note_off(2, 52, 111, 3),
-        note_off(0, 64, 120, 2), note_off(2, 52, 121, 3),
+        note_off(0, 64, 110, 5), note_off(2, 52, 111, 3),
+        note_off(0, 64, 120, 5), note_off(2, 52, 121, 3),
         note_on(2, 36, 122, 0, 40, 0.0F), note_on(0, 67, 125, 0, 50, 0.0F)};
     notes.events[13].noteOn.tuning = 17.0F; // Explicitly ignored, no new source.
     sv::Event pressure{};
@@ -713,7 +713,9 @@ void full_ownership(const std::string& bundle, const RuntimeProfile& profile) {
         const auto slot = i % 122;
         const auto bus = static_cast<int32>(slot / 61);
         const auto pitch = static_cast<int16>(36 + slot % 61);
-        onsets.events.push_back(note_on(bus, pitch, 0, static_cast<int16>(i % 16), static_cast<int32>(i)));
+        // Bus 0 channels 2 and 3 select Lower and Pedals, so keep clear of them.
+        const auto manual_channel = static_cast<int16>(bus == 0 && (i % 16 == 1 || i % 16 == 2) ? 0 : i % 16);
+        onsets.events.push_back(note_on(bus, pitch, 0, manual_channel, static_cast<int32>(i)));
         if (manual_counts[slot]++ == 0) physical.push_back(key(0, bus == 0 ? Manual::Upper : Manual::Lower,
                                                             static_cast<std::uint8_t>(pitch), true));
     }
@@ -746,7 +748,8 @@ void full_ownership(const std::string& bundle, const RuntimeProfile& profile) {
         const auto slot = i % 122;
         const auto bus = static_cast<int32>(slot / 61);
         const auto pitch = static_cast<int16>(36 + slot % 61);
-        releases.events.push_back(note_off(bus, pitch, 0, static_cast<int16>(i % 16), static_cast<int32>(i)));
+        const auto manual_channel = static_cast<int16>(bus == 0 && (i % 16 == 1 || i % 16 == 2) ? 0 : i % 16);
+        releases.events.push_back(note_off(bus, pitch, 0, manual_channel, static_cast<int32>(i)));
         if (--manual_counts[slot] == 0) physical.push_back(key(0, bus == 0 ? Manual::Upper : Manual::Lower,
                                                             static_cast<std::uint8_t>(pitch), false));
     }

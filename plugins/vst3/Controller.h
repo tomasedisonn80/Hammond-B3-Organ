@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <vector>
 
 namespace hammond::vst3 {
 
@@ -61,8 +62,16 @@ public:
     // Helpers for native EditorView synchronization & preset loading.
     [[nodiscard]] ProductionControls current_production_controls() const noexcept;
     void apply_factory_preset(std::size_t index);
+    void apply_controls(const ProductionControls& controls);
+    void send_editor_note(Manual manual, std::uint8_t midi_note, bool pressed);
+    // Open editors, refreshed when the host changes a parameter (UI thread).
+    void add_view(EditorView* view);
+    void remove_view(EditorView* view) noexcept;
 
 private:
+    void refresh_views();
+
+    std::vector<EditorView*> views_{};
     bool initialized_{false};
     std::array<double, kTotalProductionParameterCount> values_{};
     ControlSnapshot cached_console_{};

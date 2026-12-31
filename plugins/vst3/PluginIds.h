@@ -17,4 +17,8 @@ inline constexpr char kPluginVendor[] = "Hammond B3 Organ project";
 inline constexpr char kPluginUrl[] =
     "https://github.com/tomasedisonn80/Hammond-B3-Organ";
 
+// Editor key press, packed as note | manual << 8 | pressed << 16.
+inline constexpr const char* kEditorNoteMessageId = "hammond.editor.note";
+inline constexpr const char* kEditorNoteAttribute = "note";
+
 } // namespace hammond::vst3

@@ -1,4 +1,7 @@
+#include "MidiDevice.h"
+#include "MidiInput.h"
 #include "hammond/FactoryPresets.h"
+#include "hammond/Playability.h"
 #include "hammond/ProductionEngine.h"
 #include "hammond/ProductionParams.h"
 #include "hammond/Profile.h"
@@ -38,6 +41,16 @@ struct AudioBridge {
     std::array<float, kHardMaxBlockFrames> left{};
     std::array<float, kHardMaxBlockFrames> right{};
 
+    // MIDI: the audio callback is the only consumer, so keys sound in the next
+    // block. Controllers are handed to the UI thread, which owns the settings.
+    hammond::standalone::MidiInbox midi{};
+    LiveKeys keys{};
+    std::array<std::array<std::uint8_t, 3>, 256> controllers{};
+    std::atomic<std::uint32_t> controller_write{0};
+    std::atomic<std::uint32_t> controller_read{0};
+
+    AudioBridge() { pending_events.reserve(kMaxEventsPerBlock); }
+
     void queue_event(const Event& ev) {
         std::lock_guard<std::mutex> lock(mutex);
         if (pending_events.size() < kMaxEventsPerBlock) {
@@ -68,8 +81,8 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
 
     std::array<Event, kMaxEventsPerBlock> local_events{};
     std::size_t ev_count = 0;
-    {
-        std::lock_guard<std::mutex> lock(bridge->mutex);
+    // Never wait for the UI thread: a missed block is picked up by the next one.
+    if (std::unique_lock<std::mutex> lock(bridge->mutex, std::try_to_lock); lock.owns_lock()) {
         if (bridge->controls_dirty) {
             (void)bridge->engine.restore_production_controls(bridge->controls);
             bridge->controls_dirty = false;
@@ -79,6 +92,22 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
             local_events[i] = bridge->pending_events[i];
         }
         bridge->pending_events.clear();
+    }
+    hammond::standalone::MidiPacket packet{};
+    for (int budget = 0; budget < 256 && ev_count < local_events.size() &&
+                         bridge->midi.pop(packet); ++budget) {
+        if (packet.size != 3) continue;
+        Event note{};
+        if (bridge->keys.translate(packet.bytes, bridge->engine.extended_settings(), note)) {
+            local_events[ev_count++] = note;
+        } else if ((packet.bytes[0] & 0xF0U) == 0xB0U) {
+            const auto write = bridge->controller_write.load(std::memory_order_relaxed);
+            if (write - bridge->controller_read.load(std::memory_order_acquire) <
+                bridge->controllers.size()) {
+                bridge->controllers[write % bridge->controllers.size()] = packet.bytes;
+                bridge->controller_write.store(write + 1, std::memory_order_release);
+            }
+        }
     }
 
     const auto res = bridge->engine.process_stereo(
@@ -92,8 +121,9 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
             out[i * 2U + 0U] = bridge->left[i];
             out[i * 2U + 1U] = bridge->right[i];
         }
-        std::lock_guard<std::mutex> lock(bridge->mutex);
-        bridge->telemetry = bridge->engine.telemetry();
+        if (std::unique_lock<std::mutex> lock(bridge->mutex, std::try_to_lock); lock.owns_lock()) {
+            bridge->telemetry = bridge->engine.telemetry();
+        }
     } else {
         std::fill_n(out, static_cast<std::size_t>(frames) * 2U, 0.0F);
     }
@@ -138,10 +168,33 @@ int main(int argc, char** argv) {
     std::size_t initial_preset = 0;
     std::string screenshot_path;
     bool headless_smoke = false;
+    bool preset_requested = false;
+    std::string midi_port;
+    std::string audio_name;
 
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg(argv[i]);
-        if (arg == "--preset" && i + 1 < argc) {
+        if (arg == "--midi-port" && i + 1 < argc) {
+            midi_port = argv[++i];
+        } else if (arg == "--audio-device" && i + 1 < argc) {
+            audio_name = argv[++i];
+        } else if (arg == "--list-devices") {
+            std::vector<std::string> ports;
+            std::string err;
+            if (hammond::standalone::MidiDevice::enumerate_input_ports(ports, err)) {
+                for (const auto& port : ports) std::cout << "midi: " << port << '\n';
+            } else {
+                std::cout << "midi unavailable: " << err << '\n';
+            }
+            if (SDL_Init(SDL_INIT_AUDIO) == 0) {
+                for (int d = 0; d < SDL_GetNumAudioDevices(0); ++d) {
+                    std::cout << "audio: " << SDL_GetAudioDeviceName(d, 0) << '\n';
+                }
+                SDL_Quit();
+            }
+            return EXIT_SUCCESS;
+        } else if (arg == "--preset" && i + 1 < argc) {
+            preset_requested = true;
             initial_preset = static_cast<std::size_t>(std::strtoul(argv[++i], nullptr, 10));
         } else if (arg == "--screenshot" && i + 1 < argc) {
             screenshot_path = argv[++i];
@@ -172,11 +225,22 @@ int main(int argc, char** argv) {
         initial_preset = 0;
     }
     ProductionControls controls = preset.controls;
+    const std::string data_dir = headless_smoke || !screenshot_path.empty()
+        ? std::string{} : user_data_directory();
+    const std::string session_file = data_dir.empty() ? std::string{} : data_dir + "/last-session.b3preset";
+    const std::string map_file = data_dir.empty() ? std::string{} : data_dir + "/midi-map.txt";
+    // Restore the sound that was playing at the last exit.
+    if (!preset_requested && !session_file.empty()) {
+        (void)read_controls_file(session_file, controls);
+    }
+    ControllerMap controller_map{};
+    if (!map_file.empty()) controller_map.parse(read_text_file(map_file));
     bridge.set_controls(controls);
     (void)bridge.engine.restore_production_controls(controls);
 
     ConsoleEditor editor{};
     editor.set_active_preset(initial_preset);
+    editor.set_user_presets(list_user_presets(data_dir));
     editor.set_state(controls, bridge.engine.telemetry());
 
     if (headless_smoke || !screenshot_path.empty()) {
@@ -219,42 +283,46 @@ int main(int argc, char** argv) {
     desired.callback = sdl_audio_callback;
     desired.userdata = &bridge;
     SDL_AudioSpec obtained{};
-    SDL_AudioDeviceID audio_dev = SDL_OpenAudioDevice(nullptr, 0, &desired, &obtained, 0);
+    SDL_AudioDeviceID audio_dev = SDL_OpenAudioDevice(audio_name.empty() ? nullptr : audio_name.c_str(), 0, &desired, &obtained, 0);
     if (audio_dev != 0) {
         SDL_PauseAudioDevice(audio_dev, 0);
         bridge.audio_running.store(true);
+    } else {
+        std::cerr << "Unable to open the audio device: " << SDL_GetError() << '\n';
     }
+
+    hammond::standalone::MidiDevice midi_in{};
+    std::uint32_t next_midi_poll = 0;
+    const auto connect_midi = [&]() {
+        std::vector<std::string> ports;
+        std::string err;
+        if (!hammond::standalone::MidiDevice::enumerate_input_ports(ports, err)) return;
+        std::string chosen = midi_port;
+        if (chosen.empty()) {
+            // First real port; ALSA's loopback "Midi Through" is not a keyboard.
+            for (const auto& port : ports) {
+                if (port.find("Midi Through") == std::string::npos) { chosen = port; break; }
+            }
+        }
+        if (chosen.empty()) return;
+        // A previous connection's inbox is reset with the audio callback held off.
+        if (audio_dev != 0) SDL_LockAudioDevice(audio_dev);
+        if (midi_in.is_quiescent()) bridge.midi.reset_quiescent();
+        if (audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
+        if (midi_in.open(bridge.midi, chosen, err)) {
+            std::cout << "MIDI input: " << chosen << '\n';
+        } else {
+            midi_in.close();
+        }
+    };
+    connect_midi();
+    bool learning = false;
+    std::uint32_t learn_id = 0;
 
     EditorCallbacks cb{};
     cb.on_param_change = [&](std::uint32_t id, double norm) {
-        if (is_extended_parameter_id(id)) {
-            (void)apply_extended_parameter(controls.extended, id, norm);
-        } else {
-            Event ev{};
-            if (normalized_to_event(id, norm, 0, ev)) {
-                bridge.queue_event(ev);
-                ControlState st{};
-                (void)st.restore(controls.console);
-                if (ev.type == EventType::BankDrawbar) {
-                    (void)st.set_bank_drawbar(ev.manual, static_cast<DrawbarBank>(ev.index / kDrawbarCount),
-                                              ev.index % kDrawbarCount, static_cast<std::uint8_t>(ev.value));
-                } else if (ev.type == EventType::SelectBank) {
-                    (void)st.select_bank(ev.manual, static_cast<DrawbarBank>(static_cast<std::uint8_t>(ev.value)));
-                } else if (ev.type == EventType::Expression) {
-                    (void)st.set_expression(ev.value);
-                } else if (ev.type == EventType::Percussion) {
-                    auto p = st.percussion_settings();
-                    if (ev.index == 0) p.enabled = ev.value >= 0.5;
-                    else if (ev.index == 1) p.harmonic = static_cast<PercussionHarmonic>(static_cast<std::uint8_t>(ev.value));
-                    else if (ev.index == 2) p.volume = static_cast<PercussionVolume>(static_cast<std::uint8_t>(ev.value));
-                    else if (ev.index == 3) p.decay = static_cast<PercussionDecay>(static_cast<std::uint8_t>(ev.value));
-                    (void)st.set_percussion_settings(p);
-                } else if (ev.type == EventType::PedalDrawbar) {
-                    (void)st.set_pedal_drawbar(ev.index, static_cast<std::uint8_t>(ev.value));
-                }
-                controls.console = st.snapshot();
-            }
-        }
+        if (learning) learn_id = id;
+        (void)apply_production_parameter(controls, id, norm);
         bridge.set_controls(controls);
     };
     cb.on_preset_load = [&](std::size_t idx) {
@@ -267,6 +335,17 @@ int main(int argc, char** argv) {
     cb.on_note = [&](Manual manual, std::uint8_t midi_note, bool pressed) {
         bridge.queue_event({0, pressed ? EventType::NoteOn : EventType::NoteOff,
                             manual, midi_note, pressed ? 110.0 : 0.0});
+    };
+    const auto save_preset = [&]() {
+        std::string name;
+        if (save_new_user_preset(data_dir, controls, name)) {
+            editor.set_user_presets(list_user_presets(data_dir), name);
+            std::cout << "Saved " << name << '\n';
+        }
+    };
+    cb.on_user_save = save_preset;
+    cb.on_user_load = [&](const std::string& name) {
+        if (load_user_preset(data_dir, name, controls)) bridge.set_controls(controls);
     };
     editor.set_callbacks(std::move(cb));
 
@@ -297,7 +376,15 @@ int main(int argc, char** argv) {
             } else if (ev.type == SDL_MOUSEWHEEL) {
                 editor.mouse_wheel(static_cast<float>(ev.wheel.y));
             } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat) {
-                if (ev.key.keysym.sym == SDLK_SPACE) {
+                if (ev.key.keysym.sym == SDLK_F5) {
+                    save_preset();
+                } else if (ev.key.keysym.sym == SDLK_F9) {
+                    // MIDI learn: move an on-screen control, then a hardware one.
+                    learning = !learning;
+                    learn_id = 0;
+                    std::cout << (learning ? "MIDI learn: move an on-screen control, then a hardware control\n"
+                                           : "MIDI learn cancelled\n");
+                } else if (ev.key.keysym.sym == SDLK_SPACE) {
                     // Spacebar toggles Leslie Slow <-> Fast like a half-moon switch!
                     controls.extended.leslie_speed =
                         controls.extended.leslie_speed == LeslieSpeed::Fast ? LeslieSpeed::Slow : LeslieSpeed::Fast;
@@ -320,6 +407,41 @@ int main(int argc, char** argv) {
             }
         }
 
+        for (auto read = bridge.controller_read.load(std::memory_order_relaxed);
+             read != bridge.controller_write.load(std::memory_order_acquire);
+             bridge.controller_read.store(++read, std::memory_order_release)) {
+            const auto message = bridge.controllers[read % bridge.controllers.size()];
+            const auto division = midi_division(static_cast<std::uint8_t>(message[0] & 0x0FU));
+            if (learning && learn_id != 0 && message[1] < 120) {
+                controller_map.learn(division, message[1], learn_id);
+                (void)write_text_file(map_file, controller_map.serialize());
+                learning = false;
+                std::cout << "MIDI learn: CC" << static_cast<int>(message[1]) << " assigned\n";
+            }
+            const auto id = controller_map.lookup(division, message[1]);
+            if (id != 0 && apply_production_parameter(controls, id, message[2] / 127.0)) {
+                bridge.set_controls(controls);
+            }
+        }
+
+        // Watch for unplugged or newly plugged keyboards.
+        if (SDL_GetTicks() >= next_midi_poll) {
+            next_midi_poll = SDL_GetTicks() + 1000;
+            std::string err;
+            if (!midi_in.is_open()) {
+                connect_midi();
+            } else if (!midi_in.poll_connection(err) || bridge.midi.faults() != 0) {
+                std::cerr << "MIDI input lost: " << err << '\n';
+                midi_in.close();
+                if (audio_dev != 0) SDL_LockAudioDevice(audio_dev);
+                bridge.keys.reset();
+                if (audio_dev != 0) SDL_UnlockAudioDevice(audio_dev);
+                bridge.queue_event({0, EventType::AllNotesOff, Manual::Upper, 0, 0.0});
+                bridge.queue_event({0, EventType::AllNotesOff, Manual::Lower, 0, 0.0});
+                bridge.queue_event({0, EventType::PedalAllNotesOff, Manual::Lower, 0, 0.0});
+            }
+        }
+
         editor.set_state(controls, bridge.read_telemetry());
         editor.render(surface);
         if (tex) {
@@ -331,6 +453,8 @@ int main(int argc, char** argv) {
     }
 
     if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);
+    midi_in.close();
+    if (!session_file.empty()) (void)write_controls_file(session_file, controls);
     if (tex) SDL_DestroyTexture(tex);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

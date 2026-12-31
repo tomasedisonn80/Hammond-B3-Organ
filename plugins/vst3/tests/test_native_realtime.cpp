@@ -473,7 +473,7 @@ void enabled_rate(const std::string& bundle, const RuntimeProfile& profile, doub
     session.four_restores(controls);
     session.restore(controls);
     EventList notes;
-    notes.events = {note_on(0, 60, 0, 2, 100), note_on(1, 48, 0, 3, 101), note_on(2, 48, 0, 4, 102)};
+    notes.events = {note_on(0, 60, 0, 5, 100), note_on(1, 48, 0, 3, 101), note_on(2, 48, 0, 4, 102)};
     const std::array<Event, 3> physical{{key(Manual::Upper, 60, true), key(Manual::Lower, 48, true),
                                         pedal(13, true)}};
     session.process(64, Path::Enabled, physical, &notes, nullptr, 3, 0, 4);
@@ -543,9 +543,11 @@ void full_owners_and_carry(const std::string& bundle, const RuntimeProfile& prof
         const auto pitch = static_cast<int16>(36 + (index / 2) % 61);
         const auto pedal_pitch = static_cast<int16>(36 + index % 25);
         const auto channel = static_cast<int16>(index % 16);
-        owners.events.push_back(note_on(bus, pitch, 0, channel, index));
+        // Bus 0 channels 2 and 3 select Lower and Pedals, so keep clear of them.
+        const auto manual_channel = static_cast<int16>(bus == 0 && (channel == 1 || channel == 2) ? 0 : channel);
+        owners.events.push_back(note_on(bus, pitch, 0, manual_channel, index));
         owners.events.push_back(note_on(2, pedal_pitch, 0, channel, 1000 + index));
-        releases.events.push_back(note_off(bus, pitch, 0, channel, index));
+        releases.events.push_back(note_off(bus, pitch, 0, manual_channel, index));
         releases.events.push_back(note_off(2, pedal_pitch, 0, channel, 1000 + index));
         if (index < 122) physical_on.push_back(key(bus == 0 ? Manual::Upper : Manual::Lower,
                                                   static_cast<std::uint8_t>(pitch), true));

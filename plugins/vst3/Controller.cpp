@@ -1,8 +1,10 @@
 #include "Controller.h"
 
 #include "EditorView.h"
+#include "PluginIds.h"
 #include "StateStream.h"
 #include "hammond/ParameterBridge.h"
+#include "hammond/Playability.h"
 #include "hammond/detail/Decimal.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 
@@ -284,6 +286,7 @@ Steinberg::tresult PLUGIN_API Controller::setComponentState(Steinberg::IBStream*
     values_ = values;
     cached_console_ = candidate.console;
     cached_extended_ = candidate.extended;
+    refresh_views();
     return Steinberg::kResultOk;
 }
 
@@ -320,6 +323,7 @@ Steinberg::tresult PLUGIN_API Controller::setParamNormalized(ParamID id, ParamVa
         if (index >= values_.size()) return Steinberg::kResultFalse;
         values_[index] = value;
         cached_extended_ = candidate;
+        refresh_views();
         return Steinberg::kResultOk;
     }
     Event event{};
@@ -330,6 +334,7 @@ Steinberg::tresult PLUGIN_API Controller::setParamNormalized(ParamID id, ParamVa
     if (index == values_.size()) return Steinberg::kResultFalse;
     values_[index] = value;
     apply_console_event(cached_console_, event);
+    refresh_views();
     return Steinberg::kResultOk;
 }
 
@@ -379,36 +384,17 @@ ParamValue PLUGIN_API Controller::plainParamToNormalized(ParamID id, ParamValue 
 Steinberg::tresult PLUGIN_API Controller::getMidiControllerAssignment(
     Steinberg::int32 busIndex, Steinberg::int16 channel,
     Steinberg::Vst::CtrlNumber midiControllerNumber, ParamID& id) {
-    (void)busIndex;
-    (void)channel;
-    if (!initialized_) return Steinberg::kResultFalse;
-    // CC1 (Mod Wheel) and CC64 (Sustain Pedal) control Leslie Speed.
-    if (midiControllerNumber == Steinberg::Vst::kCtrlModWheel ||
-        midiControllerNumber == Steinberg::Vst::kCtrlSustainOnOff) {
-        id = static_cast<ParamID>(ExtendedParamId::LeslieSpeed);
-        return Steinberg::kResultTrue;
+    if (!initialized_ || busIndex < 0 || busIndex > 2 || channel < 0 || channel > 15 ||
+        midiControllerNumber < 0 || midiControllerNumber > 127) {
+        return Steinberg::kResultFalse;
     }
-    // CC11 controls Expression Swell.
-    if (midiControllerNumber == Steinberg::Vst::kCtrlExpression) {
-        for (const auto& d : parameter_descriptors()) {
-            if (d.event_type == EventType::Expression) {
-                id = d.id;
-                return Steinberg::kResultTrue;
-            }
-        }
-    }
-    // CC12..CC20 map to Upper Bank B drawbars 16'..1'.
-    if (midiControllerNumber >= 12 && midiControllerNumber <= 20) {
-        const auto drawbar = static_cast<std::uint8_t>(midiControllerNumber - 12);
-        for (const auto& d : parameter_descriptors()) {
-            if (d.event_type == EventType::BankDrawbar && d.manual == Manual::Upper &&
-                d.index == kDrawbarCount + drawbar) {
-                id = d.id;
-                return Steinberg::kResultTrue;
-            }
-        }
-    }
-    return Steinberg::kResultFalse;
+    const auto division = busIndex == 0 ? midi_division(static_cast<std::uint8_t>(channel))
+                                        : static_cast<std::uint8_t>(busIndex);
+    const auto mapped = default_controller_parameter(
+        division, static_cast<std::uint8_t>(midiControllerNumber));
+    if (mapped == 0) return Steinberg::kResultFalse;
+    id = mapped;
+    return Steinberg::kResultTrue;
 }
 
 ProductionControls Controller::current_production_controls() const noexcept {
@@ -417,11 +403,16 @@ ProductionControls Controller::current_production_controls() const noexcept {
 
 void Controller::apply_factory_preset(std::size_t index) {
     FactoryPreset fp{};
-    if (!initialized_ || !factory_preset_by_index(index, fp)) return;
+    if (!factory_preset_by_index(index, fp)) return;
+    apply_controls(fp.controls);
+}
+
+void Controller::apply_controls(const ProductionControls& controls) {
+    if (!initialized_) return;
     for (const auto& d : parameter_descriptors()) {
         double plain = 0.0;
         double norm = 0.0;
-        if (snapshot_plain(fp.controls.console, d, plain) &&
+        if (snapshot_plain(controls.console, d, plain) &&
             plain_to_normalized(d.id, plain, norm)) {
             beginEdit(d.id);
             (void)setParamNormalized(d.id, norm);
@@ -431,13 +422,33 @@ void Controller::apply_factory_preset(std::size_t index) {
     }
     for (const auto& ext : extended_parameter_descriptors()) {
         double norm = 0.0;
-        if (read_extended_parameter(fp.controls.extended, ext.id, norm)) {
+        if (read_extended_parameter(controls.extended, ext.id, norm)) {
             beginEdit(ext.id);
             (void)setParamNormalized(ext.id, norm);
             performEdit(ext.id, norm);
             endEdit(ext.id);
         }
     }
+}
+
+void Controller::send_editor_note(Manual manual, std::uint8_t midi_note, bool pressed) {
+    auto message = Steinberg::owned(allocateMessage());
+    if (!message) return;
+    message->setMessageID(kEditorNoteMessageId);
+    message->getAttributes()->setInt(
+        kEditorNoteAttribute,
+        static_cast<Steinberg::int64>(midi_note) |
+            (static_cast<Steinberg::int64>(manual) << 8) |
+            (static_cast<Steinberg::int64>(pressed ? 1 : 0) << 16));
+    sendMessage(message);
+}
+
+void Controller::add_view(EditorView* view) { views_.push_back(view); }
+
+void Controller::remove_view(EditorView* view) noexcept { std::erase(views_, view); }
+
+void Controller::refresh_views() {
+    for (auto* view : views_) view->notify_state_changed();
 }
 
 } // namespace hammond::vst3

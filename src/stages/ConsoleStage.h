@@ -81,7 +81,8 @@ struct ConsoleStage {
         if (hum_gate_env <= 0.0) return 0.0;
         const double p = dsp::kTwoPi * hum_phase;
         return gain * hum_gate_env *
-               (std::sin(p) + 0.38 * std::sin(2.0 * p) + 0.14 * std::sin(3.0 * p));
+               // Supply ripple (120 Hz) leads the mains pickup at 60 Hz.
+               (0.6 * std::sin(p) + std::sin(2.0 * p) + 0.14 * std::sin(3.0 * p));
     }
 
     [[nodiscard]] double rolloff(double x) noexcept {
