@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include "LeslieDrive.h"
 #include "hammond/ProductionParams.h"
 
 namespace hammond::dsp {
@@ -18,9 +19,13 @@ struct LeslieCabinetAcoustics {
 
     double horn_angle{0.08};
     double drum_angle{0.31};
+    LeslieRotorDrive horn_drive{kHornDrive};
+    LeslieRotorDrive drum_drive{kDrumDrive};
     double horn_hz{0.80};
     double drum_hz{0.67};
-    double flutter_phase{0.0};
+    double horn_ripple{0.0};
+    double drum_ripple{0.0};
+    unsigned drive_tick{0};
 
     OnePole horn_band_split{};
 
@@ -83,9 +88,7 @@ struct LeslieCabinetAcoustics {
         woofer_cone_lp.reset();
         horn_angle = 0.08;
         drum_angle = 0.31;
-        horn_hz = 0.80;
-        drum_hz = 0.67;
-        flutter_phase = 0.0;
+        snap_speed(LeslieSpeed::Slow);
         horn_band_split.reset();
         horn_delay_lo.reset();
         horn_delay_hi.reset();
@@ -125,27 +128,14 @@ struct LeslieCabinetAcoustics {
              * (1.0 / dist_m - 1.0 / kDefaultDistance);
     }
 
-    [[nodiscard]] static double horn_target_hz(LeslieSpeed speed) noexcept {
-        return speed == LeslieSpeed::Fast ? 6.67 : speed == LeslieSpeed::Slow ? 0.80 : 0.0;
-    }
-    [[nodiscard]] static double drum_target_hz(LeslieSpeed speed) noexcept {
-        return speed == LeslieSpeed::Fast ? 5.70 : speed == LeslieSpeed::Slow ? 0.67 : 0.0;
-    }
-
     // Puts the rotors at speed at once, for a session that starts already set.
     void snap_speed(LeslieSpeed speed) noexcept {
-        horn_hz = horn_target_hz(speed);
-        drum_hz = drum_target_hz(speed);
-    }
-
-    // Spin-up is motor driven: the belt limits the acceleration, then the speed
-    // settles. Spin-down is coasting and friction, so it is a longer exponential.
-    void ramp(double& hz, double target, double max_accel, double tau_up,
-              double tau_down) const noexcept {
-        const double diff = target - hz;
-        const double rate = diff > 0.0 ? std::min(max_accel, diff / tau_up) : diff / tau_down;
-        hz += rate * dt_;
-        if (target == 0.0 && hz < 0.02) hz = 0.0;
+        horn_drive.snap(speed);
+        drum_drive.snap(speed);
+        horn_hz = horn_drive.hz();
+        drum_hz = drum_drive.hz();
+        horn_ripple = drum_ripple = 0.0;
+        drive_tick = 0;
     }
 
     void process(double treble_volts,
@@ -165,20 +155,25 @@ struct LeslieCabinetAcoustics {
             woofer_body.process(woofer_port.process(woofer_hp.process(bass_volts))));
         drum_drv = smooth_tanh(drum_drv * 0.68) * 1.46;
 
-        const double rise_scale = 0.5 + std::clamp(rise_time, 0.0, 1.0) * 1.5;
-        const double fall_scale = 0.5 + std::clamp(fall_time, 0.0, 1.0) * 1.5;
-        ramp(horn_hz, horn_target_hz(speed), 9.0 / rise_scale, 0.22 * rise_scale, 0.55 * fall_scale);
-        ramp(drum_hz, drum_target_hz(speed), 1.6 / rise_scale, 1.00 * rise_scale, 1.70 * fall_scale);
-
-        flutter_phase += 0.37 * dt_;
-        if (flutter_phase >= 1.0) flutter_phase -= 1.0;
-        const double flutter = 1.0 + 0.003 * std::sin(kTwoPi * flutter_phase);
+        // The mechanics are far slower than the audio, so they step in small blocks.
+        constexpr unsigned kDriveInterval = 16;
+        if (drive_tick++ % kDriveInterval == 0) {
+            const double rise_scale = 0.5 + std::clamp(rise_time, 0.0, 1.0) * 1.5;
+            const double fall_scale = 0.5 + std::clamp(fall_time, 0.0, 1.0) * 1.5;
+            const double step = kDriveInterval * dt_;
+            horn_drive.advance(speed, rise_scale, fall_scale, step);
+            drum_drive.advance(speed, rise_scale, fall_scale, step);
+            horn_hz = horn_drive.hz();
+            drum_hz = drum_drive.hz();
+            horn_ripple = horn_drive.ripple();
+            drum_ripple = drum_drive.ripple();
+        }
 
         // A stock 122 has no brake: a stopped rotor rests wherever it lands.
-        horn_angle += horn_hz * flutter * dt_;
+        horn_angle += horn_hz * (1.0 + horn_ripple) * dt_;
         if (horn_angle >= 1.0) horn_angle -= 1.0;
         // The drum turns against the horn.
-        drum_angle -= drum_hz * (2.0 - flutter) * dt_;
+        drum_angle -= drum_hz * (1.0 + drum_ripple) * dt_;
         if (drum_angle < 0.0) drum_angle += 1.0;
 
         const double horn_lo = horn_band_split.process(horn_drv, split_alpha_);
