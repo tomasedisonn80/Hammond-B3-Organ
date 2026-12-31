@@ -34,8 +34,9 @@ def valve(name, grid, plate, cathode, mu, ex, kg1, kp, kvb):
 
 
 def netlist(freq, volts, u, out):
-    loud = 5e-12 + 195e-12 * u
-    soft = 5e-12 + 195e-12 * (1 - u)
+    share = u * u  # rotor share on the LOUD stator
+    loud = 0.5e-12 + 60e-12 * share
+    soft = 0.5e-12 + 60e-12 * (1 - share)
     stop = 0.4 + 10 / freq
     return f"""AO-28 reconstruction
 Vin in 0 SIN(0 {volts} {freq})
@@ -45,16 +46,19 @@ R2 g1 0 1meg
 Rk1 k1 0 1.2k
 Ck1 k1 0 33u
 R12 bp p1 270k
-C5 p1 a 0.01u
-R21 a 0 1meg
+C16s p1 a 0.033u
 Cloud a g2 {loud}
-Rtop a s 2.2meg
-C2 a s 39p
-Rsh s sb 100k
-Csh sb 0 4.7n
-Rdc sb 0 10meg
-Csoft s g2 {soft}
-R14 g2 0 10meg
+C18 a n1 220p
+R30 a n1 1.8meg
+R31 n1 b1 68k
+C19 b1 0 2.2n
+C20 n1 n2 220p
+R32 n1 n2 1.8meg
+R33 n2 b2 68k
+C21 b2 0 1n
+R34 n2 0 15meg
+Csoft n2 g2 {soft}
+R35 g2 0 3.3meg
 C22 p2 g2 50p
 Rk2 k2 0 1.2k
 Ck2 k2 0 33u

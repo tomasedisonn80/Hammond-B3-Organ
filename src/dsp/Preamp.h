@@ -13,19 +13,15 @@ struct Ao28Preamp {
     PolyphaseOversampler oversampler{};
     Biquad out_dc_block{};
 
-    // Plain swell filters, used only while the preamp itself is switched off.
-    Biquad swell_low_shelf{};
-    Biquad swell_mid_dip{};
-    Biquad swell_high_shelf{};
+    // The swell alone, used only while the preamp itself is switched off.
+    swell::Network swell_network{};
 
     double fs_{48000.0};
     double gain_{1.0}; // circuit volts per volt in, 1 kHz small signal
 
     void prepare(double fs) noexcept {
         fs_ = fs;
-        swell_low_shelf.set_low_shelf(fs, 190.0, 5.2);
-        swell_mid_dip.set_peaking(fs, 680.0, 0.9, -1.6);
-        swell_high_shelf.set_high_shelf(fs, 2950.0, 3.2);
+        swell_network.prepare(fs);
         out_dc_block.set_highpass(fs, 10.0, 0.707);
         circuit.prepare(fs * 2.0);
         gain_ = small_signal_gain(circuit, fs * 2.0);
@@ -34,9 +30,7 @@ struct Ao28Preamp {
     }
 
     void reset() noexcept {
-        swell_low_shelf.reset();
-        swell_mid_dip.reset();
-        swell_high_shelf.reset();
+        swell_network.reset();
         oversampler.reset();
         circuit.reset();
         out_dc_block.reset();
@@ -58,17 +52,13 @@ struct Ao28Preamp {
         return 2.0 * std::hypot(re, im) / (measure * kVolts);
     }
 
-    // Swell without the valves. contour: 0 = plain volume pedal, 1 = loudness.
+    // Swell without the valves. contour: 0 = plain volume pedal, 1 = the
+    // AO-28 pedal.
     [[nodiscard]] double process_swell(double x, double expr, double contour) noexcept {
         const double e = std::clamp(expr, 0.0, 1.0);
         const double plain = x * e;
-        if (contour <= 0.0) return plain;
-        const double contoured = swell_high_shelf.process(
-            swell_mid_dip.process(swell_low_shelf.process(x)));
-        const double blend = 0.68 * (1.0 - e);
-        const double shaped = x * (1.0 - blend) + contoured * blend;
-        const double swell_gain = (0.035 + 0.965 * (0.62 * e * e + 0.38 * e)) * fade_floor(e);
-        return plain + contour * (shaped * swell_gain - plain);
+        const double pedal = swell_network.step(x, e); // keeps its history current
+        return contour <= 0.0 ? plain : plain + contour * (pedal - plain);
     }
 
     // The full preamp. With contour the pedal moves the circuit's swell
@@ -87,9 +77,9 @@ struct Ao28Preamp {
         const double y = oversampler.process(in, os, [&](double s) noexcept {
             return circuit.step(s);
         });
-        // A closed pedal is silent: fade over the last 1% of travel.
-        const double mute = 1.0 - c * (1.0 - fade_floor(e));
-        const double out = out_dc_block.process(y) * mute * kStageGain / (gain_ * volts_per_unit);
+        // With the contour the closed pedal is quiet but audible, as on the
+        // console.
+        const double out = out_dc_block.process(y) * kStageGain / (gain_ * volts_per_unit);
         // Solver rounding leaves about 1e-10 at rest; report it as silence.
         return std::fabs(out) < kSilence ? 0.0 : out;
     }
@@ -99,7 +89,7 @@ private:
     // Small-signal gain of the whole stage. The Leslie amp after it is voiced
     // for the level the earlier preamp model delivered.
     static constexpr double kStageGain = 2.6;
-    static double fade_floor(double e) noexcept { return std::min(e * 100.0, 1.0); }
+
 };
 
 } // namespace hammond::dsp
