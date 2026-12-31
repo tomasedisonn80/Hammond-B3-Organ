@@ -1,103 +1,127 @@
 #pragma once
 
+#include "LeslieCircuit.h"
 #include "Oversampler.h"
 
 namespace hammond::dsp {
 
-// ============================================================================
-// M6 Leslie 122 / 147 Push-Pull 6550 Tube Power Amplifier + Output Transformer
-// ============================================================================
-struct Leslie6550Amp {
-    struct RateCoeffs {
-        double sag_att{0.0};
-        double sag_rel{0.0};
-        double dc_c{0.0};
-        double ot_c{0.0};
+// Leslie 122 / 147 power amplifier and crossover: the circuit model,
+// oversampled. At zero drive a small signal has a fixed gain. While the model is being switched both circuits run and crossfade.
+struct LeslieAmp {
+    struct Bands {
+        double treble{0.0}, bass{0.0};
     };
 
-    PolyphaseOversampler oversampler{};
-    std::array<RateCoeffs, 3> rate_table{};
-    double sag_env{0.0};
-    double pi_dc_state{0.0};
-    double ot_flux_state{0.0};
-    Biquad dc_block{};
-    Biquad model147_hp{};
-    Biquad model147_mid{};
-    Biquad model147_air{};
+    std::array<LeslieCircuit, 2> circuit{}; // 122, 147
+    std::array<bool, 2> running{};
+    std::array<PolyphaseOversampler, 2> treble_os{};
+    std::array<PolyphaseOversampler, 2> bass_os{};
+    std::array<double, 2> gain{1.0, 1.0}; // secondary volts per input volt, 1 kHz
     double fs_{48000.0};
 
     void prepare(double fs) noexcept {
         fs_ = fs;
-        dc_block.set_highpass(fs, 26.0, 0.707);
-        model147_hp.set_highpass(fs, 42.0, 0.707);
-        model147_mid.set_peaking(fs, 2500.0, 0.95, 2.8);
-        model147_air.set_peaking(fs, 4700.0, 1.1, 1.6);
-        constexpr std::array<double, 3> kMults{1.0, 2.0, 4.0};
-        for (std::size_t idx = 0; idx < 3U; ++idx) {
-            const double os_fs = fs * kMults[idx];
-            rate_table[idx] = {
-                1.0 - std::exp(-1.0 / (os_fs * 0.0045)),
-                1.0 - std::exp(-1.0 / (os_fs * 0.0850)),
-                1.0 - std::exp(-kTwoPi * 20.0 / os_fs),
-                1.0 - std::exp(-kTwoPi * 165.0 / os_fs),
-            };
+        for (std::size_t m = 0; m < 2U; ++m) {
+            circuit[m].prepare(m == 1U, std::min(fs * 2.0, kMaxCircuitRate));
         }
+        gain = nominal_gains();
         reset();
     }
 
+    // The gain at 1 kHz is a property of each circuit, so measure it once.
+    [[nodiscard]] static const std::array<double, 2>& nominal_gains() noexcept {
+        static const std::array<double, 2> gains = [] {
+            constexpr double kRate = 96000.0;
+            std::array<double, 2> g{};
+            for (std::size_t m = 0; m < 2U; ++m) {
+                LeslieCircuit c;
+                c.prepare(m == 1U, kRate);
+                g[m] = small_signal_gain(c, kRate);
+            }
+            return g;
+        }();
+        return gains;
+    }
+
     void reset() noexcept {
-        oversampler.reset();
-        sag_env = 0.0;
-        pi_dc_state = 0.0;
-        ot_flux_state = 0.0;
-        dc_block.reset();
-        model147_hp.reset();
-        model147_mid.reset();
-        model147_air.reset();
-    }
-
-    [[nodiscard]] double process(double x, double drive, double blend_147, OversamplingFactor os) noexcept {
-        const double d = std::clamp(drive, 0.0, 1.0);
-        const auto os_idx = (os == OversamplingFactor::X4) ? std::size_t{2}
-                          : (os == OversamplingFactor::X2) ? std::size_t{1} : std::size_t{0};
-        const auto& rc = rate_table[os_idx];
-
-        const double pre_gain = (1.05 + 0.47 * blend_147) * (1.0 + d * 4.4);
-        const double makeup = 1.0 / ((1.0 + 0.18 * blend_147) * (1.0 + d * 1.28));
-        const double pi_gain = 1.0 + 0.55 * d;
-        const double pi_bias = 0.05 * d;
-        const double pi_bias_tanh = smooth_tanh(pi_bias);
-        const double ot_gain = 1.0 + 0.75 * d;
-        const double ot_mix = 0.16 + 0.18 * d;
-
-        const double y = oversampler.process(x, os, [&](double s) noexcept -> double {
-            const double pi_in = s * pi_gain;
-            const double pi_raw = smooth_tanh(pi_in + pi_bias) - pi_bias_tanh;
-            pi_dc_state = flush_denormal(pi_dc_state + rc.dc_c * (pi_raw - pi_dc_state));
-            const double pi_out = pi_raw - pi_dc_state;
-
-            const double v_in = pi_out * pre_gain;
-            const double abs_v = std::fabs(v_in);
-            const double sc = abs_v > sag_env ? rc.sag_att : rc.sag_rel;
-            sag_env = flush_denormal(sag_env + sc * (abs_v - sag_env));
-            const double rail = 1.0 / (1.0 + 0.24 * d * std::min(sag_env, 2.5));
-
-            const double scaled = v_in * rail;
-            const double push_pull = scaled / std::sqrt(1.0 + scaled * scaled * 0.92);
-
-            ot_flux_state = flush_denormal(ot_flux_state + rc.ot_c * (push_pull - ot_flux_state));
-            const double ot_warm = smooth_tanh(ot_flux_state * ot_gain) - ot_flux_state;
-            return (push_pull + ot_warm * ot_mix) * makeup;
-        });
-
-        double out_s = dc_block.process(y);
-        if (blend_147 > 0.0) {
-            const double voiced =
-                model147_air.process(model147_mid.process(model147_hp.process(out_s)));
-            out_s += blend_147 * (voiced - out_s);
+        for (std::size_t m = 0; m < 2U; ++m) {
+            circuit[m].reset();
+            treble_os[m].reset();
+            bass_os[m].reset();
+            running[m] = false;
         }
-        return out_s;
     }
+
+    [[nodiscard]] static double small_signal_gain(LeslieCircuit& c, double rate) noexcept {
+        constexpr double kVolts = 1.0e-2;
+        const int settle = static_cast<int>(rate * 0.2);
+        const int measure = static_cast<int>(rate * 0.02); // 20 cycles
+        double re = 0.0, im = 0.0;
+        for (int n = 0; n < settle + measure; ++n) {
+            const double phase = kTwoPi * 1000.0 * n / rate;
+            const double y = c.step(kVolts * std::sin(phase)).secondary;
+            if (n >= settle) {
+                re += y * std::sin(phase);
+                im += y * std::cos(phase);
+            }
+        }
+        return std::copysign(2.0 * std::hypot(re, im) / (measure * kVolts), re);
+    }
+
+    // drive 0..1 sets the volts at the console connector for a full-scale input.
+    [[nodiscard]] Bands process(double x, double drive, double blend_147,
+                                OversamplingFactor os) noexcept {
+        const double volts_per_unit = std::pow(10.0, 1.3 * std::clamp(drive, 0.0, 1.0));
+        // The circuit never needs to run much above 192 kHz, so high host rates
+        // use less oversampling.
+        while (os != OversamplingFactor::X1 &&
+               fs_ * (os == OversamplingFactor::X4 ? 4.0 : 2.0) > kMaxCircuitRate) {
+            os = os == OversamplingFactor::X4 ? OversamplingFactor::X2 : OversamplingFactor::X1;
+        }
+        const double multiple = os == OversamplingFactor::X4 ? 4.0
+                              : os == OversamplingFactor::X2 ? 2.0 : 1.0;
+        const double in = std::clamp(x, -32.0, 32.0) * volts_per_unit;
+        Bands out{};
+        for (std::size_t m = 0; m < 2U; ++m) {
+            const double weight = m == 1U ? blend_147 : 1.0 - blend_147;
+            if (weight <= 0.0) {
+                running[m] = false;
+                continue;
+            }
+            if (!running[m]) {
+                circuit[m].reset();
+                treble_os[m].reset();
+                bass_os[m].reset();
+                running[m] = true;
+            }
+            circuit[m].set_rate(fs_ * multiple);
+            // The circuit runs once; its two outputs are decimated separately.
+            std::array<double, 4> bass{};
+            std::size_t n = 0;
+            const double treble = treble_os[m].process(in, os, [&](double s) noexcept {
+                const auto y = circuit[m].step(s);
+                bass[n++] = y.bass;
+                return y.treble;
+            });
+            n = 0;
+            const double low = bass_os[m].process(0.0, os, [&](double) noexcept {
+                return bass[n++];
+            });
+            // Turning the drive up is only partly made up, so it also gets louder.
+            const double level =
+                kStageGain[m] * weight / (gain[m] * std::pow(volts_per_unit, 0.6));
+            out.treble += clean(treble * level);
+            out.bass += clean(low * level);
+        }
+        return out;
+    }
+
+private:
+    static constexpr double kMaxCircuitRate = 200000.0;
+    // Small-signal gain of the stage; the cabinet is voiced for this level.
+    static constexpr std::array<double, 2> kStageGain{1.35, 1.6};
+    // Solver rounding leaves a tiny residue at rest; report it as silence.
+    static double clean(double y) noexcept { return std::fabs(y) < 1.0e-7 ? 0.0 : y; }
 };
 
 } // namespace hammond::dsp

@@ -333,6 +333,10 @@ if(BUILD_TESTING)
         hammond_configure_target(${test_name})
         add_dependencies(${test_name} hammond_profile)
         add_test(NAME ${test_name} COMMAND ${test_name})
+        if(HAMMOND_ENABLE_SANITIZERS AND test_name MATCHES "^test_(audio_render|leslie_circuit)$")
+            # The Leslie circuit solve is many times slower under the sanitizers.
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500)
+        endif()
         if(test_name MATCHES "^test_causal_contact_grid")
             set_tests_properties(${test_name} PROPERTIES
                 TIMEOUT 90 LABELS "contact;causal;research")
