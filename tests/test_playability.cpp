@@ -48,6 +48,16 @@ int main() {
         if (id != 0) check(apply_production_parameter(controls, id, 1.0), "mapped CC applies");
     }
 
+    for (const std::uint8_t cc : {std::uint8_t{1}, std::uint8_t{64}}) {
+        const auto id = default_controller_parameter(kUpperDivision, cc);
+        for (int value = 0; value < 128; ++value) {
+            check(apply_production_parameter(controls, id, value / 127.0) &&
+                  controls.extended.leslie_speed ==
+                      (value >= 64 ? LeslieSpeed::Fast : LeslieSpeed::Slow),
+                  "wheel and CC64 switch slow/fast without braking");
+        }
+    }
+
     ControllerMap map;
     map.learn(kUpperDivision, 70, upper);
     ControllerMap restored;

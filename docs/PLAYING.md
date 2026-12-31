@@ -7,7 +7,7 @@ In a DAW this applies to the first event input; the Lower and Pedals inputs are 
 ## Controllers
 | CC | Controls |
 | --- | --- |
-| 1, 64 | Leslie speed |
+| 1, 64 | Leslie switch: below 64 slow, 64 and up fast. Neither brakes the rotors. |
 | 11 | Expression |
 | 12-20 | Drawbars of the channel's manual (12-13 for pedals on channel 3) |
 | 80-83 | Percussion on, harmonic, volume, decay |
@@ -15,6 +15,14 @@ In a DAW this applies to the first event input; the Lower and Pedals inputs are 
 | 88 | Leslie on |
 | 91 | Spring reverb mix |
 | 92 | Preamp drive |
+
+## Presets, bypass and pedals
+MIDI program change 1-42 loads the factory preset of the same number (programs 0-41 on the
+wire). In the plugin the factory presets are also the host's preset list, and the host's
+bypass button silences the organ. Turning the plugin off and on releases all held notes and
+clears the reverb and Leslie tails.
+
+The play screen has the two pedal drawbars and a 25-note pedalboard under the manuals.
 
 ## Studio app (`hammond_b3_studio`)
 A MIDI keyboard is picked up automatically when built with `HAMMOND_ENABLE_MIDI=ON`.

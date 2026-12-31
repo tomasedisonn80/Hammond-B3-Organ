@@ -189,7 +189,8 @@ if(BUILD_TESTING)
         target_include_directories(hammond_vst3_test_host SYSTEM PUBLIC "${SDK_ROOT}")
         hammond_configure_native_target(hammond_vst3_test_host)
 
-        set(hammond_native_host_tests test_native_abi test_native_behavior test_native_automation test_native_concurrency)
+        set(hammond_native_host_tests test_native_abi test_native_behavior test_native_automation
+            test_native_concurrency test_native_performance)
         # This audit proves ELF module interposition on Linux. Other targets
         # need their own proof before inheriting a native allocation claim.
         if(SMTG_LINUX)

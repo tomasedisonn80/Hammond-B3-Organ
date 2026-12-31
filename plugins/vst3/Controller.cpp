@@ -8,6 +8,7 @@
 #include "hammond/detail/Decimal.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstring>
@@ -209,6 +210,42 @@ void apply_console_event(ControlSnapshot& snap, const Event& ev) noexcept {
     snap = st.snapshot();
 }
 
+constexpr Steinberg::Vst::ProgramListID kFactoryProgramList = 1;
+
+[[nodiscard]] bool is_performance_id(ParamID id) noexcept {
+    return id == kLeslieSwitchParamId || id == kBypassParamId || id == kProgramParamId;
+}
+
+[[nodiscard]] bool make_performance_info(std::size_t index, ParameterInfo& destination) noexcept {
+    ParameterInfo info{};
+    info.unitId = Steinberg::Vst::kRootUnitId;
+    info.flags = ParameterInfo::kCanAutomate;
+    info.stepCount = 1;
+    std::string_view title;
+    switch (index) {
+    case 0: info.id = kLeslieSwitchParamId; title = "Leslie Switch (Slow/Fast)"; break;
+    case 1: info.id = kBypassParamId; title = "Bypass"; info.flags |= ParameterInfo::kIsBypass; break;
+    case 2:
+        info.id = kProgramParamId;
+        title = "Factory Preset";
+        info.stepCount = static_cast<Steinberg::int32>(kFactoryPresetCount - 1);
+        info.flags |= ParameterInfo::kIsProgramChange | ParameterInfo::kIsList;
+        break;
+    default: return false;
+    }
+    if (!copy_ascii(title, info.title) || !copy_ascii(title, info.shortTitle)) return false;
+    destination = info;
+    return true;
+}
+
+[[nodiscard]] std::string performance_text(ParamID id, ParamValue value) {
+    if (id == kLeslieSwitchParamId) return value >= 0.5 ? "Fast" : "Slow";
+    if (id == kBypassParamId) return value >= 0.5 ? "On" : "Off";
+    FactoryPreset preset{};
+    return factory_preset_by_index(program_index(value), preset) ? std::string(preset.name)
+                                                                 : std::string{};
+}
+
 } // namespace
 
 Steinberg::FUnknown* Controller::createInstance(void* context) {
@@ -234,8 +271,23 @@ Steinberg::tresult PLUGIN_API Controller::initialize(Steinberg::FUnknown* contex
         if (!make_extended_parameter_info(ext, parameter_info)) return Steinberg::kInternalError;
         defaults[index++] = parameter_info.defaultNormalizedValue;
     }
-    const auto result = EditController::initialize(context);
+    const auto result = EditControllerEx1::initialize(context);
     if (result != Steinberg::kResultOk) return result;
+    Steinberg::Vst::String128 text{};
+    (void)copy_ascii("Factory Presets", text);
+    auto* programs = new Steinberg::Vst::ProgramList(text, kFactoryProgramList,
+                                                     Steinberg::Vst::kRootUnitId);
+    for (const auto& preset : factory_presets()) {
+        Steinberg::Vst::String128 name{};
+        (void)copy_ascii(preset.name, name);
+        programs->addProgram(name);
+    }
+    addProgramList(programs); // Owned by the controller, released in terminate().
+    (void)copy_ascii("Organ", text);
+    addUnit(new Steinberg::Vst::Unit(text, Steinberg::Vst::kRootUnitId,
+                                     Steinberg::Vst::kNoParentUnitId, kFactoryProgramList));
+    program_ = 0.0;
+    bypass_ = 0.0;
     values_ = defaults;
     cached_console_ = ControlSnapshot{};
     cached_extended_ = ExtendedSettings{};
@@ -246,7 +298,7 @@ Steinberg::tresult PLUGIN_API Controller::initialize(Steinberg::FUnknown* contex
 Steinberg::tresult PLUGIN_API Controller::terminate() {
     if (!initialized_) return Steinberg::kResultFalse;
     initialized_ = false;
-    return EditController::terminate();
+    return EditControllerEx1::terminate();
 }
 
 Steinberg::IPlugView* PLUGIN_API Controller::createView(Steinberg::FIDString name) {
@@ -283,24 +335,50 @@ Steinberg::tresult PLUGIN_API Controller::setComponentState(Steinberg::IBStream*
         }
         ++index;
     }
-    values_ = values;
-    cached_console_ = candidate.console;
-    cached_extended_ = candidate.extended;
+    bypass_ = candidate.extended.host_bypass ? 1.0 : 0.0;
+    candidate.extended.host_bypass = false; // Never copied into user presets.
+    cache_controls(candidate);
     refresh_views();
     return Steinberg::kResultOk;
 }
 
+void Controller::cache_controls(const ProductionControls& controls) noexcept {
+    std::size_t index = 0;
+    for (const auto& descriptor : parameter_descriptors()) {
+        double plain = 0.0;
+        double norm = 0.0;
+        if (snapshot_plain(controls.console, descriptor, plain) &&
+            plain_to_normalized(descriptor.id, plain, norm)) {
+            values_[index] = norm;
+        }
+        ++index;
+    }
+    for (const auto& ext : extended_parameter_descriptors()) {
+        (void)read_extended_parameter(controls.extended, ext.id, values_[index++]);
+    }
+    cached_console_ = controls.console;
+    cached_extended_ = controls.extended;
+}
+
+std::size_t Controller::current_program() const noexcept { return program_index(program_); }
+
 Steinberg::int32 PLUGIN_API Controller::getParameterCount() {
-    return initialized_ ? static_cast<Steinberg::int32>(kTotalProductionParameterCount) : 0;
+    return initialized_ ? static_cast<Steinberg::int32>(kTotalProductionParameterCount +
+                                                        kPerformanceParameterCount) : 0;
 }
 
 Steinberg::tresult PLUGIN_API Controller::getParameterInfo(
     Steinberg::int32 index, ParameterInfo& info) {
     if (!initialized_ || index < 0 ||
-        static_cast<std::size_t>(index) >= kTotalProductionParameterCount) {
+        static_cast<std::size_t>(index) >=
+            kTotalProductionParameterCount + kPerformanceParameterCount) {
         return Steinberg::kInvalidArgument;
     }
     const auto idx = static_cast<std::size_t>(index);
+    if (idx >= kTotalProductionParameterCount) {
+        return make_performance_info(idx - kTotalProductionParameterCount, info)
+            ? Steinberg::kResultOk : Steinberg::kInternalError;
+    }
     if (idx < kParameterCount) {
         return make_parameter_info(parameter_descriptors()[idx], info)
             ? Steinberg::kResultOk : Steinberg::kInternalError;
@@ -310,12 +388,41 @@ Steinberg::tresult PLUGIN_API Controller::getParameterInfo(
 }
 
 ParamValue PLUGIN_API Controller::getParamNormalized(ParamID id) {
+    if (initialized_ && is_performance_id(id)) {
+        if (id == kBypassParamId) return bypass_;
+        if (id == kProgramParamId) return program_;
+        return cached_extended_.leslie_speed == LeslieSpeed::Fast ? 1.0 : 0.0;
+    }
     const auto index = parameter_index(id);
     return initialized_ && index < values_.size() ? values_[index] : 0.0;
 }
 
 Steinberg::tresult PLUGIN_API Controller::setParamNormalized(ParamID id, ParamValue value) {
     if (!initialized_) return Steinberg::kInvalidArgument;
+    if (is_performance_id(id)) {
+        if (!(value >= 0.0 && value <= 1.0)) return Steinberg::kInvalidArgument;
+        if (id == kBypassParamId) {
+            bypass_ = value;
+        } else if (id == kProgramParamId) {
+            program_ = value;
+            FactoryPreset preset{};
+            if (factory_preset_by_index(program_index(value), preset)) {
+                cache_controls(preset.controls);
+                // The processor applies the same preset; tell the host to re-read.
+                if (componentHandler) {
+                    (void)componentHandler->restartComponent(Steinberg::Vst::kParamValuesChanged);
+                }
+            }
+        } else {
+            const auto speed = value >= 0.5 ? LeslieSpeed::Fast : LeslieSpeed::Slow;
+            cached_extended_.leslie_speed = speed;
+            (void)read_extended_parameter(
+                cached_extended_, static_cast<ParamID>(ExtendedParamId::LeslieSpeed),
+                values_[parameter_index(static_cast<ParamID>(ExtendedParamId::LeslieSpeed))]);
+        }
+        refresh_views();
+        return Steinberg::kResultOk;
+    }
     if (is_extended_parameter_id(id)) {
         ExtendedSettings candidate = cached_extended_;
         if (!apply_extended_parameter(candidate, id, value)) return Steinberg::kInvalidArgument;
@@ -342,6 +449,10 @@ Steinberg::tresult PLUGIN_API Controller::getParamStringByValue(
     ParamID id, ParamValue value, String128 text) {
     if (!initialized_ || text == nullptr) return Steinberg::kInvalidArgument;
     try {
+        if (is_performance_id(id)) {
+            return copy_ascii(performance_text(id, value), text)
+                ? Steinberg::kResultOk : Steinberg::kResultFalse;
+        }
         return format_value(id, value, text) ? Steinberg::kResultOk : Steinberg::kResultFalse;
     } catch (const std::bad_alloc&) {
         return Steinberg::kOutOfMemory;
@@ -354,6 +465,7 @@ Steinberg::tresult PLUGIN_API Controller::getParamValueByString(
     ParamID id, TChar* text, ParamValue& value) {
     if (!initialized_ || text == nullptr) return Steinberg::kInvalidArgument;
     try {
+        if (is_performance_id(id)) return Steinberg::kResultFalse;
         return parse_value(id, text, value) ? Steinberg::kResultOk : Steinberg::kResultFalse;
     } catch (const std::bad_alloc&) {
         return Steinberg::kOutOfMemory;
@@ -364,6 +476,8 @@ Steinberg::tresult PLUGIN_API Controller::getParamValueByString(
 
 ParamValue PLUGIN_API Controller::normalizedParamToPlain(ParamID id, ParamValue value) {
     if (!initialized_) return 0.0;
+    if (id == kProgramParamId) return static_cast<ParamValue>(program_index(value));
+    if (is_performance_id(id)) return value >= 0.5 ? 1.0 : 0.0;
     if (is_extended_parameter_id(id)) {
         double plain = 0.0;
         return extended_normalized_to_plain(id, value, plain) ? plain : 0.0;
@@ -375,6 +489,10 @@ ParamValue PLUGIN_API Controller::normalizedParamToPlain(ParamID id, ParamValue 
 ParamValue PLUGIN_API Controller::plainParamToNormalized(ParamID id, ParamValue value) {
     if (!initialized_) return 0.0;
     double normalized = 0.0;
+    if (id == kProgramParamId) {
+        return std::clamp(value / static_cast<double>(kFactoryPresetCount - 1), 0.0, 1.0);
+    }
+    if (is_performance_id(id)) return value >= 0.5 ? 1.0 : 0.0;
     if (is_extended_parameter_id(id)) {
         return extended_plain_to_normalized(id, value, normalized) ? normalized : 0.0;
     }
@@ -404,6 +522,7 @@ ProductionControls Controller::current_production_controls() const noexcept {
 void Controller::apply_factory_preset(std::size_t index) {
     FactoryPreset fp{};
     if (!factory_preset_by_index(index, fp)) return;
+    program_ = static_cast<double>(index) / static_cast<double>(kFactoryPresetCount - 1);
     apply_controls(fp.controls);
 }
 
@@ -432,13 +551,21 @@ void Controller::apply_controls(const ProductionControls& controls) {
 }
 
 void Controller::send_editor_note(Manual manual, std::uint8_t midi_note, bool pressed) {
+    send_note_message(static_cast<unsigned>(manual), midi_note, pressed);
+}
+
+void Controller::send_editor_pedal(std::uint8_t midi_note, bool pressed) {
+    send_note_message(kPedalDivision, midi_note, pressed);
+}
+
+void Controller::send_note_message(unsigned division, std::uint8_t midi_note, bool pressed) {
     auto message = Steinberg::owned(allocateMessage());
     if (!message) return;
     message->setMessageID(kEditorNoteMessageId);
     message->getAttributes()->setInt(
         kEditorNoteAttribute,
         static_cast<Steinberg::int64>(midi_note) |
-            (static_cast<Steinberg::int64>(manual) << 8) |
+            (static_cast<Steinberg::int64>(division) << 8) |
             (static_cast<Steinberg::int64>(pressed ? 1 : 0) << 16));
     sendMessage(message);
 }

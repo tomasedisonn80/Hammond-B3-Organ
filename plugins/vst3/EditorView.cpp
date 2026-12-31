@@ -68,6 +68,9 @@ EditorView::EditorView(Controller* controller)
     cb.on_note = [this](Manual manual, std::uint8_t note, bool pressed) {
         if (controller_) controller_->send_editor_note(manual, note, pressed);
     };
+    cb.on_pedal = [this](std::uint8_t note, bool pressed) {
+        if (controller_) controller_->send_editor_pedal(note, pressed);
+    };
     cb.on_user_save = [this]() {
         std::string name;
         if (controller_ && save_new_user_preset(user_data_directory(),
@@ -178,6 +181,7 @@ void EditorView::sync_from_controller() {
     if (!controller_) return;
     std::lock_guard<std::mutex> lock(mutex_);
     editor_.set_state(controller_->current_production_controls(), RotorTelemetry{});
+    editor_.set_active_preset(controller_->current_program());
 }
 
 void EditorView::notify_state_changed() {

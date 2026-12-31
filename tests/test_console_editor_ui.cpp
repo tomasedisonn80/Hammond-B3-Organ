@@ -1,5 +1,6 @@
 #include "hammond/ui/ConsoleEditor.h"
 #include "hammond/ui/SoftwareSurface.h"
+#include "hammond/ParameterBridge.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -66,6 +67,34 @@ int main() {
     editor.mouse_down(1280.0F * 0.5F + 170.0F, 36.0F, 1280, 820);
     editor.mouse_up(1280.0F * 0.5F + 170.0F, 36.0F, 1280, 820);
     check(preset_loads == 1, "clicking next preset button triggers on_preset_load");
+
+    // Pedalboard and pedal drawbars on the play screen.
+    int pedal_down = 0;
+    int pedal_up = 0;
+    std::uint32_t changed = 0;
+    double value = -1.0;
+    EditorCallbacks pedals{};
+    pedals.on_pedal = [&](std::uint8_t note, bool pressed) {
+        check(note >= 36 && note <= 60, "pedal note range");
+        (pressed ? pedal_down : pedal_up) += 1;
+    };
+    pedals.on_param_change = [&](std::uint32_t id, double norm) {
+        changed = id;
+        value = norm;
+    };
+    editor.set_callbacks(std::move(pedals));
+    editor.mouse_down(160.0F, 790.0F, 1280, 820); // Lowest pedal.
+    editor.mouse_up(160.0F, 790.0F, 1280, 820);
+    check(pedal_down == 1 && pedal_up == 1, "pedal key presses and releases");
+    std::uint32_t pedal_bar = 0;
+    for (const auto& d : parameter_descriptors()) {
+        if (d.event_type == EventType::PedalDrawbar && d.index == 0) pedal_bar = d.id;
+    }
+    for (float y = 640.0F; y < 810.0F && changed != pedal_bar; y += 4.0F) {
+        editor.mouse_down(40.0F, y, 1280, 820);
+        editor.mouse_up(40.0F, y, 1280, 820);
+    }
+    check(changed == pedal_bar && value >= 0.0, "pedal drawbar responds to the mouse");
 
     std::vector<std::uint8_t> bgra;
     surface.copy_bgra(bgra);

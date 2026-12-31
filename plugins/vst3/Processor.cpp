@@ -23,6 +23,7 @@ namespace {
 namespace sv = Steinberg::Vst;
 using Steinberg::int32;
 using Steinberg::tresult;
+using ParamIdType = sv::ParamID;
 
 [[nodiscard]] bool valid_boolean(Steinberg::TBool value) noexcept {
     return value == 0 || value == 1;
@@ -178,7 +179,29 @@ tresult PLUGIN_API Processor::setActive(Steinberg::TBool state) {
         (state != 0 && !prepared_)) {
         return Steinberg::kResultFalse;
     }
+    if (state == 0) {
+        const auto reset = reset_processing_state();
+        if (reset != Steinberg::kResultOk) return reset;
+    }
     active_ = state != 0;
+    return Steinberg::kResultOk;
+}
+
+// Deactivation is not real time: drop held notes, pedals and every tail, but
+// keep the sound that was set up.
+tresult Processor::reset_processing_state() noexcept {
+    const auto controls = timeline_.engine().controls_snapshot();
+    const auto maximum = static_cast<std::uint32_t>(processSetup.maxSamplesPerBlock);
+    if (timeline_.prepare(profile_,
+                          ProcessSpec{processSetup.sampleRate, maximum, kNativeInitialSeed, 0},
+                          make_vintage_console_model()) != Status::Ok ||
+        !timeline_.process(0, {}, {}, {}, {&controls, 1}) ||
+        production_post_.prepare_post_chain(processSetup.sampleRate, maximum) != Status::Ok) {
+        return Steinberg::kResultFalse;
+    }
+    (void)production_post_.set_extended_settings(extended_);
+    note_read_.store(note_write_.load(std::memory_order_acquire), std::memory_order_release);
+    bypass_gain_ = bypass_.load(std::memory_order_relaxed) ? 0.0 : 1.0;
     return Steinberg::kResultOk;
 }
 
@@ -317,7 +340,7 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
     const auto parameter_count = data.inputParameterChanges == nullptr ? 0 :
         data.inputParameterChanges->getParameterCount();
     if (event_count < 0 || event_count > static_cast<int32>(kMaxEventsPerBlock) ||
-        parameter_count < 0 || parameter_count > static_cast<int32>(kTotalProductionParameterCount)) {
+        parameter_count < 0 || parameter_count > static_cast<int32>(kTotalProductionParameterCount + kPerformanceParameterCount)) {
         return false;
     }
     auto raw_count = static_cast<std::size_t>(event_count) + timeline_.carry_count();
@@ -327,12 +350,77 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
     report.raw_events = static_cast<std::uint32_t>(event_count);
     std::size_t point_count = 0;
     std::array<bool, kExtendedParameterCount> seen_extended{};
+    // A program change goes first, so that knob moves in the same block win.
+    program_pending_ = false;
+    std::array<bool, 3> seen_performance{};
     for (int32 queue_index = 0; queue_index < parameter_count; ++queue_index) {
         auto* const source = data.inputParameterChanges->getParameterData(queue_index);
         if (source == nullptr) {
             return false;
         }
         const auto id = source->getParameterId();
+        if (id != kLeslieSwitchParamId && id != kBypassParamId && id != kProgramParamId) {
+            continue;
+        }
+        const auto slot = static_cast<std::size_t>(id - kLeslieSwitchParamId);
+        if (seen_performance[slot]) return false;
+        seen_performance[slot] = true;
+        const auto count = source->getPointCount();
+        if (count < 0) return false;
+        int32 offset = -1;
+        double value = 0.0;
+        int32 previous_offset = -1;
+        for (int32 point_index = 0; point_index < count; ++point_index) {
+            if (source->getPoint(point_index, offset, value) != Steinberg::kResultOk ||
+                offset < 0 || offset > data.numSamples || offset < previous_offset ||
+                !normalized(value)) {
+                return false;
+            }
+            previous_offset = offset;
+        }
+        if (count == 0) continue;
+        if (id == kBypassParamId) {
+            bypass_.store(value >= 0.5, std::memory_order_relaxed);
+        } else if (id == kProgramParamId) {
+            FactoryPreset preset{};
+            if (factory_preset_by_index(program_index(value), preset)) {
+                extended_ = preset.controls.extended;
+                program_console_ = preset.controls.console;
+                program_pending_ = true;
+                for (std::size_t i = 0; i < kExtendedParameterCount; ++i) {
+                    double norm = 0.0;
+                    (void)read_extended_parameter(
+                        extended_, kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
+                    extended_atomic_[i].store(norm, std::memory_order_relaxed);
+                }
+            }
+        }
+    }
+    // The Slow/Fast switch is applied after any preset in this block.
+    for (int32 queue_index = 0; queue_index < parameter_count; ++queue_index) {
+        auto* const source = data.inputParameterChanges->getParameterData(queue_index);
+        const auto count = source->getPointCount();
+        int32 offset = -1;
+        double value = 0.0;
+        if (source->getParameterId() != kLeslieSwitchParamId || count <= 0 ||
+            source->getPoint(count - 1, offset, value) != Steinberg::kResultOk) {
+            continue;
+        }
+        const auto speed = static_cast<ParamIdType>(ExtendedParamId::LeslieSpeed);
+        extended_.leslie_speed = value >= 0.5 ? LeslieSpeed::Fast : LeslieSpeed::Slow;
+        double norm = 0.0;
+        (void)read_extended_parameter(extended_, speed, norm);
+        extended_atomic_[speed - kExtendedParameterIdBase].store(norm, std::memory_order_relaxed);
+    }
+    for (int32 queue_index = 0; queue_index < parameter_count; ++queue_index) {
+        auto* const source = data.inputParameterChanges->getParameterData(queue_index);
+        if (source == nullptr) {
+            return false;
+        }
+        const auto id = source->getParameterId();
+        if (id == kLeslieSwitchParamId || id == kBypassParamId || id == kProgramParamId) {
+            continue;
+        }
         if (is_extended_parameter_id(id)) {
             const auto ext_idx = static_cast<std::size_t>(id - kExtendedParameterIdBase);
             if (seen_extended[ext_idx]) return false;
@@ -397,11 +485,18 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
         const std::uint32_t packed = editor_notes_[read % editor_notes_.size()];
         const auto pitch = static_cast<std::uint8_t>(packed & 0xFFU);
         const bool down = (packed & 0x10000U) != 0;
-        musical_[musical_count++] = HostNoteEvent{
-            0, down ? HostNoteKind::On : HostNoteKind::Off,
-            static_cast<std::uint8_t>((packed >> 8U) & 1U), 15, pitch,
-            static_cast<std::uint8_t>(down ? 100 : 0),
-            static_cast<std::int32_t>(0x7FFF0000U + pitch)};
+        const auto division = static_cast<std::uint8_t>((packed >> 8U) & 3U);
+        const auto velocity = static_cast<std::uint8_t>(down ? 100 : 0);
+        const auto note_id = static_cast<std::int32_t>(0x7FFF0000U + pitch);
+        if (division == kPedalDivision) {
+            musical_[musical_count++] = PedalNoteEvent{
+                0, down ? PedalNoteKind::On : PedalNoteKind::Off, 0, 15,
+                PedalId{static_cast<std::uint8_t>(pitch - 35)}, velocity, note_id};
+        } else {
+            musical_[musical_count++] = HostNoteEvent{
+                0, down ? HostNoteKind::On : HostNoteKind::Off, division, 15, pitch, velocity,
+                note_id};
+        }
     }
 
     int32 previous_offset = -1;
@@ -504,12 +599,23 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
         state_exchange_.audio_can_commit(batch) != StateExchangeStatus::Ok) {
         return Steinberg::kResultFalse;
     }
+    // Restores for this block: saved states, then any program change.
+    std::array<ControlSnapshot, 4> restores{};
+    std::size_t restore_count = 0;
+    for (const auto& snapshot : batch.snapshots()) {
+        if (restore_count < restores.size()) restores[restore_count++] = snapshot;
+    }
+    if (program_pending_) {
+        restore_count = std::min(restore_count, restores.size() - 1);
+        restores[restore_count++] = program_console_;
+    }
+    const std::span<const ControlSnapshot> pending{restores.data(), restore_count};
     const auto frames = static_cast<std::size_t>(data.numSamples);
     (void)production_post_.set_extended_settings(extended_);
 
     if (extended_.dry_bypass_mode || !split_bufs_) {
         report.timeline = timeline_.process(report.frames, {mono_.data(), frames},
-            {queues_.data(), queue_count}, {musical_.data(), musical_count}, batch.snapshots());
+            {queues_.data(), queue_count}, {musical_.data(), musical_count}, pending);
         if (!report.timeline) {
             return Steinberg::kResultFalse;
         }
@@ -545,7 +651,7 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
         report.timeline = timeline_.process_split(
             report.frames, upper, lower, pedal, click_u, click_l, load,
             {queues_.data(), queue_count}, {musical_.data(), musical_count},
-            batch.snapshots(), split_opts);
+            pending, split_opts);
         if (!report.timeline) {
             return Steinberg::kResultFalse;
         }
@@ -560,6 +666,17 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
         }
     }
 
+    // Host bypass: the organ keeps playing underneath; its output fades out.
+    const bool bypassed = bypass_.load(std::memory_order_relaxed);
+    if (bypassed || bypass_gain_ != 1.0) {
+        const double step = 1.0 / (0.01 * processSetup.sampleRate);
+        for (std::size_t i = 0; i < frames; ++i) {
+            bypass_gain_ = bypassed ? std::max(0.0, bypass_gain_ - step)
+                                   : std::min(1.0, bypass_gain_ + step);
+            left_buf_[i] *= static_cast<float>(bypass_gain_);
+            right_buf_[i] *= static_cast<float>(bypass_gain_);
+        }
+    }
     report.rendered_silence = true;
     for (std::size_t i = 0; i < frames; ++i) {
         if (left_buf_[i] != 0.0F || right_buf_[i] != 0.0F) {
@@ -591,7 +708,9 @@ tresult PLUGIN_API Processor::notify(sv::IMessage* message) {
     }
     Steinberg::int64 packed = 0;
     if (message->getAttributes()->getInt(kEditorNoteAttribute, packed) != Steinberg::kResultOk ||
-        !is_valid_manual_midi_note(static_cast<std::uint32_t>(packed & 0xFF))) {
+        !is_valid_manual_midi_note(static_cast<std::uint32_t>(packed & 0xFF)) ||
+        ((packed >> 8) & 0xFF) > kPedalDivision ||
+        (((packed >> 8) & 0xFF) == kPedalDivision && (packed & 0xFF) > 60)) {
         return Steinberg::kInvalidArgument;
     }
     const auto write = note_write_.load(std::memory_order_relaxed);
@@ -623,6 +742,7 @@ tresult PLUGIN_API Processor::setState(Steinberg::IBStream* state) {
                                       kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
         extended_atomic_[i].store(norm, std::memory_order_relaxed);
     }
+    bypass_.store(controls.extended.host_bypass, std::memory_order_relaxed);
     extended_dirty_.store(true, std::memory_order_release);
     return state_exchange_.ui_enqueue(controls.console) ? Steinberg::kResultOk : Steinberg::kResultFalse;
 }
@@ -640,6 +760,7 @@ tresult PLUGIN_API Processor::getState(Steinberg::IBStream* state) {
         (void)apply_extended_parameter(controls.extended,
                                        kExtendedParameterIdBase + static_cast<std::uint32_t>(i), norm);
     }
+    controls.extended.host_bypass = bypass_.load(std::memory_order_relaxed);
     return write_production_state(state, controls);
 }
 
