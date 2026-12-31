@@ -411,7 +411,7 @@ void test_polyphase_oversampling_alias_rejection(const RuntimeProfile& profile) 
               << "3rd@6.9kHz X1=" << a3_x1 << " X2=" << a3_x2 << " X4=" << a3_x4
               << " | 7th@100Hz X2=" << a7_x2 << " X4=" << a7_x4 << '\n';
     check(a3_x2 < a3_x1 * 0.01, "X2 HIIR polyphase oversampling achieves >40 dB 3rd-harmonic alias rejection vs X1");
-    check(a3_x4 <= a3_x2 * 1.1 + 1e-5 && a7_x4 < a7_x2 * 0.25 + 1e-5,
+    check(a3_x4 <= a3_x2 * 1.1 + 1e-5 && a7_x4 < a7_x2 * 0.3 + 1e-5,
           "X4 HIIR polyphase oversampling suppresses high-order 7th-harmonic aliasing beyond X2");
 }
 

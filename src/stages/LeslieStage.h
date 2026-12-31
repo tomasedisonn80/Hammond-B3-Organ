@@ -5,18 +5,20 @@
 #include "Smoothing.h"
 #include "../dsp/LeslieAmp.h"
 #include "../dsp/LeslieCabinet.h"
-#include "hammond/LeslieCrossover.h"
 #include "hammond/ProductionParams.h"
 
 namespace hammond::stages {
 
 struct LeslieStage {
-    dsp::Leslie6550Amp amp{};
-    dsp::Leslie6550Amp outgoing{};
-    LeslieCrossover crossover{};
+    dsp::LeslieAmp amp{};
+    dsp::LeslieAmp outgoing{};
     dsp::LeslieCabinetAcoustics cabinet{};
     Smoothed enabled{}, model_147{}, drive{}, balance{}, distance{}, spread{};
     Fade oversampling_fade{};
+    // The 147's brighter horn voicing. It is not part of the amplifier circuit,
+    // which tools/leslie_spice.py checks on its own.
+    dsp::Biquad presence_147{};
+    dsp::Biquad air_147{};
     OversamplingFactor os{OversamplingFactor::X2};
     OversamplingFactor previous_os{OversamplingFactor::X2};
     OversamplingFactor requested_os{OversamplingFactor::X2};
@@ -26,22 +28,19 @@ struct LeslieStage {
     unsigned tick{0};
 
     [[nodiscard]] Status prepare(double fs) noexcept {
-        const Status status = crossover.prepare(fs);
-        if (status != Status::Ok) return status;
         reset_voicing(fs);
         return Status::Ok;
     }
 
-    [[nodiscard]] Status reconfigure(double fs) noexcept {
-        const Status status = crossover.reconfigure_sample_rate(fs);
-        if (status != Status::Ok) return status;
-        reset_voicing(fs);
-        return Status::Ok;
-    }
+    [[nodiscard]] Status reconfigure(double fs) noexcept { return prepare(fs); }
 
     void reset_voicing(double fs) noexcept {
         amp.prepare(fs);
         cabinet.prepare(fs, false);
+        presence_147.set_peaking(fs, 2500.0, 0.95, 2.8);
+        air_147.set_peaking(fs, 4700.0, 1.1, 1.6);
+        presence_147.reset();
+        air_147.reset();
         for (Smoothed* s : {&enabled, &model_147, &drive, &balance, &distance, &spread}) {
             s->prepare(fs);
         }
@@ -94,21 +93,18 @@ struct LeslieStage {
         }
         if (mix <= 0.0) return;
 
-        double amped = amp.process(x, d, blend, os);
+        auto bands = amp.process(x, d, blend, os);
         if (oversampling_fade.active()) {
-            const double old = outgoing.process(x, d, blend, previous_os);
-            amped = old + oversampling_fade.gain() * (amped - old);
+            const auto old = outgoing.process(x, d, blend, previous_os);
+            const double g = oversampling_fade.gain();
+            bands.treble = old.treble + g * (bands.treble - old.treble);
+            bands.bass = old.bass + g * (bands.bass - old.bass);
         }
-        LeslieCrossoverFrame frame{};
-        double treble = amped * 0.5;
-        double bass = amped * 0.5;
-        if (crossover.process_frame(std::clamp(amped, -32.0, 32.0), frame) == Status::Ok) {
-            treble = frame.treble_volts;
-            bass = frame.bass_volts;
-        }
+        const double voiced = air_147.process(presence_147.process(bands.treble));
+        bands.treble += blend * (voiced - bands.treble);
         double wet_l = 0.0;
         double wet_r = 0.0;
-        cabinet.process(treble, bass, speed, rise, fall, dist, wide, bal, wet_l, wet_r);
+        cabinet.process(bands.treble, bands.bass, speed, rise, fall, dist, wide, bal, wet_l, wet_r);
         left = x + mix * (wet_l - x);
         right = x + mix * (wet_r - x);
     }
