@@ -38,17 +38,17 @@ struct SpringTank {
 
         // Every section is (a + z^-K) / (1 + a z^-K). The fraction of K is a
         // first-order allpass, so the whole chain stays lossless.
-        double process(double x, std::size_t stretch, double frac_c) noexcept {
+        double process(double x, std::size_t length, double coeff) noexcept {
             for (auto& s : sections) {
                 const double whole = s.line[pos];
-                const double delayed = flush_denormal(frac_c * (whole - s.y1) + s.x1);
+                const double delayed = flush_denormal(coeff * (whole - s.y1) + s.x1);
                 s.x1 = whole;
                 s.y1 = delayed;
                 const double w = flush_denormal(x - kDispersion * delayed);
                 s.line[pos] = w;
                 x = kDispersion * w + delayed;
             }
-            pos = (pos + 1U < stretch) ? pos + 1U : 0U;
+            pos = (pos + 1U < length) ? pos + 1U : 0U;
             return x;
         }
     };
