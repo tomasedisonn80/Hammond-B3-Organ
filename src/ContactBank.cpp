@@ -166,7 +166,10 @@ bool ContactBank::set_key_target_with_velocity(Manual manual, std::uint32_t midi
     }
     if (down && mode_ == ContactMode::LinearTravel && velocity > 0) {
         const double norm_v = std::clamp(static_cast<double>(velocity) / 127.0, 0.0, 1.0);
-        const double speed_mult = 0.48 + 1.52 * (norm_v * norm_v);
+        // Exponential, as finger speed is: a hard strike closes all nine wires
+        // within a few milliseconds, a slow press spreads them audibly apart
+        // (about 25 ms at the softest).
+        const double speed_mult = 0.16 * std::pow(12.5, norm_v);
         key->active_press_step = key->press_step * speed_mult;
     } else if (down) {
         key->active_press_step = key->press_step;
@@ -256,6 +259,8 @@ bool ContactBank::advance_frame_transitions(
             if (key.state.position == key.state.target && moving_keys_ > 0U) {
                 --moving_keys_;
             }
+            const float speed = key.state.target > key.travel_origin && key.press_step > 0.0
+                ? static_cast<float>(key.active_press_step / key.press_step) : 1.0F;
             for (std::size_t contact = 0; contact < kDrawbarCount; ++contact) {
                 const bool previous = key.state.closed[contact];
                 if (previous) {
@@ -272,7 +277,8 @@ bool ContactBank::advance_frame_transitions(
                             manual,
                             static_cast<std::uint8_t>(key_idx),
                             static_cast<std::uint8_t>(contact),
-                            key.state.closed[contact]};
+                            key.state.closed[contact],
+                            speed};
                     }
                 }
             }
