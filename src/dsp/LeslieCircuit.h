@@ -26,6 +26,7 @@ public:
     static constexpr std::size_t kPorts = 10; // 2 triodes x 2, 2 pentodes x 3
     static constexpr std::size_t kMaxCaps = 12;
     static constexpr std::size_t kMaxWindings = 7;
+    static constexpr std::size_t nodes_ = 20; // every node but ground
 
     struct Output {
         double secondary, treble, bass; // volts
@@ -54,7 +55,7 @@ public:
         }
         winding_amps_ = dc_winding_amps_;
         winding_volts_ = {};
-        port_ = dc_port_;
+        port_ = older_ = dc_port_;
     }
 
     // volts is the signal across the console connector: differential on the 122,
@@ -89,7 +90,11 @@ public:
             for (std::size_t c = 0; c < nodes_; ++c) sum += inverse_[r][c] * rhs[c];
             x[r] = sum;
         }
-        solve_ports(x, port_, 40, 2.0e-5);
+        // Start Newton from the straight line through the last two solutions.
+        const Ports last = port_;
+        for (std::size_t p = 0; p < kPorts; ++p) port_[p] += last[p] - older_[p];
+        older_ = last;
+        solve_ports(x, port_, 40, 1.0e-2);
 
         Ports amps{};
         PortMatrix unused{};
@@ -336,6 +341,11 @@ private:
             slope = 1.0;
             return x;
         }
+        // A cut-off grid is simply off; tiny exponentials would go denormal.
+        if (x < -35.0) {
+            slope = 0.0;
+            return 0.0;
+        }
         const double e = std::exp(x);
         slope = e / (1.0 + e);
         return std::log1p(e);
@@ -499,7 +509,6 @@ private:
 
     bool model_147_{false};
     double rate_{96000.0};
-    std::size_t nodes_{kGround};
     std::size_t resistor_count_{0}, cap_count_{0}, winding_count_{0};
     std::array<Resistor, 24> resistors_{};
     std::array<Capacitor, kMaxCaps> caps_{};
@@ -515,6 +524,7 @@ private:
     Vector dc_{};
     Ports dc_port_{};
     Ports port_{};
+    Ports older_{};
     Vector fixed_rhs_{};
     Matrix inverse_{};
     std::array<Ports, kMaxNodes> solution_{};
