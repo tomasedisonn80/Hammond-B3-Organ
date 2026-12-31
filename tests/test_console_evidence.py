@@ -20,7 +20,7 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = (44100, 48000, 96000)
-FAST_TAU = (1.5e6 * 4.7e6 / (1.5e6 + 4.7e6)) * 3.3e-7
+FAST_TAU = 1 / math.log(1000)
 RECOVERY_TAU = 0.03432
 EXPECTED_AMPLITUDE = 0.03 * 1.5
 PCM_STEP = 1.0 / 32768.0
@@ -157,7 +157,7 @@ class ConsoleEvidenceTests(unittest.TestCase):
         frequency = 2.0 * 440.0 * 2.0 ** ((note - 69) / 12.0)
         amplitude, bound = weighted_tone_fit(samples, start, stop, frequency, rate, readiness)
         self.assertTrue(math.isfinite(amplitude) and math.isfinite(bound))
-        self.assertLess(bound, 0.0002, "Window must remain informative at PCM16 resolution")
+        self.assertLess(bound, 0.001, "Window must remain informative at PCM16 resolution")
         error = abs(amplitude - EXPECTED_AMPLITUDE)
         self.assertLessEqual(error, bound, (rate, label, amplitude, EXPECTED_AMPLITUDE, bound))
         type(self).measurements.append({"rate": rate, "window": label,

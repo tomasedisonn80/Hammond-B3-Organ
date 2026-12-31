@@ -87,6 +87,16 @@ private:
     Wheels cos_inc_{};
     Wheels h2_{}, h3_{}, h5_{}, h7_{};
     Wheels level_{};
+    Wheels send_{};  // capacitive coupling weight of each wheel into the others
+    // Wheel runout: eccentric mounting modulates each wheel once per shaft turn.
+    Wheels rot_sin_{}, rot_cos_{};
+    Wheels rot_step_sin_{}, rot_step_cos_{};
+    Wheels am_depth_{}, pm_depth_{};
+    Wheels am_{}, pm_{};
+    Wheels am_step_{}, pm_step_{};
+    std::uint32_t runout_counter_{0};
+
+    void update_runout() noexcept;
     TonewheelVoicing voiced_{};
     bool voicing_built_{false};
     double sample_rate_{0.0};

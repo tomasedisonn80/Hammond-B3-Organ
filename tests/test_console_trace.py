@@ -224,7 +224,7 @@ class ConsoleTraceTests(unittest.TestCase):
                   for ms, kind, index, value in SCENARIOS[scenario]}
         route, bank, enabled = 1, 1, 1
         q_origin, q_start, previous_detector = 1.0, 0, False
-        fast_tau = 3.3e-7 / (1 / 1_500_000 + 1 / 4_700_000)
+        fast_tau = 1 / math.log(1000)
         recovery_tau = (82_000 + 22_000) * 3.3e-7
         initial = INITIAL_PHASES[0]
         for frame, row in enumerate(rows):

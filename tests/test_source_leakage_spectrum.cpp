@@ -22,8 +22,8 @@ constexpr std::uint32_t kSilent = 257, kDisconnected = 113;
 constexpr long double kTau = 2.0L * std::numbers::pi_v<long double>;
 constexpr long double kInputGain = 0.5L, kOutputGain = 0.25L, kExpression = 0.75L;
 constexpr long double kSpectrumTolerance = 2.0e-7L;
-constexpr long double kSlowSeconds = 1.551L;
-constexpr long double kFastSeconds = ((1.5e6L * 4.7e6L) / (1.5e6L + 4.7e6L)) * 3.3e-7L;
+constexpr long double kSlowSeconds = 4.0L / 6.907755278982137052053974364053L;
+constexpr long double kFastSeconds = 1.0L / 6.907755278982137052053974364053L;
 constexpr long double kRecoverySeconds = 0.03432L;
 
 struct Source {

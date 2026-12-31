@@ -3,6 +3,7 @@
 
 #include "TestSupport.h"
 #include "hammond/ProductionEngine.h"
+#include "../src/dsp/Limiter.h"
 
 #include <algorithm>
 #include <array>
@@ -184,6 +185,52 @@ void test_contact_chatter_and_loading() {
     CHECK(run(1.0, {60, 64, 67}, early, late) < 0.97 * run(0.0, {60, 64, 67}, early, late));
 }
 
+// A held low pedal pushed well past the ceiling must come out at a flat gain,
+// not waveshaped: what is not the fundamental stays below -60 dB.
+void test_limiter_holds_gain() {
+    constexpr double kRate = 48000.0;
+    constexpr double kHz = 55.0;
+    hammond::dsp::SmoothStereoLimiter limiter;
+    limiter.prepare(kRate);
+    std::vector<double> out;
+    for (int n = 0; n < 2 * static_cast<int>(kRate); ++n) {
+        double l = 3.0 * std::sin(hammond::dsp::kTwoPi * kHz * n / kRate);
+        double r = l;
+        limiter.process(l, r);
+        CHECK(std::fabs(l) <= 0.985);
+        if (n >= static_cast<int>(kRate)) out.push_back(l);
+    }
+    double re = 0.0, im = 0.0, total = 0.0;
+    for (std::size_t n = 0; n < out.size(); ++n) {
+        const double phase = hammond::dsp::kTwoPi * kHz * static_cast<double>(n) / kRate;
+        re += out[n] * std::sin(phase);
+        im += out[n] * std::cos(phase);
+        total += out[n] * out[n];
+    }
+    const double fundamental = 2.0 * (re * re + im * im) / static_cast<double>(out.size());
+    const double residue = std::max(total - fundamental, 0.0) / fundamental;
+    std::cout << "limiter residue " << residue << '\n';
+    CHECK(residue < 1.0e-6);
+}
+
+// The matched lowpass keeps its top-octave level across host sample rates.
+void test_lowpass_matches_across_rates() {
+    const auto level_db = [](double rate, double hz) {
+        hammond::dsp::Biquad lp;
+        lp.set_matched_lowpass(rate, 6300.0, 0.707);
+        double peak = 0.0;
+        const int frames = static_cast<int>(rate * 0.2);
+        for (int n = 0; n < frames; ++n) {
+            const double y = lp.process(std::sin(hammond::dsp::kTwoPi * hz * n / rate));
+            if (n > frames / 2) peak = std::max(peak, std::fabs(y));
+        }
+        return 20.0 * std::log10(peak);
+    };
+    for (const double hz : {1000.0, 6000.0, 10000.0, 12000.0}) {
+        CHECK(std::fabs(level_db(44100.0, hz) - level_db(192000.0, hz)) < 0.6);
+    }
+}
+
 // Velocity of travel: a soft press spreads the nine staggered contacts over a
 // far longer time than a hard strike, and either way the chatter then stops.
 void test_velocity_spreads_contacts() {
@@ -215,6 +262,8 @@ void test_velocity_spreads_contacts() {
 } // namespace
 
 int main() {
+    test_limiter_holds_gain();
+    test_lowpass_matches_across_rates();
     test_velocity_spreads_contacts();
     test_sample_rates();
     test_contact_chatter_and_loading();

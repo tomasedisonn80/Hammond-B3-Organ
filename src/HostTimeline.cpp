@@ -503,7 +503,9 @@ HostTimelineResult HostTimeline::process_split(
         (!pedal_output.empty() && (pedal_output.size() < frames || pedal_output.data() == nullptr)) ||
         (!keyclick_upper.empty() && (keyclick_upper.size() < frames || keyclick_upper.data() == nullptr)) ||
         (!keyclick_lower.empty() && (keyclick_lower.size() < frames || keyclick_lower.data() == nullptr)) ||
-        (!busbar_load.empty() && (busbar_load.size() < frames || busbar_load.data() == nullptr))) {
+        (!busbar_load.empty() && (busbar_load.size() < frames || busbar_load.data() == nullptr)) ||
+        (!options.percussion_output.empty() &&
+         (options.percussion_output.size() < frames || options.percussion_output.data() == nullptr))) {
         return failure(Status::InvalidBuffer);
     }
     if (parameter_queues.size() > kParameterCount || restores.size() > kMaxHostStateRestores) {
@@ -650,6 +652,8 @@ HostTimelineResult HostTimeline::process_split(
         std::size_t prefix = 0;
         while (prefix < event_count && work_.events[prefix].offset < length) ++prefix;
         if (length != 0) {
+            auto part = options;
+            part.percussion_output = subspan_opt(options.percussion_output, start, length);
             const auto rendered = work_.engine.process_split(
                 length,
                 subspan_opt(upper_output, start, length),
@@ -659,17 +663,19 @@ HostTimelineResult HostTimeline::process_split(
                 subspan_opt(keyclick_lower, start, length),
                 subspan_opt(busbar_load, start, length),
                 std::span<const Event>{work_.events.data(), prefix},
-                options);
+                part);
             if (!rendered) return rendered.status;
             result.physical_events_applied += rendered.events_consumed;
             ++result.engine_calls;
         }
         if (prefix < event_count) {
             for (std::size_t i = prefix; i < event_count; ++i) work_.events[i].offset = 0;
+            auto flush_options = options;
+            flush_options.percussion_output = {};
             const auto flushed = work_.engine.process_split(
                 0, {}, {}, {}, {}, {}, {},
                 std::span<const Event>{work_.events.data() + prefix, event_count - prefix},
-                options);
+                flush_options);
             if (!flushed) return flushed.status;
             result.physical_events_applied += flushed.events_consumed;
             ++result.engine_calls;
@@ -745,6 +751,8 @@ HostTimelineResult HostTimeline::process_split(
         }
     }
     const auto length = frames - start;
+    auto last = options;
+    last.percussion_output = subspan_opt(options.percussion_output, start, length);
     const auto rendered = work_.engine.process_split(
         length,
         subspan_opt(upper_output, start, length),
@@ -754,7 +762,7 @@ HostTimelineResult HostTimeline::process_split(
         subspan_opt(keyclick_lower, start, length),
         subspan_opt(busbar_load, start, length),
         std::span<const Event>{work_.events.data(), event_count},
-        options);
+        last);
     if (!rendered) return failure(rendered.status);
     result.physical_events_applied += rendered.events_consumed;
     ++result.engine_calls;

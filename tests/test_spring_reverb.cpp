@@ -97,6 +97,24 @@ void test_decay() {
     }
 }
 
+// The top dies away before the body does.
+void test_high_damping() {
+    const double fs = 48000.0;
+    const auto h = spring_impulse(fs, 0.45, 4.0);
+    const auto band = [&](double hz) {
+        Biquad a{}, b{};
+        a.set_bandpass(fs, hz, 2.0);
+        b.set_bandpass(fs, hz, 2.0);
+        std::vector<double> y(h.size());
+        for (std::size_t i = 0; i < h.size(); ++i) y[i] = b.process(a.process(h[i]));
+        return t60(y, fs);
+    };
+    const double body = band(600.0);
+    const double top = band(3500.0);
+    std::cout << "spring T60 at 600 Hz " << body << " s, 3500 Hz " << top << " s\n";
+    CHECK(top < 0.75 * body);
+}
+
 void test_room() {
     double previous = 0.0;
     for (const double size : {0.0, 0.5, 1.0}) {
@@ -124,6 +142,7 @@ void test_room() {
 int main() {
     test_chirp();
     test_decay();
+    test_high_damping();
     test_room();
     return 0;
 }

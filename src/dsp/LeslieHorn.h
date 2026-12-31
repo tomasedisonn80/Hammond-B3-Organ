@@ -44,7 +44,7 @@ struct LeslieHornDriver {
         reset();
     }
 
-    void set_rolloff(double hz) noexcept { rolloff.set_lowpass(fs_, hz, 0.68); }
+    void set_rolloff(double hz) noexcept { rolloff.set_matched_lowpass(fs_, hz, 0.68); }
 
     void reset() noexcept {
         horn_resonance.reset();

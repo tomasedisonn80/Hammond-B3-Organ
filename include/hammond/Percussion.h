@@ -55,7 +55,11 @@ struct PercussionProfile {
 // measured audible decay lengths or a complete AO-28 transfer. The gain choices
 // and F(q)=q are proposed normalized engineering values; see assignment 08.
 [[nodiscard]] constexpr PercussionProfile make_nominal_percussion_profile() noexcept {
-    return {1.551, ((1.5e6 * 4.7e6) / (1.5e6 + 4.7e6)) * 3.3e-7,
+    // Audible taus: the service guidance is inaudibility (-60 dB) after about
+    // 4 s slow and 1 s fast. The bare RC products (1.55 s, 0.375 s) ring far
+    // longer than that because the control tube cuts off before C31 is empty.
+    constexpr double kLn1000 = 6.907755278982137;
+    return {4.0 / kLn1000, 1.0 / kLn1000,
             0.03432, 1.0, 0.5, 1.5, 0.70710678118654752440};
 }
 
