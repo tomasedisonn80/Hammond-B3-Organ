@@ -72,7 +72,7 @@ public:
         std::array<double, kMaxCaps> history{};
         for (std::size_t c = 0; c < cap_count_; ++c) {
             history[c] = k * charge_[c] + current_[c];
-            add_current(rhs, caps_[c].a, caps_[c].b, history[c]);
+            inject(rhs.data(), caps_[c].a, caps_[c].b, history[c]);
         }
         std::array<double, kMaxWindings> winding_history{};
         for (std::size_t j = 0; j < winding_count_; ++j) {
@@ -81,7 +81,7 @@ public:
                 sum += admittance_[j][n] * winding_volts_[n];
             }
             winding_history[j] = sum;
-            add_current(rhs, windings_[j].b, windings_[j].a, sum);
+            inject(rhs.data(), windings_[j].b, windings_[j].a, sum);
         }
 
         std::array<double, kMaxNodes> x{};
@@ -142,9 +142,11 @@ private:
     using Matrix = std::array<Vector, kMaxNodes>;
 
     static double at(const Vector& v, std::size_t n) noexcept { return n == kGround ? 0.0 : v[n]; }
-    static void add_current(Vector& rhs, std::size_t into, std::size_t out, double amps) noexcept {
-        if (into != kGround) rhs[into] += amps;
-        if (out != kGround) rhs[out] -= amps;
+    // Takes a pointer: written like Ao28Circuit's helper, GCC 13 folds the two
+    // and then reports the other array's bounds (-Warray-bounds).
+    static void inject(double* rhs, std::size_t into, std::size_t out, double amps) noexcept {
+        if (into < nodes_) rhs[into] += amps;
+        if (out < nodes_) rhs[out] -= amps;
     }
     static void transfer(Matrix& m, std::size_t a, std::size_t b, std::size_t c, std::size_t d,
                          double g) noexcept {
@@ -252,7 +254,7 @@ private:
         for (std::size_t n = 0; n < nodes_; ++n) m[n][n] += 1.0e-9;
         m[kB][kB] += 1.0 / kSupplyOhms;
         rhs[kB] += kSupply / kSupplyOhms;
-        add_current(rhs, kB, kScreen, kRegulatorVolts / kRegulatorOhms);
+        inject(rhs.data(), kB, kScreen, kRegulatorVolts / kRegulatorOhms);
     }
 
     void invert(Matrix m, Matrix& out) const noexcept {
