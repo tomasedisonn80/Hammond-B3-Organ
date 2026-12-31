@@ -111,9 +111,9 @@ void test_unprepared_and_defaults() {
 void test_closed_form_segments() {
     const auto profile = make_nominal_percussion_profile();
     // Independent component arithmetic checks what the named factory supplies.
-    CHECK_NEAR(profile.slow_decay_seconds, 4.7e6L * 0.33e-6L, 1.0e-15L);
-    CHECK_NEAR(profile.fast_decay_seconds,
-               0.33e-6L / (1.0L / 1.5e6L + 1.0L / 4.7e6L), 1.0e-15L);
+    // -60 dB after about four seconds slow and one second fast.
+    CHECK_NEAR(profile.slow_decay_seconds, 4.0L / std::log(1000.0L), 1.0e-15L);
+    CHECK_NEAR(profile.fast_decay_seconds, 1.0L / std::log(1000.0L), 1.0e-15L);
     CHECK_NEAR(profile.recovery_seconds, (82.0e3L + 22.0e3L) * 0.33e-6L, 1.0e-16L);
 
     for (const double rate : kRates) {

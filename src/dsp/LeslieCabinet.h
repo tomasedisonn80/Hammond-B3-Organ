@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include "LeslieDrive.h"
 #include "hammond/ProductionParams.h"
 
 namespace hammond::dsp {
@@ -18,9 +19,13 @@ struct LeslieCabinetAcoustics {
 
     double horn_angle{0.08};
     double drum_angle{0.31};
+    LeslieRotorDrive horn_drive{kHornDrive};
+    LeslieRotorDrive drum_drive{kDrumDrive};
     double horn_hz{0.80};
     double drum_hz{0.67};
-    double flutter_phase{0.0};
+    double horn_ripple{0.0};
+    double drum_ripple{0.0};
+    unsigned drive_tick{0};
 
     OnePole horn_band_split{};
 
@@ -36,6 +41,13 @@ struct LeslieCabinetAcoustics {
     OnePole drum_baffle_r{};
     OnePole cab_refl_l{};
     OnePole cab_refl_r{};
+    // The room as each mic hears it, and each cardioid's proximity effect.
+    OnePole room_l{};
+    OnePole room_r{};
+    OnePole prox_l{};
+    OnePole prox_r{};
+    double room_alpha_{0.45};
+    double prox_alpha_{0.0078};
 
     double fs_{48000.0};
     double dt_{1.0 / 48000.0};
@@ -51,8 +63,10 @@ struct LeslieCabinetAcoustics {
         split_alpha_ = 1.0 - std::exp(-kTwoPi * 2400.0 / fs);
         wood_alpha_ = 1.0 - std::exp(-kTwoPi * 2650.0 / fs);
         drum_split_alpha_ = 1.0 - std::exp(-kTwoPi * 200.0 / fs);
+        room_alpha_ = 1.0 - std::exp(-kTwoPi * 4500.0 / fs);
+        prox_alpha_ = 1.0 - std::exp(-kTwoPi * kProximityCornerHz / fs);
         v21_throat.set_peaking(fs, 2150.0, 1.15, 2.5);
-        v21_rolloff.set_lowpass(fs, is_147 ? 6900.0 : 6100.0, 0.68);
+        v21_rolloff.set_matched_lowpass(fs, is_147 ? 6900.0 : 6100.0, 0.68);
         woofer_hp.set_highpass(fs, 32.0, 0.707);
         woofer_port.set_peaking(fs, 85.0, 1.25, 2.3);
         woofer_body.set_peaking(fs, 215.0, 1.35, 1.9);
@@ -62,7 +76,7 @@ struct LeslieCabinetAcoustics {
 
     // Horn driver rolloff, continuously between the 122 and the 147.
     void update_model(double blend_147) noexcept {
-        v21_rolloff.set_lowpass(fs_, 6100.0 + 800.0 * blend_147, 0.68);
+        v21_rolloff.set_matched_lowpass(fs_, 6100.0 + 800.0 * blend_147, 0.68);
     }
 
     void reset() noexcept {
@@ -74,9 +88,7 @@ struct LeslieCabinetAcoustics {
         woofer_cone_lp.reset();
         horn_angle = 0.08;
         drum_angle = 0.31;
-        horn_hz = 0.80;
-        drum_hz = 0.67;
-        flutter_phase = 0.0;
+        snap_speed(LeslieSpeed::Slow);
         horn_band_split.reset();
         horn_delay_lo.reset();
         horn_delay_hi.reset();
@@ -89,29 +101,41 @@ struct LeslieCabinetAcoustics {
         drum_baffle_r.reset();
         cab_refl_l.reset();
         cab_refl_r.reset();
+        room_l.reset();
+        room_r.reset();
+        prox_l.reset();
+        prox_r.reset();
     }
 
-    [[nodiscard]] static double horn_target_hz(LeslieSpeed speed) noexcept {
-        return speed == LeslieSpeed::Fast ? 6.67 : speed == LeslieSpeed::Slow ? 0.80 : 0.0;
+    // Linear interpolation is enough for the diffuse, low-passed reflections.
+    template <std::size_t N>
+    [[nodiscard]] static double tap(const FractionalDelay<N>& line, double delay) noexcept {
+        const double d = std::clamp(delay, 1.0, static_cast<double>(N - 4U));
+        const auto whole = static_cast<std::size_t>(d);
+        const double frac = d - static_cast<double>(whole);
+        const std::size_t i = (line.write_pos - 1U - whole) & FractionalDelay<N>::kMask;
+        const double a = line.buffer[i];
+        const double b = line.buffer[(i - 1U) & FractionalDelay<N>::kMask];
+        return a + frac * (b - a);
     }
-    [[nodiscard]] static double drum_target_hz(LeslieSpeed speed) noexcept {
-        return speed == LeslieSpeed::Fast ? 5.70 : speed == LeslieSpeed::Slow ? 0.67 : 0.0;
+
+    // Pressure-gradient half of a cardioid near a point source, relative to the
+    // default placement: close mics gain bass and distant ones lose it.
+    static constexpr double kProximityCornerHz = 60.0;
+    [[nodiscard]] static double proximity_gain(double dist_m) noexcept {
+        constexpr double kDefaultDistance = 0.28 + 0.35 * 1.22;
+        return 343.0 / (2.0 * kTwoPi * kProximityCornerHz)
+             * (1.0 / dist_m - 1.0 / kDefaultDistance);
     }
 
     // Puts the rotors at speed at once, for a session that starts already set.
     void snap_speed(LeslieSpeed speed) noexcept {
-        horn_hz = horn_target_hz(speed);
-        drum_hz = drum_target_hz(speed);
-    }
-
-    // Spin-up is motor driven: the belt limits the acceleration, then the speed
-    // settles. Spin-down is coasting and friction, so it is a longer exponential.
-    void ramp(double& hz, double target, double max_accel, double tau_up,
-              double tau_down) const noexcept {
-        const double diff = target - hz;
-        const double rate = diff > 0.0 ? std::min(max_accel, diff / tau_up) : diff / tau_down;
-        hz += rate * dt_;
-        if (target == 0.0 && hz < 0.02) hz = 0.0;
+        horn_drive.snap(speed);
+        drum_drive.snap(speed);
+        horn_hz = horn_drive.hz();
+        drum_hz = drum_drive.hz();
+        horn_ripple = drum_ripple = 0.0;
+        drive_tick = 0;
     }
 
     void process(double treble_volts,
@@ -131,20 +155,25 @@ struct LeslieCabinetAcoustics {
             woofer_body.process(woofer_port.process(woofer_hp.process(bass_volts))));
         drum_drv = smooth_tanh(drum_drv * 0.68) * 1.46;
 
-        const double rise_scale = 0.5 + std::clamp(rise_time, 0.0, 1.0) * 1.5;
-        const double fall_scale = 0.5 + std::clamp(fall_time, 0.0, 1.0) * 1.5;
-        ramp(horn_hz, horn_target_hz(speed), 9.0 / rise_scale, 0.22 * rise_scale, 0.55 * fall_scale);
-        ramp(drum_hz, drum_target_hz(speed), 1.6 / rise_scale, 1.00 * rise_scale, 1.70 * fall_scale);
-
-        flutter_phase += 0.37 * dt_;
-        if (flutter_phase >= 1.0) flutter_phase -= 1.0;
-        const double flutter = 1.0 + 0.003 * std::sin(kTwoPi * flutter_phase);
+        // The mechanics are far slower than the audio, so they step in small blocks.
+        constexpr unsigned kDriveInterval = 16;
+        if (drive_tick++ % kDriveInterval == 0) {
+            const double rise_scale = 0.5 + std::clamp(rise_time, 0.0, 1.0) * 1.5;
+            const double fall_scale = 0.5 + std::clamp(fall_time, 0.0, 1.0) * 1.5;
+            const double step = kDriveInterval * dt_;
+            horn_drive.advance(speed, rise_scale, fall_scale, step);
+            drum_drive.advance(speed, rise_scale, fall_scale, step);
+            horn_hz = horn_drive.hz();
+            drum_hz = drum_drive.hz();
+            horn_ripple = horn_drive.ripple();
+            drum_ripple = drum_drive.ripple();
+        }
 
         // A stock 122 has no brake: a stopped rotor rests wherever it lands.
-        horn_angle += horn_hz * flutter * dt_;
+        horn_angle += horn_hz * (1.0 + horn_ripple) * dt_;
         if (horn_angle >= 1.0) horn_angle -= 1.0;
         // The drum turns against the horn.
-        drum_angle -= drum_hz * (2.0 - flutter) * dt_;
+        drum_angle -= drum_hz * (1.0 + drum_ripple) * dt_;
         if (drum_angle < 0.0) drum_angle += 1.0;
 
         const double horn_lo = horn_band_split.process(horn_drv, split_alpha_);
@@ -249,8 +278,47 @@ struct LeslieCabinetAcoustics {
         const double cab_r = cab_refl_r.process(walls(-dist_m * sin_mh, dist_m * cos_mh), wood_alpha_);
         const double refl_mix = 0.35 + 0.20 * std::clamp(mic_distance, 0.0, 1.0);
 
-        const double hl = hl_dir + cab_l * refl_mix;
-        const double hr = hr_dir + cab_r * refl_mix;
+        // Floor and room, also as image sources. Geometry in metres about the
+        // rotor axis: a 122 standing on a wood floor, 0.65 m off the back wall,
+        // in a room 4.4 m wide with a 2.7 m ceiling. Each path keeps its own
+        // level against the direct sound, so backing the mics off lets the
+        // room in, and each horn image turns, so the room swirls too.
+        constexpr double kHornZ = 0.86;
+        constexpr double kDrumZ = 0.30;
+        // {x, y, z, horn axis x, horn axis y, wall reflectance}
+        const std::array<std::array<double, 6>, 5> room_images{{
+            {px, py, -kHornZ, sin_ha, cos_ha, 0.60},                   // floor
+            {px, -1.82 - py, kHornZ, sin_ha, -cos_ha, 0.60},           // back wall
+            {4.4 - px, py, kHornZ, -sin_ha, cos_ha, 0.50},             // right wall
+            {-4.4 - px, py, kHornZ, -sin_ha, cos_ha, 0.50},            // left wall
+            {px, py, 5.4 - kHornZ, sin_ha, cos_ha, 0.45},              // ceiling
+        }};
+        const auto room = [&](double mic_x, double mic_y) noexcept {
+            double sum = 0.0;
+            for (const auto& [x, y, z, ux, uy, reflectance] : room_images) {
+                const double dx = mic_x - x;
+                const double dy = mic_y - y;
+                const double dz = kHornZ - z;
+                const double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+                const double inv_r = 1.0 / r;
+                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) * inv_r;
+                // Cardioids aim at the cabinet.
+                const double aim = (mic_x * dx + mic_y * dy) / dist_m * inv_r;
+                sum += tap(horn_wall_delay, r * inv_c_fs_) * reflectance
+                     * (0.25 + 0.75 * fwd * fwd) * (0.5 + 0.5 * aim)
+                     * std::min(1.0, dist_m * inv_r);
+            }
+            return sum;
+        };
+        // The drum pair sits low, so the floor is its main reflection.
+        const double drum_floor_r = std::sqrt(dist_m * dist_m + 4.0 * kDrumZ * kDrumZ);
+        const double drum_floor = tap(drum_delay, drum_floor_r * inv_c_fs_) * 0.60
+            * (0.5 + 0.5 * dist_m / drum_floor_r) * (dist_m / drum_floor_r);
+
+        const double hl = hl_dir + cab_l * refl_mix
+            + room_l.process(room(dist_m * sin_mh, dist_m * cos_mh), room_alpha_);
+        const double hr = hr_dir + cab_r * refl_mix
+            + room_r.process(room(-dist_m * sin_mh, dist_m * cos_mh), room_alpha_);
 
         // The scoop barely shadows the lowest bass, so it pulses far less there.
         const double drum_dl = drum_delay.read(del_dl);
@@ -267,8 +335,14 @@ struct LeslieCabinetAcoustics {
 
         const double h_gain = std::clamp(horn_drum_balance * 2.0, 0.0, 1.6);
         const double d_gain = std::clamp((1.0 - horn_drum_balance) * 2.0, 0.0, 1.6);
-        out_l = hl * h_gain + dl * d_gain;
-        out_r = hr * h_gain + dr * d_gain;
+        const double mix_l = hl * h_gain + (dl + drum_floor) * d_gain;
+        const double mix_r = hr * h_gain + (dr + drum_floor) * d_gain;
+        const double prox = proximity_gain(dist_m);
+        // The added reflections carry energy; trim so the default placement
+        // keeps the level the presets were matched at.
+        constexpr double kReflectionTrim = 0.776;
+        out_l = kReflectionTrim * (mix_l + prox * prox_l.process(mix_l, prox_alpha_));
+        out_r = kReflectionTrim * (mix_r + prox * prox_r.process(mix_r, prox_alpha_));
     }
 };
 

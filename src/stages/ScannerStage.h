@@ -1,11 +1,12 @@
 #pragma once
 
 // Scanner vibrato and chorus. Upper and lower route independently; pedals
-// always bypass. The wet path is the documentary LC line and scanner rotor with
-// no added voicing: chorus gets its dry component from the line's floating
-// return, so the two differ only by the circuit.
+// always bypass. The wet path is the documentary LC line read by the scanner's
+// capacitive pickup with no added voicing: chorus gets its dry component from
+// the line's floating return, so the two differ only by the circuit.
 
 #include "Smoothing.h"
+#include "../dsp/ScannerPickup.h"
 #include "hammond/ProductionParams.h"
 #include "hammond/ScannerLineFoh.h"
 #include "hammond/ScannerRotor.h"
@@ -16,6 +17,7 @@ struct ScannerStage {
     ScannerLineFoh line{};
     ScannerLineFoh outgoing_line{};
     ScannerRotor rotor{};
+    dsp::ScannerPickup pickup{};
     Smoothed upper_route{}, lower_route{};
     Fade mode_fade{};
     ScannerMode mode{ScannerMode::C3};
@@ -32,6 +34,8 @@ struct ScannerStage {
         if (line_status != Status::Ok) return line_status;
         const Status rotor_status = rotor.prepare(fs);
         if (rotor_status != Status::Ok) return rotor_status;
+        const Status pickup_status = pickup.prepare();
+        if (pickup_status != Status::Ok) return pickup_status;
         reset_voicing(fs);
         return Status::Ok;
     }
@@ -96,21 +100,23 @@ struct ScannerStage {
         if (line.process_frame(in, ret, line_frame) != Status::Ok) return upper + lower + pedal;
         ScannerRotorFrame old_frame{};
         bool have_old = false;
+        std::array<double, kScannerTapCount> old_taps{};
         if (mode_fade.active()) {
             ScannerReturnMode old_ret = ScannerReturnMode::Chorus;
             (void)scanner_mode_return(previous_mode, old_ret);
             ScannerLineFrame old_line{};
             have_old = outgoing_line.process_frame(in, old_ret, old_line) == Status::Ok &&
                 rotor.observe(old_line.taps_volts, previous_mode, old_frame) == Status::Ok;
+            old_taps = old_line.taps_volts;
         }
         ScannerRotorFrame frame{};
         if (rotor.process_frame(line_frame.taps_volts, mode, frame) != Status::Ok) {
             return upper + lower + pedal;
         }
-        double tapped = frame.output_volts;
+        double tapped = pickup.read(line_frame.taps_volts, mode, frame.selection);
         if (have_old) {
-            tapped = old_frame.output_volts +
-                     mode_fade.gain() * (tapped - old_frame.output_volts);
+            const double old = pickup.read(old_taps, previous_mode, old_frame.selection);
+            tapped = old + mode_fade.gain() * (tapped - old);
         }
         return kRecoveryGain * tapped + (1.0 - ru) * upper + (1.0 - rl) * lower + pedal;
     }

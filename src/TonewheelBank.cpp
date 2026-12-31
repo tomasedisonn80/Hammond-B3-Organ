@@ -29,6 +29,23 @@ constexpr std::array<std::array<double, 2>, 12> kGears{{
     {74, 64}, {98, 80}, {96, 74}, {88, 64}, {67, 46}, {108, 70}}};
 constexpr double kMotorRevsPerSecond = 20.0; // 1200 rpm on 60 Hz mains
 
+// Runout moves slowly (12..37 Hz), so it is computed every few samples and
+// ramped in between.
+constexpr std::uint32_t kRunoutInterval = 16;
+
+// Shaft turns per second under wheel index i.
+[[nodiscard]] double shaft_rps(std::size_t i) noexcept {
+    const std::size_t pitch = i >= 84U ? i - 79U : i % 12U;
+    return kMotorRevsPerSecond * kGears[pitch][0] / kGears[pitch][1];
+}
+
+// A fixed pseudo-random value in [0, 1) per wheel and property.
+[[nodiscard]] double wheel_constant(std::size_t index, std::uint64_t property) noexcept {
+    std::uint64_t state = property ^
+        (static_cast<std::uint64_t>(index + 1) * std::uint64_t{0xE7037ED1A0B428DB});
+    return static_cast<double>(next_phase_bits(state) >> 11U) * 0x1.0p-53;
+}
+
 // The other wheel on the same geared shaft, or kToneSourceCount if the slot
 // is blank (wheels 37..41). Wheels n and n+48 share a shaft for n <= 36;
 // the 192-tooth wheels 85..91 share with wheels 42..48.
@@ -95,7 +112,12 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
         cos_inc_[index] = std::cos(step);
         sin_val_[index] = std::sin(theta);
         cos_val_[index] = std::cos(theta);
+        const double mounting = two_pi * wheel_constant(index, 0x52554E4F5554ULL);
+        rot_sin_[index] = std::sin(mounting);
+        rot_cos_[index] = std::cos(mounting);
     }
+    am_.fill(1.0);
+    pm_.fill(0.0);
     voicing_built_ = false;
     sample_rate_ = sample_rate;
     quad_sync_counter_ = 0;
@@ -168,32 +190,50 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
                              : (voicing == TonewheelVoicing::RecappedClean) ? 0.05
                              : 0.16;
 
+    const double runout = (voicing == TonewheelVoicing::AgedGritty) ? 0.030
+                        : (voicing == TonewheelVoicing::RecappedClean) ? 0.007
+                        : 0.016;
+
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         const SourceState& source = sources_[index];
         const double f = gear_frequency_hz(index);
         const auto below = [&](double harmonic, double amount) {
             return (harmonic * f < nyquist_guard) ? amount : 0.0;
         };
+        // No two wheels are cut or gapped alike.
+        const double cut2 = 0.4 + 1.2 * wheel_constant(index, 0x4832ULL);
+        const double cut3 = 0.4 + 1.2 * wheel_constant(index, 0x4833ULL);
         double h2 = 0.0, h3 = 0.0, h5 = 0.0, h7 = 0.0;
         if (index < 12U) {
             // Wheels 1..12 (32.7..61.7 Hz) are the "complex" wheels: a squared
             // tooth profile, so odd harmonics dominate and evens nearly cancel.
-            h2 = below(2.0, 0.03);
+            h2 = below(2.0, 0.03 * cut2);
             h3 = below(3.0, 0.33);
             h5 = below(5.0, 0.17);
             h7 = below(7.0, 0.09);
-        } else if (index < 48U) {
-            // Wheels 13..48 (65.4..493.9 Hz): LC pickup filters leave warm 2nd & 3rd
-            // harmonic character from magnetic pickup core saturation and slight eccentricity.
-            const double taper = 1.0 - 0.55 * (static_cast<double>(index - 12U) / 36.0);
-            h2 = below(2.0, 0.017 * harm_scale * taper);
-            h3 = below(3.0, 0.022 * harm_scale * taper);
         } else if (index < 76U) {
-            // Wheels 49..76 (523..2489 Hz): cleaner bandpass-filtered pickup coils.
-            const double taper = 1.0 - 0.75 * (static_cast<double>(index - 48U) / 28.0);
-            h2 = below(2.0, 0.008 * harm_scale * taper);
-            h3 = below(3.0, 0.009 * harm_scale * taper);
+            // A magnetic pickup's flux goes as one over the air gap and its
+            // voltage is the flux derivative. That gives a second harmonic of
+            // -2r and a third of 3r^2, r being half the gap modulation. The
+            // tooth profile adds its own third. The LC filters on the upper
+            // wheels (49 and up) strip most of both.
+            const double taper = index < 48U
+                ? 1.0 - 0.55 * (static_cast<double>(index - 12U) / 36.0)
+                : 0.45 * (1.0 - 0.75 * (static_cast<double>(index - 48U) / 28.0));
+            const double r = 0.0095 * harm_scale * taper * cut2;
+            h2 = below(2.0, -2.0 * r);
+            h3 = below(3.0, 3.0 * r * r + 0.020 * harm_scale * taper * cut3);
         }
+
+        // Runout: amplitude and a little phase move once per shaft turn.
+        am_depth_[index] = runout * (0.3 + 1.4 * wheel_constant(index, 0x414DULL));
+        pm_depth_[index] = 0.6 * runout * (0.3 + 1.4 * wheel_constant(index, 0x504DULL));
+        const double turn = 2.0 * std::numbers::pi_v<double> * shaft_rps(index) *
+                            kRunoutInterval / sample_rate_;
+        rot_step_sin_[index] = std::sin(turn);
+        rot_step_cos_[index] = std::cos(turn);
+        // Stray coupling is partly capacitive, so high wheels bleed more.
+        send_[index] = 0.35 + 1.15 * f / (f + 900.0);
 
         // Authentic Hammond wax-capacitor calibration taper + per-wheel magnet-gap variance:
         // gentle low-mid warmth around 150..500 Hz, subtle rolloff on extreme top wheels 72..90.
@@ -215,6 +255,25 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
     }
     voiced_ = voicing;
     voicing_built_ = true;
+    runout_counter_ = 0;
+}
+
+void TonewheelBank::update_runout() noexcept {
+    constexpr double per_sample = 1.0 / kRunoutInterval;
+    for (std::size_t i = 0; i < kToneSourceCount; ++i) {
+        const double s = rot_sin_[i];
+        const double c = rot_cos_[i];
+        double next_s = s * rot_step_cos_[i] + c * rot_step_sin_[i];
+        double next_c = c * rot_step_cos_[i] - s * rot_step_sin_[i];
+        // One Newton step keeps the rotor on the unit circle indefinitely.
+        const double norm = 1.5 - 0.5 * (next_s * next_s + next_c * next_c);
+        next_s *= norm;
+        next_c *= norm;
+        rot_sin_[i] = next_s;
+        rot_cos_[i] = next_c;
+        am_step_[i] = (1.0 + am_depth_[i] * next_s - am_[i]) * per_sample;
+        pm_step_[i] = (pm_depth_[i] * level_[i] * next_c - pm_[i]) * per_sample;
+    }
 }
 
 void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>& output,
@@ -263,6 +322,15 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
     }
     for (std::size_t i = 76U; i < kToneSourceCount; ++i) raw[i] = level_[i] * sin_val_[i];
 
+    if (runout_counter_ == 0U) update_runout();
+    runout_counter_ = (runout_counter_ + 1U) % kRunoutInterval;
+    for (std::size_t i = 0; i < kToneSourceCount; ++i) {
+        am_[i] += am_step_[i];
+        pm_[i] += pm_step_[i];
+        // cos is the quadrature of the fundamental: a small phase modulation.
+        raw[i] = raw[i] * am_[i] + pm_[i] * cos_val_[i];
+    }
+
     double hash_sum = 0.0;
     for (std::size_t i = 36U; i < 88U; i += 3U) hash_sum += raw[i];
 
@@ -295,11 +363,14 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
             for (std::size_t i = 0; i < kToneSourceCount; ++i) p[i] = shaft_partner(i);
             return p;
         }();
+        std::array<double, kToneSourceCount + 2 * kPad> weighted{};
+        double* const tx = weighted.data() + kPad;
+        for (std::size_t i = 0; i < kToneSourceCount; ++i) tx[i] = raw[i] * send_[i];
         for (std::size_t i = 0; i < kToneSourceCount; ++i) {
             // A blank partner is kToneSourceCount, which lands in the padding.
-            output[i] = raw[i] + c_shaft * raw[partners[i]] + c_oct12 * raw[i + 12U] +
-                        c_octm12 * padded[kPad + i - 12U] +
-                        c_adj * (raw[i + 1U] + padded[kPad + i - 1U]);
+            output[i] = raw[i] + c_shaft * tx[partners[i]] + c_oct12 * tx[i + 12U] +
+                        c_octm12 * weighted[kPad + i - 12U] +
+                        c_adj * (tx[i + 1U] + weighted[kPad + i - 1U]);
         }
     } else {
         std::copy_n(raw, kToneSourceCount, output.begin());
