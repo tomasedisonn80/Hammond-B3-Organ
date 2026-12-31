@@ -534,6 +534,7 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
             extended_.pedal_sustain,
             true,
             extended_.tap_loading,
+            {split_bufs_->percussion.data(), frames},
         };
         const std::span<double> upper{split_bufs_->upper.data(), frames};
         const std::span<double> lower{split_bufs_->lower.data(), frames};
@@ -554,7 +555,8 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
             if (production_post_.process_split_chain(
                     report.frames, upper, lower, pedal, click_u, click_l, load,
                     timeline_.engine().expression(),
-                    {left_buf_.data(), frames}, {right_buf_.data(), frames}) != Status::Ok) {
+                    {left_buf_.data(), frames}, {right_buf_.data(), frames},
+                    split_opts.percussion_output) != Status::Ok) {
                 return Steinberg::kResultFalse;
             }
         }
