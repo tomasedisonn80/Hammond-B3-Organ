@@ -18,7 +18,7 @@ class EditorView;
 // Production VST3 EditController exposing all 47 frozen console parameter IDs
 // plus 39 additive DSP/Leslie/FX/MIDI parameters (86 total), B3CONTROLS1-5
 // state compatibility, IMidiMapping, 42 factory presets, and native IPlugView.
-class Controller final : public Steinberg::Vst::EditController,
+class Controller final : public Steinberg::Vst::EditControllerEx1,
                          public Steinberg::Vst::IMidiMapping {
 public:
     [[nodiscard]] static Steinberg::FUnknown* createInstance(void* context);
@@ -53,29 +53,35 @@ public:
         Steinberg::Vst::CtrlNumber midiControllerNumber,
         Steinberg::Vst::ParamID& id) override;
 
-    OBJ_METHODS(Controller, EditController)
+    OBJ_METHODS(Controller, EditControllerEx1)
     DEFINE_INTERFACES
         DEF_INTERFACE(Steinberg::Vst::IMidiMapping)
-    END_DEFINE_INTERFACES(EditController)
-    DELEGATE_REFCOUNT(EditController)
+    END_DEFINE_INTERFACES(EditControllerEx1)
+    DELEGATE_REFCOUNT(EditControllerEx1)
 
     // Helpers for native EditorView synchronization & preset loading.
     [[nodiscard]] ProductionControls current_production_controls() const noexcept;
     void apply_factory_preset(std::size_t index);
     void apply_controls(const ProductionControls& controls);
     void send_editor_note(Manual manual, std::uint8_t midi_note, bool pressed);
+    void send_editor_pedal(std::uint8_t midi_note, bool pressed); // MIDI 36..60
+    [[nodiscard]] std::size_t current_program() const noexcept;
     // Open editors, refreshed when the host changes a parameter (UI thread).
     void add_view(EditorView* view);
     void remove_view(EditorView* view) noexcept;
 
 private:
     void refresh_views();
+    void cache_controls(const ProductionControls& controls) noexcept;
+    void send_note_message(unsigned division, std::uint8_t midi_note, bool pressed);
 
     std::vector<EditorView*> views_{};
     bool initialized_{false};
     std::array<double, kTotalProductionParameterCount> values_{};
     ControlSnapshot cached_console_{};
     ExtendedSettings cached_extended_{};
+    double program_{0.0};
+    double bypass_{0.0};
 };
 
 } // namespace hammond::vst3

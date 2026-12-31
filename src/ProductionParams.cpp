@@ -409,6 +409,7 @@ bool serialize_production_controls(
     out << "ageing " << s.ageing << '\n';
     out << "noise_floor " << s.noise_floor << '\n';
     out << "organ_serial " << static_cast<unsigned>(s.organ_serial) << '\n';
+    if (s.host_bypass) out << "host_bypass 1\n";
     out << "extended_end\n";
     destination = out.str();
     error.clear();
@@ -549,6 +550,8 @@ bool parse_production_controls(
             s.oversampling = static_cast<OversamplingFactor>(uval);
         } else if (key == "dry_bypass_mode" && parse_uint_strict(val, uval) && uval <= 1) {
             s.dry_bypass_mode = uval != 0;
+        } else if (key == "host_bypass" && parse_uint_strict(val, uval) && uval <= 1) {
+            s.host_bypass = uval != 0;
         } else if (key == "midi_split_enabled" && parse_uint_strict(val, uval) && uval <= 1) {
             s.midi_split_enabled = uval != 0;
         } else if (key == "midi_split_note" && parse_uint_strict(val, uval) &&

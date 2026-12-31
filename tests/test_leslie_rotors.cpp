@@ -2,10 +2,12 @@
 
 #include "TestSupport.h"
 #include "hammond/ProductionEngine.h"
+#include "../src/dsp/LeslieCabinet.h"
 
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <memory>
 #include <vector>
 
 namespace {
@@ -48,9 +50,45 @@ struct Rig {
     }
 };
 
+// Parked rotors and a horn impulse give the mics' static impulse response.
+struct Response {
+    double direct{}, late{}, difference{};
+};
+
+Response mic_response(double distance, double spread) {
+    auto cab = std::make_unique<dsp::LeslieCabinetAcoustics>();
+    cab->prepare(kRate, false);
+    cab->snap_speed(LeslieSpeed::Stop);
+    Response out;
+    for (int n = 0; n < 1200; ++n) {
+        double l = 0.0;
+        double r = 0.0;
+        cab->process(n == 0 ? 0.1 : 0.0, 0.0, LeslieSpeed::Stop, 0.5, 0.5,
+                     distance, spread, 0.5, l, r);
+        // 7 ms on, only the room is still arriving.
+        (n < 336 ? out.direct : out.late) += l * l;
+        out.difference += std::fabs(l - r);
+    }
+    return out;
+}
+
+void test_mics_and_room() {
+    const auto close = mic_response(0.0, 0.75);
+    const auto far = mic_response(1.0, 0.75);
+    std::cout << "room/direct close " << close.late / close.direct << " far "
+              << far.late / far.direct << '\n';
+    CHECK(close.late > 0.0);
+    CHECK(far.late / far.direct > 2.0 * close.late / close.direct);
+    CHECK(mic_response(0.35, 0.0).difference == 0.0);
+    CHECK(mic_response(0.35, 1.0).difference > 0.0);
+    CHECK(dsp::LeslieCabinetAcoustics::proximity_gain(0.28) > 0.5);
+    CHECK(dsp::LeslieCabinetAcoustics::proximity_gain(1.5) < 0.0);
+}
+
 } // namespace
 
 int main() {
+    test_mics_and_room();
     Rig rig(LeslieSpeed::Slow);
     CHECK(std::fabs(rig.engine.telemetry().horn_hz - 0.80) < 1e-9);
 
@@ -62,6 +100,9 @@ int main() {
 
     const auto up = rig.ramp(LeslieSpeed::Fast, 6.67, 5.70);
     const auto down = rig.ramp(LeslieSpeed::Slow, 0.80, 0.67);
+    // At rest in each speed the drive settles exactly on the rated rotor speed.
+    CHECK(std::fabs(rig.engine.telemetry().horn_hz - 0.80) < 1e-3);
+    CHECK(std::fabs(rig.engine.telemetry().drum_hz - 0.67) < 1e-3);
     std::cout << "up " << up[0] << ' ' << up[1] << " down " << down[0] << ' ' << down[1] << '\n';
     CHECK(up[0] > 0.6 && up[0] < 1.4);
     CHECK(up[1] > 3.0 && up[1] < 5.5);
@@ -71,5 +112,13 @@ int main() {
     const auto stop = rig.ramp(LeslieSpeed::Stop, 0.0, 0.0);
     CHECK(stop[0] > 0.0 && stop[1] > 0.0);
     CHECK(rig.engine.telemetry().horn_hz == 0.0);
+    CHECK(rig.engine.telemetry().drum_hz == 0.0);
+
+    // With the motors off, a rotor coasts far longer than the motor-braked fall.
+    rig.ramp(LeslieSpeed::Fast, 6.67, 5.70);
+    const auto coast = rig.ramp(LeslieSpeed::Stop, 0.0, 0.0);
+    std::cout << "coast " << coast[0] << ' ' << coast[1] << '\n';
+    CHECK(coast[0] > 2.0 * down[0]);
+    CHECK(coast[1] < 0.0 || coast[1] > 2.0 * down[1]); // -1: still turning after 20 s
     return 0;
 }

@@ -55,7 +55,7 @@ std::uint32_t default_controller_parameter(std::uint8_t division, std::uint8_t c
     switch (controller) {
     case 1:  // Mod wheel
     case 64: // Pedal / half-moon switch
-        return id_of(ExtendedParamId::LeslieSpeed);
+        return kLeslieSwitchParamId;
     case 11: return console_id(EventType::Expression, Manual::Upper, 0);
     case 80: return console_id(EventType::Percussion, Manual::Upper, 0);
     case 81: return console_id(EventType::Percussion, Manual::Upper, 1);
@@ -103,7 +103,8 @@ void ControllerMap::parse(std::string_view text) noexcept {
     while (in >> division >> controller >> id) {
         ParameterDescriptor descriptor{};
         if (division <= kPedalDivision && controller < 120 &&
-            (is_extended_parameter_id(id) || parameter_descriptor(id, descriptor))) {
+            (is_extended_parameter_id(id) || id == kLeslieSwitchParamId ||
+             parameter_descriptor(id, descriptor))) {
             learned_[division][controller] = id;
         }
     }
@@ -111,6 +112,11 @@ void ControllerMap::parse(std::string_view text) noexcept {
 
 bool apply_production_parameter(ProductionControls& controls, std::uint32_t parameter_id,
                                 double normalized) noexcept {
+    if (parameter_id == kLeslieSwitchParamId) {
+        if (!(normalized >= 0.0 && normalized <= 1.0)) return false;
+        controls.extended.leslie_speed = normalized >= 0.5 ? LeslieSpeed::Fast : LeslieSpeed::Slow;
+        return true;
+    }
     if (is_extended_parameter_id(parameter_id)) {
         return apply_extended_parameter(controls.extended, parameter_id, normalized);
     }
