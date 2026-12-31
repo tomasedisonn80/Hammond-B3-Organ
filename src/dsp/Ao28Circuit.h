@@ -5,21 +5,28 @@
 namespace hammond::dsp {
 
 // Nodal model of the AO-28 signal path: V4A, the two-capacitor swell network,
-// V4B with C22 feedback, and V3B (12BH7) driving the output transformer.
+// V4B with C22 feedback, the coupling network with the tone control at full
+// treble, and V3B (12BH7) driving the single-ended output transformer T3.
 //
-// Part values follow the published AO-28 parts list where a part's role is
-// clear. The wiring, the swell capacitances, the loudness branch values, the
-// transformer and the valve fits are a reconstruction, not a traced factory
-// schematic. tools/ao28_spice.py holds the same netlist for ngspice.
+// Valve stage values (plate loads, grid leaks, the +1.7 V fixed bias taken from
+// V2's cathode, V3B's 1.2k / 30 uF cathode, the C23 and R37-R41 network and the
+// supply voltages) follow the traced B-3/C-3 schematic at
+// theatreorgans.com/hammond/faq/files/schematics/b3pre-a.pdf, with the volume
+// tablet at NORMAL. The swell network, the transformer and the valve fits are a
+// reconstruction. tools/ao28_spice.py holds the same netlist for ngspice.
 //
 // Capacitors and the inductor use the trapezoidal rule (capacitors in charge
 // form, so the swell capacitors may move); the three valves are solved
-// together by Newton iteration each sample. No allocation.
+// together by Newton iteration each sample. The transformer core saturates:
+// the extra magnetising current comes from the flux predicted one step ahead.
+// No allocation.
 class Ao28Circuit {
 public:
-    static constexpr std::size_t kNodes = 13;
+    static constexpr std::size_t kNodes = 12;
     static constexpr std::size_t kPorts = 6; // vgk, vpk for each of three valves
-    static constexpr double kSupply = 250.0;
+    static constexpr double kSupply = 280.0;       // V4A and V4B plate loads
+    static constexpr double kOutputSupply = 290.0; // V3B, through T3
+    static constexpr double kFixedBias = 1.7;      // V4A and V4B cathodes
 
     // sample_rate is the rate step() is called at.
     void prepare(double sample_rate, double expression = 1.0) noexcept {
@@ -44,7 +51,8 @@ public:
             current_[c] = 0.0;
         }
         inductor_current_ = dc_inductor_current_;
-        inductor_volts_ = dc_[kW] - kSupply;
+        inductor_volts_ = dc_[kW] - kOutputSupply;
+        flux_ = 0.0;
         port_ = dc_port_;
     }
 
@@ -73,7 +81,7 @@ public:
         }
         const double gl = 1.0 / (k * kPrimaryHenries);
         const double il_history = inductor_current_ + gl * inductor_volts_;
-        rhs[kW] -= il_history;
+        rhs[kW] -= il_history + saturation(flux_ + inductor_volts_ / rate_);
 
         std::array<double, kNodes> x{};
         for (std::size_t r = 0; r < kNodes; ++r) {
@@ -96,48 +104,66 @@ public:
             charge_[c] = built_farads_[c] * v;
             current_[c] = k * charge_[c] - history[c];
         }
-        inductor_volts_ = x[kW] - kSupply;
+        const double volts_before = inductor_volts_;
+        inductor_volts_ = x[kW] - kOutputSupply;
+        flux_ += (inductor_volts_ + volts_before) / k;
         inductor_current_ = il_history + gl * inductor_volts_;
         return x[kP3] - dc_[kP3];
     }
 
 private:
     enum Node : std::size_t {
-        kG1, kK1, kP1, kA, kS, kSb, kG2, kK2, kP2, kG3, kK3, kP3, kW, kGround
+        kG1, kP1, kA, kS, kSb, kG2, kP2, kG3, kT, kK3, kP3, kW, kGround
     };
-    static constexpr std::size_t kCaps = 11;
-    static constexpr std::size_t kLoud = 2;
-    static constexpr std::size_t kSoft = 5;
+    static constexpr std::size_t kCaps = 10;
+    static constexpr std::size_t kLoud = 1;
+    static constexpr std::size_t kSoft = 4;
     static constexpr std::array<std::array<std::size_t, 2>, kCaps> kCapNodes{{
-        {kK1, kGround},  // cathode bypass 33 uF
-        {kP1, kA},       // C5 .01 uF
+        {kP1, kA},       // C16 .033 uF
         {kA, kG2},       // swell, loud stator
         {kA, kS},        // C2 39 pF, treble lift
         {kSb, kGround},  // .0047 uF, bass lift
         {kS, kG2},       // swell, soft stator
-        {kP2, kG2},      // C22 feedback trimmer
-        {kK2, kGround},  // cathode bypass 33 uF
-        {kP2, kG3},      // C16 .033 uF
-        {kK3, kGround},  // C26 33 uF
+        {kG3, kG2},      // C22 feedback trimmer
+        {kP2, kG3},      // C23 .033 uF
+        {kT, kGround},   // C25 .001 uF, tone control
+        {kK3, kGround},  // C26 30 uF
         {kP3, kGround},  // winding capacitance
     }};
     static constexpr std::array<double, kCaps> kFarads{
-        33e-6, 0.01e-6, 200e-12, 39e-12, 4.7e-9, 5e-12,
-        50e-12, 33e-6, 0.033e-6, 33e-6, 500e-12};
+        0.033e-6, 200e-12, 39e-12, 4.7e-9, 5e-12,
+        50e-12, 0.033e-6, 1e-9, 30e-6, 500e-12};
     static constexpr double kSwellMin = 5e-12;
     static constexpr double kSwellRange = 195e-12;
     static constexpr double kInputOhms = 47e3;
     static constexpr double kPrimaryHenries = 20.0;
     static constexpr unsigned kRefresh = 16;
+    // T3 core: the flux at which it saturates, and the offset left by V3B's
+    // standing plate current in the single-ended winding.
+    static constexpr double kSaturationFlux = 1.0; // Wb-turns
+    static constexpr double kCoreBias = 0.35;
+
+    // Magnetising current beyond flux / inductance.
+    static double saturation(double flux) noexcept {
+        const double x = std::clamp(flux / kSaturationFlux, -1.5, 1.5);
+        const auto seventh = [](double v) noexcept {
+            const double v2 = v * v;
+            return v2 * v2 * v2 * v;
+        };
+        constexpr double b = kCoreBias;
+        constexpr double b6 = b * b * b * b * b * b;
+        return (seventh(x + b) - b6 * b - 7.0 * b6 * x) * kSaturationFlux / kPrimaryHenries;
+    }
 
     struct Valve {
         double mu, ex, kg1, kp, kvb;
         std::size_t grid, plate, cathode;
+        double bias; // fixed cathode voltage, for a cathode tied to ground here
     };
     static constexpr std::array<Valve, 3> kValves{{
-        {100.0, 1.4, 1060.0, 600.0, 300.0, kG1, kP1, kK1},    // 12AX7
-        {100.0, 1.4, 1060.0, 600.0, 300.0, kG2, kP2, kK2},    // 12AX7
-        {16.8, 1.36, 1300.0, 300.0, 300.0, kG3, kP3, kK3},    // 12BH7
+        {100.0, 1.4, 1060.0, 600.0, 300.0, kG1, kP1, kGround, kFixedBias}, // V4A 12AX7
+        {100.0, 1.4, 1060.0, 600.0, 300.0, kG2, kP2, kGround, kFixedBias}, // V4B 12AX7
+        {16.8, 1.36, 1300.0, 300.0, 300.0, kG3, kP3, kK3, 0.0},            // V3B 12BH7
     }};
 
     using Ports = std::array<double, kPorts>;
@@ -166,21 +192,24 @@ private:
         m = {};
         rhs = {};
         struct R { std::size_t a, b; double ohms; };
-        constexpr std::array<R, 13> ground{{
-            {kG1, kGround, kInputOhms}, {kG1, kGround, 1e6}, {kK1, kGround, 1.2e3},
+        constexpr std::array<R, 12> ground{{
+            {kG1, kGround, kInputOhms}, {kG1, kGround, 1.8e6},          // R27
             {kA, kGround, 1e6}, {kA, kS, 2.2e6}, {kS, kSb, 100e3}, {kSb, kGround, 10e6},
-            {kG2, kGround, 10e6}, {kK2, kGround, 1.2e3}, {kG3, kGround, 1e6},
-            {kK3, kGround, 820.0}, {kP3, kW, 500.0}, {kW, kGround, 0.0}}};
+            {kG2, kGround, 3.3e6},                                      // R35
+            {kG3, kGround, 538.5e3},                                    // R37 || R39, R38
+            {kG3, kT, 400e3},                                           // R40 + R41
+            {kK3, kGround, 1.2e3},                                      // R42
+            {kP3, kW, 500.0}, {kW, kGround, 0.0}}};
         for (const auto& r : ground) {
             if (r.ohms > 0.0) stamp(m, r.a, r.b, 1.0 / r.ohms);
         }
-        const auto to_supply = [&](std::size_t n, double ohms) noexcept {
+        const auto to_supply = [&](std::size_t n, double ohms, double volts) noexcept {
             m[n][n] += 1.0 / ohms;
-            rhs[n] += kSupply / ohms;
+            rhs[n] += volts / ohms;
         };
-        to_supply(kP1, 270e3);
-        to_supply(kP2, 270e3);
-        to_supply(kW, 15e3); // reflected load
+        to_supply(kP1, 330e3, kSupply);       // R29
+        to_supply(kP2, 330e3, kSupply);       // R36
+        to_supply(kW, 15e3, kOutputSupply);   // reflected load
     }
 
     static void invert(Matrix m, Matrix& out) noexcept {
@@ -216,15 +245,17 @@ private:
             for (std::size_t v = 0; v < 3; ++v) {
                 const Valve& t = kValves[v];
                 // Grid and plate currents leave their node into the cathode.
-                solution_[r][2 * v] = inv[r][t.cathode] - inv[r][t.grid];
-                solution_[r][2 * v + 1] = inv[r][t.cathode] - inv[r][t.plate];
+                const double k = t.cathode == kGround ? 0.0 : inv[r][t.cathode];
+                solution_[r][2 * v] = k - inv[r][t.grid];
+                solution_[r][2 * v + 1] = k - inv[r][t.plate];
             }
         }
         for (std::size_t p = 0; p < kPorts; ++p) {
             for (std::size_t v = 0; v < 3; ++v) {
                 const Valve& t = kValves[v];
-                coupling_[2 * v][p] = solution_[t.grid][p] - solution_[t.cathode][p];
-                coupling_[2 * v + 1][p] = solution_[t.plate][p] - solution_[t.cathode][p];
+                const double k = t.cathode == kGround ? 0.0 : solution_[t.cathode][p];
+                coupling_[2 * v][p] = solution_[t.grid][p] - k;
+                coupling_[2 * v + 1][p] = solution_[t.plate][p] - k;
             }
         }
     }
@@ -238,7 +269,7 @@ private:
         }
         stamp(m, kW, kGround, 1.0 / (k * kPrimaryHenries));
         // The inductor returns to the supply.
-        fixed_rhs_[kW] += kSupply / (k * kPrimaryHenries);
+        fixed_rhs_[kW] += kOutputSupply / (k * kPrimaryHenries);
         built_farads_ = farads_;
         invert(m, inverse_);
         couple(inverse_);
@@ -298,8 +329,9 @@ private:
         Ports open{};
         for (std::size_t n = 0; n < 3; ++n) {
             const Valve& t = kValves[n];
-            open[2 * n] = x[t.grid] - x[t.cathode];
-            open[2 * n + 1] = x[t.plate] - x[t.cathode];
+            const double cathode = node(x, t.cathode) + t.bias;
+            open[2 * n] = x[t.grid] - cathode;
+            open[2 * n + 1] = x[t.plate] - cathode;
         }
         for (int it = 0; it < iterations; ++it) {
             Ports i{};
@@ -348,7 +380,7 @@ private:
         // Capacitors open; the inductor is a short to the supply.
         constexpr double kShort = 1.0e6;
         m[kW][kW] += kShort;
-        rhs[kW] += kShort * kSupply;
+        rhs[kW] += kShort * kOutputSupply;
         Matrix inv{};
         invert(m, inv);
         couple(inv);
@@ -356,7 +388,7 @@ private:
         for (std::size_t r = 0; r < kNodes; ++r) {
             for (std::size_t c = 0; c < kNodes; ++c) x[r] += inv[r][c] * rhs[c];
         }
-        dc_port_ = {-1.0, 100.0, -1.0, 100.0, -7.0, 230.0};
+        dc_port_ = {-1.7, 145.0, -1.7, 145.0, -12.0, 270.0};
         solve_ports(x, dc_port_, coupling_, 500, 1.0e-11);
         Ports i{};
         PortMatrix di{};
@@ -366,8 +398,8 @@ private:
         }
         dc_ = x;
         // Current from the plate into node w, less what the reflected load takes.
-        dc_inductor_current_ = (x[kP3] - x[kW]) / 500.0 + (kSupply - x[kW]) / 15e3;
-        dc_[kW] = kSupply;
+        dc_inductor_current_ = (x[kP3] - x[kW]) / 500.0 + (kOutputSupply - x[kW]) / 15e3;
+        dc_[kW] = kOutputSupply;
     }
 
     double rate_{96000.0};
@@ -380,6 +412,7 @@ private:
     std::array<double, kCaps> current_{};
     double inductor_current_{0.0};
     double inductor_volts_{0.0};
+    double flux_{0.0};
     double dc_inductor_current_{0.0};
     std::array<double, kNodes> dc_{};
     Ports dc_port_{};

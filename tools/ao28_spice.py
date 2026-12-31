@@ -39,13 +39,13 @@ def netlist(freq, volts, u, out):
     stop = 0.4 + 10 / freq
     return f"""AO-28 reconstruction
 Vin in 0 SIN(0 {volts} {freq})
-Vb bp 0 250
+Vb bp 0 280
+Vbo bo 0 290
+Vbias kb 0 1.7
 R6 in g1 47k
-R2 g1 0 1meg
-Rk1 k1 0 1.2k
-Ck1 k1 0 33u
-R12 bp p1 270k
-C5 p1 a 0.01u
+R27 g1 0 1.8meg
+R29 bp p1 330k
+C16 p1 a 0.033u
 R21 a 0 1meg
 Cloud a g2 {loud}
 Rtop a s 2.2meg
@@ -54,21 +54,26 @@ Rsh s sb 100k
 Csh sb 0 4.7n
 Rdc sb 0 10meg
 Csoft s g2 {soft}
-R14 g2 0 10meg
-C22 p2 g2 50p
-Rk2 k2 0 1.2k
-Ck2 k2 0 33u
-Rp2 bp p2 270k
-C16 p2 g3 0.033u
-Rg3 g3 0 1meg
-R22 k3 0 820
-C26 k3 0 33u
+R35 g2 0 3.3meg
+C22 g3 g2 50p
+R36 bp p2 330k
+C23 p2 g3 0.033u
+R37 g3 0 538.5k
+Rtone g3 t 400k
+C25 t 0 1n
+R42 k3 0 1.2k
+C26 k3 0 30u
 Rpri p3 w 500
-Lpri w bp 20
-Rload w bp 15k
+Lpri w bo 20
+Rload w bo 15k
 Cw p3 0 500p
-{valve(1, 'g1', 'p1', 'k1', 100, 1.4, 1060, 600, 300)}
-{valve(2, 'g2', 'p2', 'k2', 100, 1.4, 1060, 600, 300)}
+* T3 core saturation: flux is the integral of the primary voltage.
+Bflux 0 flux I=v(w)-v(bo)
+Cflux flux 0 1
+Rflux flux 0 1g
+Bsat w bo I=(pwr(v(flux)/1.0+0.35,7)-pow(0.35,7)-7*pow(0.35,6)*v(flux))*1.0/20
+{valve(1, 'g1', 'p1', 'kb', 100, 1.4, 1060, 600, 300)}
+{valve(2, 'g2', 'p2', 'kb', 100, 1.4, 1060, 600, 300)}
 {valve(3, 'g3', 'p3', 'k3', 16.8, 1.36, 1300, 300, 300)}
 .options reltol=1e-5 method=trap
 .control
