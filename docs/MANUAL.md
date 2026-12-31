@@ -13,7 +13,7 @@ your system will warn you the first time.
 | System | Do this | You get |
 | --- | --- | --- |
 | Windows 10 or later (x64) | Run `HammondB3-…-windows-x64-setup.exe`. For an unsigned build choose "More info", then "Run anyway". | VST3 in `C:\Program Files\Common Files\VST3`, the Studio app in the Start menu |
-| macOS 11 or later | Open the `.pkg` for your processor (arm64 for Apple silicon, x86_64 for Intel). For an unsigned build, right-click and choose Open, or allow it under System Settings > Privacy & Security. | Audio Unit and VST3 in `/Library/Audio/Plug-Ins`, the Studio app in Applications |
+| macOS 13.3 or later | Open the `.pkg` for your processor (arm64 for Apple silicon, x86_64 for Intel). For an unsigned build, right-click and choose Open, or allow it under System Settings > Privacy & Security. | Audio Unit and VST3 in `/Library/Audio/Plug-Ins`, the Studio app in Applications |
 | Linux (x64) | Unpack the `.tar.gz` and run `./install.sh` | VST3 in `~/.vst3`, the Studio app in `~/.local/bin` |
 
 Restart your DAW and rescan plugins. Logic Pro and GarageBand use the Audio Unit;
