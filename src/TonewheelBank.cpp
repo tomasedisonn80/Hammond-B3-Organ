@@ -558,7 +558,7 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
         }
         // Induced voltage follows the flux derivative, so it arrives in
         // quadrature with the wheel that caused it.
-        const double c_coil = 0.0045 * leak;
+        const double c_coil = 0.0045 * leak * speed_;
         std::array<double, kToneSourceCount + 1> induced{};
         for (std::size_t i = kFirstFiltered; i < kToneSourceCount; ++i) {
             induced[i] = level_[i] * cos_driven[i];
