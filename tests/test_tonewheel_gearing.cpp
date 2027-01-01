@@ -31,7 +31,9 @@ int main() {
             CHECK(bank.phase_turns(id, after));
             double step = after - before;
             if (step < 0.0) step += 1.0;
-            CHECK(std::fabs(step * rate - hz) < 1.0e-6);
+            // The drive flutters very slightly about synchronous speed.
+            CHECK(std::fabs(step * rate - hz * bank.motor_speed()) < 1.0e-6);
+            CHECK(std::fabs(bank.motor_speed() - 1.0) < 1.0e-3);
         }
     }
     // Wheel 46 is concert A exactly.

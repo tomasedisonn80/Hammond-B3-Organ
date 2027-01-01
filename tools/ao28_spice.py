@@ -33,16 +33,47 @@ def valve(name, grid, plate, cathode, mu, ex, kg1, kp, kvb):
             f"Bg{name} {grid} {cathode} I=6e-4*{gp}*sqrt({gp})\n")
 
 
-def netlist(freq, volts, u, out):
+def supply(idle):
+    """The B+ network, in volts of change from idle (nodes d*).
+
+    idle holds the standing current of each rail in amps, or None for the ideal
+    rails used to find it.
+    """
+    if idle is None:
+        return "Vb bp 0 280\nVbo bo 0 290\n"
+    return f"""Bb bp 0 V=280+v(d3)
+Bbo bo 0 V=290+v(d2)
+Brect d0 0 I=v(d0)/1200
+C40a d0 0 40u
+R91 d0 d1 900
+C40b d1 0 40u
+R94 d1 d2 2350
+C30 d2 0 30u
+R96 d2 d3 4700
+C10 d3 0 10u
+R97 d1 d4 4500
+C50 d4 0 50u
+Rbleed d4 0 9030
+Bd3 d3 0 I=(2*v(bp)-v(p1)-v(p2))/330k-({idle[0]:.12e})
+Bd2 d2 0 I=-(i(Lpri)+(v(w)-v(bo))/15k+(pwr(v(flux)+0.35,7)-pow(0.35,7)-7*pow(0.35,6)*v(flux))/20)-({idle[1]:.12e})
+"""
+
+
+def netlist(freq, volts, u, out, idle):
     share = u * u  # rotor share on the LOUD stator
     loud = 0.5e-12 + 180e-12 * share
     soft = 0.5e-12 + 180e-12 * (1 - share)
     stop = 0.4 + 10 / freq
+    if idle is None:
+        control = f"op\nlet a = -i(Vb)\nlet b = -i(Vbo)\nwrdata {out} a b"
+    else:
+        control = (f"tran {1 / (freq * 512)} {stop} {0.4 - 2 / freq} "
+                   f"{min(1 / (freq * 512), 2e-6)}\n"
+                   f"let primary = v(p3)-v(d2)\nlinearize primary\n"
+                   f"wrdata {out} primary")
     return f"""AO-28 reconstruction
 Vin in 0 SIN(0 {volts} {freq})
-Vb bp 0 280
-Vbo bo 0 290
-Vbias kb 0 1.7
+{supply(idle)}Vbias kb 0 1.7
 R6 in g1 47k
 R27 g1 0 1.8meg
 R29 bp p1 330k
@@ -81,9 +112,7 @@ Bsat w bo I=(pwr(v(flux)/1.0+0.35,7)-pow(0.35,7)-7*pow(0.35,6)*v(flux))*1.0/20
 {valve(3, 'g3', 'p3', 'k3', 16.8, 1.36, 1300, 300, 300)}
 .options reltol=1e-5 method=trap
 .control
-tran {1 / (freq * 512)} {stop} {0.4 - 2 / freq} {min(1 / (freq * 512), 2e-6)}
-linearize v(p3)
-wrdata {out} v(p3)
+{control}
 .endc
 .end
 """
@@ -91,7 +120,10 @@ wrdata {out} v(p3)
 
 def simulate(freq, volts, u, work):
     deck, out = work / "deck.cir", work / "out.txt"
-    deck.write_text(netlist(freq, volts, u, out))
+    deck.write_text(netlist(freq, volts, u, out, None))
+    subprocess.run(["ngspice", "-b", str(deck)], check=True, capture_output=True)
+    idle = np.atleast_1d(np.loadtxt(out).ravel())[[1, 3]]
+    deck.write_text(netlist(freq, volts, u, out, idle))
     subprocess.run(["ngspice", "-b", str(deck)], check=True, capture_output=True)
     t, v = np.loadtxt(out, unpack=True)[:2]
     # Ten whole cycles starting at 0.4 s.

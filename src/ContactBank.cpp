@@ -11,6 +11,10 @@ namespace {
            seconds <= kMaxContactTravelSeconds;
 }
 
+[[nodiscard]] bool valid_acceleration(double value) noexcept {
+    return std::isfinite(value) && value >= 0.0 && value < 1.0;
+}
+
 } // namespace
 
 ContactProfile make_ideal_contact_profile() noexcept {
@@ -44,6 +48,10 @@ ContactProfile make_vintage_contact_profile() noexcept {
             auto& kp = profile.keys[manual][key];
             kp.press_seconds = 0.0038 + 0.0014 * splitmix(rng);   // 3.8..5.2 ms nominal
             kp.release_seconds = 0.0058 + 0.0022 * splitmix(rng); // 5.8..8.0 ms nominal
+            // Each key's spring and pivot friction shape how it moves.
+            kp.press_acceleration = 0.15 + 0.30 * splitmix(rng);
+            kp.release_acceleration = 0.30 + 0.40 * splitmix(rng);
+            const double wear = key_contact_wear(static_cast<Manual>(manual), key);
             // Deterministic permutation of 9 height slots with organic micro-jitter.
             std::array<std::size_t, kDrawbarCount> order{0, 1, 2, 3, 4, 5, 6, 7, 8};
             for (std::size_t i = kDrawbarCount - 1; i > 0; --i) {
@@ -52,9 +60,11 @@ ContactProfile make_vintage_contact_profile() noexcept {
             }
             for (std::size_t c = 0; c < kDrawbarCount; ++c) {
                 const double slot = static_cast<double>(order[c]);
-                const double jitter = (splitmix(rng) - 0.5) * 0.05;
+                // Bent wires leave uneven gaps: some pairs close almost
+                // together, and wear widens both the scatter and the drag.
+                const double jitter = (splitmix(rng) - 0.5) * (0.07 + 0.09 * wear);
                 const double on = std::clamp(0.11 + slot * 0.095 + jitter, 0.07, 0.94);
-                const double hyst = 0.045 + 0.025 * splitmix(rng);
+                const double hyst = 0.035 + 0.025 * splitmix(rng) + 0.02 * wear;
                 const double off = std::clamp(on - hyst, 0.02, on - 0.015);
                 kp.on_thresholds[c] = on;
                 kp.off_thresholds[c] = off;
@@ -64,13 +74,30 @@ ContactProfile make_vintage_contact_profile() noexcept {
     return profile;
 }
 
+double key_contact_wear(Manual manual, std::size_t key_index) noexcept {
+    // Keys around the middle of each manual have been played far more than the
+    // ends; on top of that every key has aged differently.
+    const double centre = manual == Manual::Upper ? 34.0 : 24.0;
+    const double distance = (static_cast<double>(key_index) - centre) / 16.0;
+    const double played = 1.0 / (1.0 + distance * distance);
+    std::uint32_t hash = static_cast<std::uint32_t>(manual) * 61U +
+                         static_cast<std::uint32_t>(key_index);
+    hash = (hash ^ 0x27d4eb2fU) * 0x9e3779b1U;
+    hash ^= hash >> 15U;
+    hash *= 0x85ebca6bU;
+    const double own = static_cast<double>(hash >> 24U) / 255.0;
+    return 0.55 * played + 0.45 * own;
+}
+
 bool is_valid_contact_profile(const ContactProfile& profile) noexcept {
     if (!is_valid_contact_mode(profile.mode)) {
         return false;
     }
     for (const auto& manual : profile.keys) {
         for (const auto& key : manual) {
-            if (!valid_duration(key.press_seconds) || !valid_duration(key.release_seconds)) {
+            if (!valid_duration(key.press_seconds) || !valid_duration(key.release_seconds) ||
+                !valid_acceleration(key.press_acceleration) ||
+                !valid_acceleration(key.release_acceleration)) {
                 return false;
             }
             for (std::size_t contact = 0; contact < kDrawbarCount; ++contact) {
@@ -248,19 +275,24 @@ bool ContactBank::advance_frame_transitions(
             }
             ++key.travel_frames;
             const double elapsed_frames = static_cast<double>(key.travel_frames);
-            if (key.state.target > key.travel_origin) {
-                const double step = key.active_press_step > 0.0 ? key.active_press_step : key.press_step;
-                key.state.position = std::min(key.state.target,
-                    key.travel_origin + elapsed_frames * step);
-            } else {
-                key.state.position = std::max(key.state.target,
-                    key.travel_origin - elapsed_frames * key.release_step);
-            }
+            const bool pressing = key.state.target > key.travel_origin;
+            const double step = !pressing ? key.release_step
+                : (key.active_press_step > 0.0 ? key.active_press_step : key.press_step);
+            const double accel = pressing ? key.profile.press_acceleration
+                                          : key.profile.release_acceleration;
+            // Fraction of a full stroke: linear when accel is zero.
+            const double stroke = elapsed_frames * step;
+            const double travelled = stroke * (1.0 - accel + accel * stroke);
+            key.state.position = pressing
+                ? std::min(key.state.target, key.travel_origin + travelled)
+                : std::max(key.state.target, key.travel_origin - travelled);
             if (key.state.position == key.state.target && moving_keys_ > 0U) {
                 --moving_keys_;
             }
-            const float speed = key.state.target > key.travel_origin && key.press_step > 0.0
-                ? static_cast<float>(key.active_press_step / key.press_step) : 1.0F;
+            const double nominal = pressing ? key.press_step : key.release_step;
+            const float speed = nominal > 0.0
+                ? static_cast<float>(step / nominal * (1.0 - accel + 2.0 * accel * stroke))
+                : 1.0F;
             for (std::size_t contact = 0; contact < kDrawbarCount; ++contact) {
                 const bool previous = key.state.closed[contact];
                 if (previous) {

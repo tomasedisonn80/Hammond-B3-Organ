@@ -2,6 +2,7 @@
 
 #include "hammond/Types.h"
 
+#include <cmath>
 #include <cstdint>
 #include <string_view>
 
@@ -61,6 +62,28 @@ struct PercussionProfile {
     constexpr double kLn1000 = 6.907755278982137;
     return {4.0 / kLn1000, 1.0 / kLn1000,
             0.03432, 1.0, 0.5, 1.5, 0.70710678118654752440};
+}
+
+// Control-tube stage of the physical split path (PercussionState stays the
+// plain C31 charge). Both curves are unmeasured engineering estimates.
+//
+// A remote-cutoff tube's gain does not follow the capacitor voltage linearly:
+// it falls faster at the strike and reaches cutoff before C31 is empty.
+// Returns the factor applied on top of gain(); 1 when fully charged, 0 empty.
+[[nodiscard]] constexpr double percussion_tube_law(double readiness) noexcept {
+    constexpr double kKnee = 0.7;      // lower: sharper "ping"
+    constexpr double kCutoff = 0.001;  // charge where the tail starts to choke
+    return (kKnee + (1.0 - kKnee) * readiness) *
+           (readiness * (1.0 + kCutoff) / (readiness + kCutoff));
+}
+
+// Gentle odd-order compression of the push-pull pair (even terms cancel), so a
+// percussive chord thickens instead of adding up perfectly linearly. The input
+// is the summed harmonic in source-amplitude units; one key is about 1% THD.
+[[nodiscard]] inline double percussion_tube_saturation(double x) noexcept {
+    constexpr double kHeadroom = 4.0;
+    const double r = x / kHeadroom;
+    return x / std::sqrt(1.0 + r * r);
 }
 
 [[nodiscard]] Status validate_percussion_profile(const PercussionProfile& profile,

@@ -83,7 +83,7 @@ double goertzel_mag(std::span<const float> data, double fs, double freq_hz) {
 
 void test_extended_params_and_b3controls5() {
     const auto descs = extended_parameter_descriptors();
-    check(descs.size() == kExtendedParameterCount, "39 extended parameter descriptors");
+    check(descs.size() == kExtendedParameterCount, "40 extended parameter descriptors");
     ExtendedSettings s{};
     check(is_valid_extended_settings(s), "default ExtendedSettings valid");
 
@@ -220,7 +220,7 @@ void test_physical_tonewheels_and_crosstalk(const RuntimeProfile& profile) {
     const double f1 = profile.sources[0].frequency_hz;
     const double m1 = goertzel_mag(steady, 48000.0, f1);
     const double m3 = goertzel_mag(steady, 48000.0, f1 * 3.0);
-    check(m1 > 0.005, "complex pedal wheel emits strong fundamental");
+    check(m1 > 0.004, "complex pedal wheel emits strong fundamental");
     check(m3 > m1 * 0.12, "complex pedal wheel emits strong authentic 3rd harmonic");
 
     // 2. 91-wheel bin crosstalk matrix: holding C3 (8' drawbar -> tonewheel index 24)

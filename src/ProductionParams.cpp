@@ -54,6 +54,7 @@ constexpr std::array<ExtendedParameterDescriptor, kExtendedParameterCount> kDesc
     {5037, "organ.ageing", "Organ Ageing", "%", 0.0, 1.0, 0.25, 0},
     {5038, "organ.noise", "Noise Floor", "%", 0.0, 1.0, 0.25, 0},
     {5039, "organ.serial", "Organ Serial", "", 0.0, 127.0, 0.0, 127},
+    {5040, "organ.generator_run", "Generator Motor", "", 0.0, 1.0, 1.0, 1},
 }};
 
 [[nodiscard]] bool unit_finite(double value) noexcept {
@@ -234,6 +235,7 @@ bool apply_extended_parameter(
     case ExtendedParamId::OrganSerial:
         s.organ_serial = static_cast<std::uint8_t>(plain);
         return true;
+    case ExtendedParamId::GeneratorRun: s.generator_run = plain >= 0.5; return true;
     }
     return false;
 }
@@ -281,6 +283,7 @@ bool read_extended_parameter(
     case ExtendedParamId::Ageing: plain = s.ageing; break;
     case ExtendedParamId::NoiseFloor: plain = s.noise_floor; break;
     case ExtendedParamId::OrganSerial: plain = static_cast<double>(s.organ_serial); break;
+    case ExtendedParamId::GeneratorRun: plain = s.generator_run ? 1.0 : 0.0; break;
     default: return false;
     }
     return extended_plain_to_normalized(id, plain, normalized);
@@ -330,6 +333,7 @@ std::string format_extended_parameter(std::uint32_t id, double normalized) {
     case ExtendedParamId::LimiterEnabled:
     case ExtendedParamId::DryBypassMode:
     case ExtendedParamId::MidiSplitEnabled:
+    case ExtendedParamId::GeneratorRun:
         return plain >= 0.5 ? "On" : "Off";
     case ExtendedParamId::EqLowDb:
     case ExtendedParamId::EqMidDb:
@@ -410,6 +414,7 @@ bool serialize_production_controls(
     out << "noise_floor " << s.noise_floor << '\n';
     out << "organ_serial " << static_cast<unsigned>(s.organ_serial) << '\n';
     if (s.host_bypass) out << "host_bypass 1\n";
+    if (!s.generator_run) out << "generator_run 0\n";
     out << "extended_end\n";
     destination = out.str();
     error.clear();
@@ -548,6 +553,8 @@ bool parse_production_controls(
             s.limiter_enabled = uval != 0;
         } else if (key == "oversampling" && parse_uint_strict(val, uval) && uval <= 2) {
             s.oversampling = static_cast<OversamplingFactor>(uval);
+        } else if (key == "generator_run" && parse_uint_strict(val, uval) && uval <= 1) {
+            s.generator_run = uval != 0;
         } else if (key == "dry_bypass_mode" && parse_uint_strict(val, uval) && uval <= 1) {
             s.dry_bypass_mode = uval != 0;
         } else if (key == "host_bypass" && parse_uint_strict(val, uval) && uval <= 1) {

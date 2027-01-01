@@ -761,7 +761,11 @@ void ConsoleEditor::render_setup_view(SoftwareSurface* s, Rect area) {
         draw_knob(s, {right_p.x + pad + static_cast<float>(i) * (c3 + 10.0F), ry, c3, 98.0F},
                   kOrganKnobs[i].first, pid, norm, format_extended_parameter(pid, norm));
     }
-    ry += 108.0F;
+    ry += 104.0F;
+    draw_toggle(s, {right_p.x + pad, ry, rw, 30.0F},
+                controls_.extended.generator_run ? "GENERATOR MOTOR: RUNNING" : "GENERATOR MOTOR: OFF",
+                static_cast<std::uint32_t>(ExtendedParamId::GeneratorRun), controls_.extended.generator_run);
+    ry += 38.0F;
 
     if (s) {
         const Rect info_r{right_p.x + pad, ry, rw, std::max(120.0F, right_p.y + right_p.h - ry - 14.0F)};

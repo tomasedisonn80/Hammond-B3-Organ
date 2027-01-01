@@ -22,6 +22,8 @@ struct OutputStage {
     std::array<dsp::Biquad, 2> eq_high{};
     dsp::SmoothStereoLimiter limiter{};
     Smoothed room_mix{}, room_size{}, low_db{}, mid_db{}, high_db{}, gain{}, limit{};
+    // The room stays as loud while the direct sound falls with mic distance.
+    Smoothed room_reach{};
     double fs_{48000.0};
     bool eq_on{false};
 
@@ -36,12 +38,19 @@ struct OutputStage {
         // The room's reflections start from silence, so it fades in gently.
         room_mix.prepare(fs, 0.150);
         room_size.prepare(fs, 0.050);
+        room_reach.prepare(fs, 0.050);
     }
 
     void set(const ExtendedSettings& s) noexcept {
         room_mix.target = (s.room_reverb_enabled && s.room_reverb_mix > 0.001)
                               ? s.room_reverb_mix : 0.0;
         room_size.target = s.room_reverb_size;
+        // Relative to the default mic placement (0.35), in the same metres as
+        // the Leslie mics. Without the Leslie there are no mics to move.
+        const double metres = 0.28 + std::clamp(s.leslie_mic_distance, 0.0, 1.0) * 1.22;
+        room_reach.target = s.leslie_enabled
+                                ? std::clamp(metres / (0.28 + 0.35 * 1.22), 0.5, 2.0)
+                                : 1.0;
         eq_on = s.eq_enabled;
         low_db.target = eq_on ? s.eq_low_db : 0.0;
         mid_db.target = eq_on ? s.eq_mid_db : 0.0;
@@ -51,7 +60,8 @@ struct OutputStage {
     }
 
     void snap() noexcept {
-        for (Smoothed* s : {&room_mix, &room_size, &low_db, &mid_db, &high_db, &gain, &limit}) {
+        for (Smoothed* s : {&room_mix, &room_size, &room_reach, &low_db, &mid_db, &high_db, &gain,
+                            &limit}) {
             s->snap();
         }
         update_eq();
@@ -68,7 +78,8 @@ struct OutputStage {
     void process(double& left, double& right) noexcept {
         const double mix = room_mix.next();
         const double size = room_size.next();
-        if (mix > 0.0) room.process(left, right, mix, size, left, right);
+        const double reach = room_reach.next();
+        if (mix > 0.0) room.process(left, right, mix, size, left, right, reach);
 
         if (low_db.moving() || mid_db.moving() || high_db.moving()) {
             low_db.next();

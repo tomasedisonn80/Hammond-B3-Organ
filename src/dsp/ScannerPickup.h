@@ -11,12 +11,14 @@
 // Against an ideal linear crossfade this lets the neighbouring taps bleed in
 // and ripples the level by about 0.1 dB as each plate goes by (110 Hz).
 
+#include "OrganVariation.h"
 #include "hammond/ScannerRotor.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace hammond::dsp {
 
@@ -52,6 +54,17 @@ public:
         return Status::Ok;
     }
 
+    // Scales each stator's capacitance by up to +-spread, fixed for one organ.
+    void set_tolerance(std::uint32_t serial, double spread) noexcept {
+        if (serial == serial_ && spread == spread_) return;
+        serial_ = serial;
+        spread_ = spread;
+        for (std::size_t plate = 0; plate < plate_gain_.size(); ++plate) {
+            plate_gain_[plate] = 1.0 + spread *
+                component_tolerance(serial, 200U + static_cast<std::uint32_t>(plate));
+        }
+    }
+
     // Plates position-1 .. position+2, the rotor `fraction` of the way from
     // plate `position` to the next.
     [[nodiscard]] static std::array<double, 4> capacitances(double fraction) noexcept {
@@ -69,8 +82,9 @@ public:
         for (std::size_t k = 0; k < c.size(); ++k) {
             const std::size_t plate =
                 (at.position_index + kScannerPositionCount - 1 + k) % kScannerPositionCount;
-            charge += c[k] * taps[wiring[plate]];
-            total += c[k];
+            const double coupled = c[k] * plate_gain_[plate];
+            charge += coupled * taps[wiring[plate]];
+            total += coupled;
         }
         return makeup_ * charge / total;
     }
@@ -93,6 +107,10 @@ private:
 
     std::array<std::array<std::size_t, kScannerPositionCount>, 6> wiring_{};
     double makeup_{1.0};
+    std::array<double, kScannerPositionCount> plate_gain_{
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+    std::uint32_t serial_{0};
+    double spread_{0.0};
 };
 
 } // namespace hammond::dsp

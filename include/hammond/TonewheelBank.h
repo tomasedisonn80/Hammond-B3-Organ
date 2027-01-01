@@ -52,6 +52,15 @@ public:
                                 double leakage_level,
                                 double* ambient_hash = nullptr) noexcept;
 
+    // The generator's motor switch (on after prepare). Off lets the drive coast
+    // down; on spins it up again and pulls it into step with the mains. Set
+    // before the first physical frame, it takes effect with no transient. Only
+    // process_frame_physical follows the motor.
+    void set_motor_running(bool running) noexcept;
+
+    // Main shaft speed relative to synchronous, including flutter.
+    [[nodiscard]] double motor_speed() const noexcept { return speed_; }
+
     // Shaft speed times wheel teeth of the 60 Hz B-3 generator, for wheel
     // index 0..90 (wheel number minus one). Zero for any other index.
     [[nodiscard]] static double gear_frequency_hz(std::size_t index) noexcept;
@@ -87,16 +96,32 @@ private:
     Wheels cos_inc_{};
     Wheels h2_{}, h3_{}, h5_{}, h7_{};
     Wheels level_{};
+    Wheels filter_below_{}, filter_above_{};  // coupling from neighbouring filter coils
     Wheels send_{};  // capacitive coupling weight of each wheel into the others
     // Wheel runout: eccentric mounting modulates each wheel once per shaft turn.
     Wheels rot_sin_{}, rot_cos_{};
     Wheels rot_step_sin_{}, rot_step_cos_{};
     Wheels am_depth_{}, pm_depth_{};
+    Wheels oval_sin_{}, oval_cos_{};  // twice-per-turn share of am_depth_
     Wheels am_{}, pm_{};
     Wheels am_step_{}, pm_step_{};
     std::uint32_t runout_counter_{0};
 
     void update_runout() noexcept;
+
+    // One motor and one drive shaft turn all wheels, so one speed serves all.
+    enum class Motor : std::uint8_t { Locked, Coasting, Stopped, Starting };
+    void update_motor(TonewheelVoicing voicing) noexcept;
+    Wheels step_rad_{}, base_sin_{}, base_cos_{};  // rotation at synchronous speed
+    Motor motor_{Motor::Locked};
+    bool motor_run_{true};
+    bool motor_moved_{false};  // false until the first physical frame
+    double speed_{1.0};
+    double drive_speed_{1.0};  // speed without flutter
+    double lock_age_s_{0.0};   // time since the synchronous motor took over
+    double lock_swing_{0.0};   // speed excess it took over with
+    bool retune_{true};        // oscillator steps must be rebuilt
+    std::array<double, 4> flutter_turns_{};
     TonewheelVoicing voiced_{};
     bool voicing_built_{false};
     double sample_rate_{0.0};

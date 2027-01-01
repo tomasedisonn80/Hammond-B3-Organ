@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hammond/ControlState.h"
+#include "hammond/detail/MatchingTransformer.h"
 #include "hammond/ConsoleModel.h"
 #include "hammond/PedalVoice.h"
 #include "hammond/Profile.h"
@@ -68,6 +69,12 @@ struct PhysicalSplitOptions {
     // Optional per-wheel level tolerances of one particular organ. Null or all
     // ones is the factory-fresh generator. Changes are smoothed.
     const std::array<double, kToneSourceCount>* wheel_gains{nullptr};
+    // The generator's motor switch; see TonewheelBank::set_motor_running.
+    bool generator_run{true};
+    // Optional: one impulse per key or pedal that lands (weighted by velocity)
+    // or lifts, for the console's mechanical noise.
+    std::span<double> key_thump_output{};
+    std::span<double> pedal_thump_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -249,6 +256,8 @@ private:
     std::array<Bounce, kMaxBounces> bounces_{};
     std::uint64_t bounce_rng_{0x2545f4914f6cdd1dULL};
     double tap_loading_{0.0};
+    std::array<busbar::MatchingTransformer, kManualCount> transformers_{};
+    std::array<busbar::MatchingTransformer::Corners, kManualCount> transformer_corners_{};
     std::array<double, kToneSourceCount> wheel_gains_{};
     bool wheel_gains_primed_{false};
     bool tap_loading_primed_{false};
@@ -263,7 +272,18 @@ private:
     PedalBusKernel pedal_kernel_{};
     std::array<std::array<bool, kManualKeyCount>, kManualCount> held_keys_{};
     std::array<bool, kPedalCount> held_pedals_{};
-    std::array<double, kPedalCount> pedal_envelopes_{};
+    // Each of a pedal's eight contacts makes and breaks on its own, and each
+    // discharges at its own bus's rate when sustain is up.
+    struct PedalContactMotion {
+        double level{0.0};
+        std::uint32_t make_delay{0};
+        std::uint32_t break_delay{0};
+        bool closed{false};
+    };
+    std::array<std::array<PedalContactMotion, kPedalContactCount>, kPedalCount> pedal_motion_{};
+    std::array<bool, kPedalCount> pedal_moving_{};
+    std::array<double, kPedalDrawbarCount> pedal_filter_{};
+    void move_pedal_contacts(std::size_t pedal, bool down, double velocity) noexcept;
     PedalRenderDiagnostics pedal_frame_{};
     ControlState controls_{};
     std::array<double, kToneSourceCount> coefficients_{};
@@ -272,6 +292,8 @@ private:
     std::array<double, kToneSourceCount> split_percussion_coefficients_{};
     double active_busbar_load_{0.0};
     std::uint32_t pending_keyclick_events_{0};
+    double pending_key_thump_{0.0};
+    double pending_pedal_thump_{0.0};
     std::uint64_t frame_clock_{0};
     bool percussion_eligible_{false};
     bool coefficients_dirty_{false};

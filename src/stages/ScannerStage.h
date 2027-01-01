@@ -29,8 +29,13 @@ struct ScannerStage {
     // divider, so a low note on the vibrato line comes out at its dry level.
     static constexpr double kRecoveryGain = (27.0 + 68.0) / 68.0;
 
+    // Resistance of each line coil. About 80 ohms is one owner's reading of a
+    // 1960 B-3 line box, not a qualified measurement. Set before prepare().
+    static constexpr double kWindingOhms = 80.0;
+    double winding_ohms{kWindingOhms};
+
     [[nodiscard]] Status prepare(double fs) noexcept {
-        const Status line_status = line.prepare(fs);
+        const Status line_status = line.prepare(fs, winding_ohms);
         if (line_status != Status::Ok) return line_status;
         const Status rotor_status = rotor.prepare(fs);
         if (rotor_status != Status::Ok) return rotor_status;
@@ -60,6 +65,11 @@ struct ScannerStage {
         upper_route.target = s.vibrato_upper ? 1.0 : 0.0;
         lower_route.target = s.vibrato_lower ? 1.0 : 0.0;
         requested_mode = s.scanner_mode;
+        // Rotor-to-stator gaps are never equal: each plate couples a little
+        // differently, which repeats once per scanner revolution.
+        const double worn = s.tonewheel_model == TonewheelModel::AgedGritty ? 1.6
+            : s.tonewheel_model == TonewheelModel::RecappedClean ? 0.5 : 1.0;
+        pickup.set_tolerance(s.organ_serial, 0.08 * s.ageing * worn);
     }
 
     void snap() noexcept {

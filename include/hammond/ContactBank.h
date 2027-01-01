@@ -26,6 +26,11 @@ struct ContactKeyProfile {
         0.04, 0.14, 0.24, 0.34, 0.44, 0.54, 0.64, 0.74, 0.84};
     double press_seconds{0.008};
     double release_seconds{0.012};
+    // How unevenly the key travels, in [0, 1): 0 is constant speed; above that
+    // it starts slower and finishes faster (finger pressing, spring returning)
+    // while full travel still takes the duration above.
+    double press_acceleration{0.0};
+    double release_acceleration{0.0};
 
     [[nodiscard]] bool operator==(const ContactKeyProfile&) const noexcept = default;
 };
@@ -62,9 +67,13 @@ struct ContactTransition {
     std::uint8_t key_index{0};
     std::uint8_t contact{0};
     bool closed{false};
-    // Key speed relative to the contact's nominal travel (1 = nominal).
+    // Key speed at this contact relative to nominal travel (1 = nominal).
     float speed{1.0F};
 };
+
+// Deterministic wear in [0, 1] of one manual key's contacts; higher on the
+// much-played middle of the keyboard.
+[[nodiscard]] double key_contact_wear(Manual manual, std::size_t key_index) noexcept;
 
 // All parameters are checked in both modes, including the currently unused
 // travel parameters in Ideal. Requires finite 0 <= off < on <= 1 independently

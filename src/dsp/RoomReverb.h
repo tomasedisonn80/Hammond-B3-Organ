@@ -9,7 +9,9 @@ namespace hammond::dsp {
 // ============================================================================
 // Early reflections come from mirror images of the source in the walls, floor
 // and ceiling, so their times and levels follow from the geometry. The tail is
-// an 8-line feedback network whose line gains give one reverberation time.
+// an 8-line feedback network fed through diffusers. Each line loses level in
+// proportion to its length, so the whole tail has one reverberation time, and
+// loses treble in the same proportion, as air and soft surfaces do.
 // The size control scales the room and lengthens that time.
 // ============================================================================
 struct StudioRoomFdn {
@@ -38,7 +40,16 @@ struct StudioRoomFdn {
     std::array<double, 8> fb_{};
     double damp_hp_{0.01};
     double cached_size_{-1.0};
-    double damp_lp_{0.45};
+    std::array<double, 8> damp_{}; // per-line treble absorption
+
+    // Schroeder allpasses ahead of the network: a dense onset instead of eight
+    // separate echoes. Different lengths per side keep the image wide.
+    static constexpr std::size_t kDiffCap = 2048;
+    static constexpr double kDiffGain = 0.6;
+    static constexpr std::array<std::array<double, 2>, 2> kDiffLen{
+        {{229.0, 83.0}, {257.0, 97.0}}};
+    std::array<std::array<FractionalDelay<kDiffCap>, 2>, 2> diffusers{};
+    std::array<std::array<std::size_t, 2>, 2> diff_len_{};
     double rate_scale_{1.0};
     double fs_{48000.0};
 
@@ -50,6 +61,12 @@ struct StudioRoomFdn {
         damp_hp_ = 1.0 - std::exp(-kTwoPi * 75.0 / fs);
         cached_size_ = -1.0;
         tap_scale_ = -1.0;
+        for (std::size_t ch = 0; ch < 2U; ++ch) {
+            for (std::size_t s = 0; s < 2U; ++s) {
+                diff_len_[ch][s] = std::min<std::size_t>(
+                    static_cast<std::size_t>(kDiffLen[ch][s] * rate_scale_), kDiffCap - 1U);
+            }
+        }
         place_images();
         reset();
     }
@@ -131,6 +148,18 @@ struct StudioRoomFdn {
                tap.weight[3] * line.buffer[(at - 2U) & kMask];
     }
 
+    [[nodiscard]] double diffuse(std::size_t ch, double x) noexcept {
+        for (std::size_t s = 0; s < 2U; ++s) {
+            auto& line = diffusers[ch][s];
+            const double delayed =
+                line.buffer[(line.write_pos - diff_len_[ch][s]) & (kDiffCap - 1U)];
+            const double v = flush_denormal(x + kDiffGain * delayed);
+            line.push(v);
+            x = delayed - kDiffGain * v;
+        }
+        return x;
+    }
+
     [[nodiscard]] static double decay_seconds(double size) noexcept {
         return 0.35 + 1.45 * size * size;
     }
@@ -139,6 +168,9 @@ struct StudioRoomFdn {
         early_l.reset();
         early_r.reset();
         for (auto& d : fdn) d.reset();
+        for (auto& side : diffusers) {
+            for (auto& d : side) d.reset();
+        }
         lp.fill(0.0);
         hp.fill(0.0);
         lfo1 = 0.0;
@@ -146,15 +178,21 @@ struct StudioRoomFdn {
     }
 
     void process(double in_l, double in_r, double mix, double size,
-                 double& out_l, double& out_r) noexcept {
+                 double& out_l, double& out_r, double wet_gain = 1.0) noexcept {
         const double clamped_size = std::clamp(size, 0.0, 1.0);
         if (clamped_size != cached_size_) {
             cached_size_ = clamped_size;
-            damp_lp_ = 1.0 - std::exp(-kTwoPi * (5800.0 - 2000.0 * clamped_size) / fs_);
+            // Treble at 5 kHz dies in half the time of the midrange.
+            const double cos_ref = std::cos(kTwoPi * 5000.0 / fs_);
             const double scale = (0.58 + clamped_size * 0.92) * rate_scale_;
             for (std::size_t c = 0; c < 8U; ++c) {
                 fb_[c] = std::pow(10.0, -3.0 * kBaseLen[c] * scale /
                                             (fs_ * decay_seconds(clamped_size)));
+                // One-pole whose gain at 5 kHz equals the line's broadband
+                // gain, which doubles the loss there.
+                const double r2 = fb_[c] * fb_[c];
+                const double m = (1.0 - r2 * cos_ref) / (1.0 - r2);
+                damp_[c] = 1.0 - (m - std::sqrt(m * m - 1.0));
             }
         }
         const double room_scale = 0.6 + clamped_size * 0.9;
@@ -185,7 +223,7 @@ struct StudioRoomFdn {
         std::array<double, 8> d{};
         for (std::size_t c = 0; c < 8U; ++c) {
             const double raw = fdn[c].read(kBaseLen[c] * size_scale + mods[c]);
-            lp[c] = flush_denormal(lp[c] + damp_lp_ * (raw - lp[c]));
+            lp[c] = flush_denormal(lp[c] + damp_[c] * (raw - lp[c]));
             hp[c] = flush_denormal(hp[c] + damp_hp_ * (lp[c] - hp[c]));
             d[c] = lp[c] - hp[c];
         }
@@ -206,8 +244,8 @@ struct StudioRoomFdn {
             (b2 - b6) * kInvSqrt8, (b3 - b7) * kInvSqrt8,
         };
 
-        const double feed_l = (in_l + er_l * 0.45) * 0.35;
-        const double feed_r = (in_r + er_r * 0.45) * 0.35;
+        const double feed_l = diffuse(0, (in_l + er_l * 0.45) * 0.35);
+        const double feed_r = diffuse(1, (in_r + er_r * 0.45) * 0.35);
         fdn[0].push(h[0] * fb_[0] + feed_l);
         fdn[1].push(h[1] * fb_[1] + feed_r);
         fdn[2].push(h[2] * fb_[2] + feed_l * 0.85);
@@ -223,8 +261,8 @@ struct StudioRoomFdn {
         const double wet_r = er_r * 0.42 + tail_r * 0.78;
 
         const double m = std::clamp(mix, 0.0, 1.0);
-        out_l = in_l * (1.0 - 0.25 * m) + wet_l * m;
-        out_r = in_r * (1.0 - 0.25 * m) + wet_r * m;
+        out_l = in_l * (1.0 - 0.25 * m) + wet_l * m * wet_gain;
+        out_r = in_r * (1.0 - 0.25 * m) + wet_r * m * wet_gain;
     }
 };
 

@@ -106,9 +106,54 @@ double alias_db(hammond::OversamplingFactor os, double drive) {
     return 20.0 * std::log10(alias / fundamental);
 }
 
+// Loud playing pulls the rails down; they come back when it stops.
+void supply_sags_and_recovers() {
+    constexpr double kRate = 96000.0;
+    auto circuit = std::make_unique<Ao28Circuit>();
+    circuit->prepare(kRate);
+    const auto run = [&](double seconds, double volts) {
+        for (int n = 0; n < static_cast<int>(seconds * kRate); ++n) {
+            (void)circuit->step(volts * std::sin(kTwoPi * 220.0 * n / kRate));
+        }
+        return circuit->output_supply_shift();
+    };
+    const double idle = run(0.5, 0.0);
+    const double quiet = run(1.0, 0.005);
+    const double loud = run(1.0, 0.6);
+    const double early = run(0.02, 0.0);
+    const double rested = run(1.5, 0.0);
+    std::printf("290 V rail shift: idle %.4f, quiet %.4f, loud %.3f, 20 ms after %.3f, "
+                "rested %.4f V\n", idle, quiet, loud, early, rested);
+    if (!(std::fabs(idle) < 1e-3 && std::fabs(quiet) < 0.1 && std::fabs(loud) > 0.5 &&
+          std::fabs(loud) < 60.0 && std::fabs(early) > 0.25 * std::fabs(loud) &&
+          std::fabs(rested) < 0.05)) {
+        std::printf("FAIL: supply sag or recovery\n");
+        ++failures;
+    }
+}
+
+// A grid driven far below cut-off once turned the state into NaN for good.
+void survives_hard_overdrive() {
+    constexpr double kRate = 96000.0;
+    for (const double volts : {0.2, 0.6, 1.5}) {
+        auto circuit = std::make_unique<Ao28Circuit>();
+        circuit->prepare(kRate);
+        double y = 0.0;
+        for (int n = 0; n < 48000 && std::isfinite(y); ++n) {
+            y = circuit->step(volts * std::sin(kTwoPi * 220.0 * n / kRate));
+        }
+        if (!std::isfinite(y)) {
+            std::printf("FAIL: not finite at %g V\n", volts);
+            ++failures;
+        }
+    }
+}
+
 } // namespace
 
 int main() {
+    supply_sags_and_recovers();
+    survives_hard_overdrive();
     const auto reference = std::filesystem::path(__FILE__).parent_path().parent_path() /
                            "data" / "ao28" / "spice-reference.txt";
     compare_with_spice(reference, 192000.0, 0.01);

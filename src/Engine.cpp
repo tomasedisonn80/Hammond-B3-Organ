@@ -122,7 +122,9 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     pedal_kernel_ = candidate_pedals;
     held_keys_ = {};
     held_pedals_ = {};
-    pedal_envelopes_.fill(0.0);
+    pedal_motion_ = {};
+    pedal_moving_ = {};
+    pedal_filter_ = {};
     pedal_frame_ = {};
     controls_ = ControlState{};
     coefficients_.fill(0.0);
@@ -131,9 +133,12 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     percussion_coefficients_.fill(0.0);
     active_busbar_load_ = 0.0;
     pending_keyclick_events_ = 0;
+    pending_key_thump_ = pending_pedal_thump_ = 0.0;
     bounces_ = {};
     bounce_rng_ = 0x2545f4914f6cdd1dULL;
     tap_loading_ = 0.0;
+    transformers_ = {};
+    transformer_corners_ = {};
     tap_loading_primed_ = false;
     wheel_gains_primed_ = false;
     frame_clock_ = spec.initial_frame;
@@ -395,10 +400,13 @@ ProcessResult Engine::process_split(
         (!keyclick_upper.empty() && keyclick_upper.size() < frames) ||
         (!keyclick_lower.empty() && keyclick_lower.size() < frames) ||
         (!busbar_load.empty() && busbar_load.size() < frames) ||
-        (!options.percussion_output.empty() && options.percussion_output.size() < frames)) {
+        (!options.percussion_output.empty() && options.percussion_output.size() < frames) ||
+        (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
+        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames)) {
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
+    source_bank_.set_motor_running(options.generator_run);
     if (frames == 0) {
         for (const Event& event : events) {
             apply_event_split(event, options.velocity_key_travel);
@@ -407,9 +415,24 @@ ProcessResult Engine::process_split(
     }
 
     const double dt = 1.0 / spec_.sample_rate;
-    const double pedal_att_alpha = 1.0 - std::exp(-dt / 0.0018);
-    const double pedal_rel_tau = 0.015 + std::clamp(options.pedal_sustain, 0.0, 1.0) * 1.15;
-    const double pedal_rel_coeff = std::exp(-dt / pedal_rel_tau);
+    const double pedal_att_alpha = 1.0 - std::exp(-dt / 0.0007);
+    // The B-3 has no pedal sustain, so the low end of the control stays tight.
+    // Upper buses discharge faster, so a sustained note darkens as it dies.
+    const double pedal_sustain = std::clamp(options.pedal_sustain, 0.0, 1.0);
+    const double pedal_rel_tau = 0.008 + pedal_sustain * pedal_sustain * 1.6;
+    constexpr std::array<double, kPedalBusCount> kBusDecay{1.0, 0.85, 0.65, 0.5};
+    std::array<double, kPedalBusCount> pedal_rel_coeff{};
+    for (std::size_t bus = 0; bus < kPedalBusCount; ++bus) {
+        pedal_rel_coeff[bus] = std::exp(-dt / (pedal_rel_tau * kBusDecay[bus]));
+    }
+    // The filter reactor behind the two drawbars: a gentle treble shelf, darker
+    // on the 16' mixture than on the 8'. Estimated, not measured.
+    constexpr std::array<double, kPedalDrawbarCount> kReactorHz{260.0, 620.0};
+    constexpr std::array<double, kPedalDrawbarCount> kReactorDirect{0.30, 0.45};
+    std::array<double, kPedalDrawbarCount> reactor_a{};
+    for (std::size_t m = 0; m < kPedalDrawbarCount; ++m) {
+        reactor_a[m] = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * kReactorHz[m] * dt);
+    }
     const auto& pedal_routes = compiled_pedal_routes();
 
     std::array<double, kToneSourceCount> source_samples{};
@@ -498,27 +521,39 @@ ProcessResult Engine::process_split(
         // Authentic pitch-preserving polyphonic pedalboard sustain on live complex wheels 1..12.
         PedalBusFrame sustained_buses{};
         bool any_pedal_active = false;
+        double conducting = 0.0;
         for (std::size_t p = 0; p < kPedalCount; ++p) {
-            if (held_pedals_[p]) {
-                pedal_envelopes_[p] += pedal_att_alpha * (1.0 - pedal_envelopes_[p]);
-            } else if (pedal_envelopes_[p] > 0.0) {
-                pedal_envelopes_[p] *= pedal_rel_coeff;
-                if (pedal_envelopes_[p] < 1.0e-6) {
-                    pedal_envelopes_[p] = 0.0;
+            if (!pedal_moving_[p]) continue;
+            bool live = held_pedals_[p];
+            const std::size_t base = p * kPedalContactCount;
+            for (std::size_t c = 0; c < kPedalContactCount; ++c) {
+                auto& contact = pedal_motion_[p][c];
+                const auto& route = pedal_routes[base + c];
+                const auto bus = static_cast<std::size_t>(route.bus);
+                if (contact.make_delay != 0 && --contact.make_delay == 0) contact.closed = true;
+                if (contact.break_delay != 0 && --contact.break_delay == 0) contact.closed = false;
+                if (contact.closed) {
+                    contact.level += pedal_att_alpha * (1.0 - contact.level);
+                } else if (contact.level > 0.0) {
+                    contact.level *= pedal_rel_coeff[bus];
+                    if (contact.level < 1.0e-6) contact.level = 0.0;
+                }
+                live = live || contact.level > 0.0 || contact.make_delay != 0 ||
+                       contact.break_delay != 0;
+                if (contact.level > 0.0 && route.tone.has_value()) {
+                    const auto tone_idx = static_cast<std::size_t>(*route.tone) - 1U;
+                    sustained_buses[bus] += contact.level * source_samples[tone_idx];
+                    conducting += contact.level;
                 }
             }
-            const double env = pedal_envelopes_[p];
-            if (env > 0.0) {
-                any_pedal_active = true;
-                const std::size_t base = p * kPedalContactCount;
-                for (std::size_t c = 0; c < kPedalContactCount; ++c) {
-                    const auto& route = pedal_routes[base + c];
-                    if (route.tone.has_value()) {
-                        const auto tone_idx = static_cast<std::size_t>(*route.tone) - 1U;
-                        sustained_buses[static_cast<std::size_t>(route.bus)] += env * source_samples[tone_idx];
-                    }
-                }
-            }
+            pedal_moving_[p] = live;
+            any_pedal_active = any_pedal_active || live;
+        }
+        // Pedals share the four buses' load, so each added note gets a bit less.
+        const double extra = conducting / static_cast<double>(kPedalContactCount) - 1.0;
+        if (extra > 0.0) {
+            const double load = 1.0 / (1.0 + 0.10 * extra);
+            for (double& bus : sustained_buses) bus *= load;
         }
 
         double pedal_voice_out = 0.0;
@@ -533,11 +568,22 @@ ProcessResult Engine::process_split(
                 [[maybe_unused]] const auto voice_status = render_nominal_pedal_voice(
                     rendered_pedal.buses, rendered_pedal.positions, rendered_pedal.voice);
                 assert(voice_status == Status::Ok);
-                pedal_voice_out =
-                    profile_.drawbar_gains[rendered_pedal.positions[0]] * rendered_pedal.voice.mixtures[0] +
-                    profile_.drawbar_gains[rendered_pedal.positions[1]] * rendered_pedal.voice.mixtures[1];
             }
             pedal_frame_ = rendered_pedal;
+        }
+        const bool ringing = pedal_filter_[0] != 0.0 || pedal_filter_[1] != 0.0;
+        if (any_pedal_active || ringing) {
+            for (std::size_t m = 0; m < kPedalDrawbarCount; ++m) {
+                double mixture = 0.0;
+                for (std::size_t bus = 0; bus < kPedalBusCount; ++bus) {
+                    mixture += kNominalPedalMixtureMatrix[m][bus] * sustained_buses[bus];
+                }
+                double& state = pedal_filter_[m];
+                state += reactor_a[m] * (mixture - state);
+                if (!any_pedal_active && std::fabs(state) < 1.0e-9) state = 0.0;
+                pedal_voice_out += profile_.drawbar_gains[controls.pedal_drawbars[m]] *
+                                   (state + kReactorDirect[m] * (mixture - state));
+            }
         }
 
         double upper = 0.0;
@@ -549,15 +595,18 @@ ProcessResult Engine::process_split(
                 lower += manual_coefficients_[1][tone] * s;
             }
         }
+        upper = transformers_[0].process(upper, transformer_corners_[0]);
+        lower = transformers_[1].process(lower, transformer_corners_[1]);
         double percussion = 0.0;
         if (percussion_eligible_) {
-            const double pg = percussion_state_.gain(percussion_settings);
+            const double pg = percussion_state_.gain(percussion_settings) *
+                              percussion_tube_law(percussion_state_.readiness());
             if (pg > 0.0) {
                 double harmonic = 0.0;
                 for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
                     harmonic += split_percussion_coefficients_[tone] * source_samples[tone];
                 }
-                percussion = harmonic * pg;
+                percussion = percussion_tube_saturation(harmonic) * pg;
             }
         }
         if (options.percussion_output.empty()) upper += percussion;
@@ -595,7 +644,8 @@ ProcessResult Engine::process_split(
                     w *= percussion_state_.upper_sustain_gain(controls.percussion);
                     if (tr.contact == kDrawbarCount - 1) w = 0.0;
                     if (tr.contact == harmonic_contact) {
-                        w += percussion_state_.gain(controls.percussion);
+                        w += percussion_state_.gain(controls.percussion) *
+                             percussion_tube_law(percussion_state_.readiness());
                     }
                 }
                 w *= busbar::taper_level(
@@ -615,6 +665,11 @@ ProcessResult Engine::process_split(
         if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
         if (!keyclick_lower.empty()) keyclick_lower[frame] = click_l * gain;
         if (!busbar_load.empty()) busbar_load[frame] = active_busbar_load_;
+        if (!options.key_thump_output.empty()) options.key_thump_output[frame] = pending_key_thump_;
+        if (!options.pedal_thump_output.empty()) {
+            options.pedal_thump_output[frame] = pending_pedal_thump_;
+        }
+        pending_key_thump_ = pending_pedal_thump_ = 0.0;
     }
 
     frame_clock_ += frames;
@@ -639,6 +694,18 @@ void Engine::apply_event_split(const Event& event, bool velocity_key_travel) noe
             }
             coefficients_dirty_ = true;
             ++pending_keyclick_events_;
+            pending_key_thump_ +=
+                down ? 0.4 + 0.6 * std::clamp(event.value, 0.0, 127.0) / 127.0 : 0.45;
+        }
+        return;
+    }
+    if (event.type == EventType::PedalOn || event.type == EventType::PedalOff) {
+        const auto pedal = static_cast<std::size_t>(event.index) - 1U;
+        const bool was_down = held_pedals_[pedal];
+        apply_event(event);
+        if (held_pedals_[pedal] != was_down) {
+            pending_pedal_thump_ +=
+                was_down ? 0.45 : 0.4 + 0.6 * std::clamp(event.value, 0.0, 127.0) / 127.0;
         }
         return;
     }
@@ -753,10 +820,16 @@ void Engine::apply_event(const Event& event) noexcept {
         break;
     }
     case EventType::PedalOn:
-    case EventType::PedalOff:
-        apply_pedal(PedalId{event.index},
-                    event.type == EventType::PedalOn && event.value != 0.0);
+    case EventType::PedalOff: {
+        const auto index = static_cast<std::size_t>(event.index) - 1U;
+        const bool down = event.type == EventType::PedalOn && event.value != 0.0;
+        if (held_pedals_[index] != down) {
+            // A soft stomp spreads the contacts further apart than a hard one.
+            move_pedal_contacts(index, down, down ? event.value : 90.0);
+        }
+        apply_pedal(PedalId{event.index}, down);
         break;
+    }
     case EventType::PedalDrawbar:
         (void)controls_.set_pedal_drawbar(event.index, static_cast<std::uint8_t>(event.value));
         break;
@@ -768,10 +841,33 @@ void Engine::apply_event(const Event& event) noexcept {
                 static_cast<std::uint8_t>(position % kPedalContactCount), false};
         }
         (void)pedal_kernel_.apply_contacts(edits);
+        for (std::size_t p = 0; p < kPedalCount; ++p) {
+            if (held_pedals_[p]) move_pedal_contacts(p, false, 90.0);
+        }
         held_pedals_.fill(false);
         break;
     }
     }
+}
+
+void Engine::move_pedal_contacts(std::size_t pedal, bool down, double velocity) noexcept {
+    const double softness = 1.0 - std::clamp(velocity, 1.0, 127.0) / 127.0;
+    const double spread = (down ? 0.003 + 0.011 * softness : 0.004) * spec_.sample_rate;
+    for (std::size_t c = 0; c < kPedalContactCount; ++c) {
+        // Fixed per-contact adjustment, as bent by this organ's pedal springs.
+        const auto slot = static_cast<double>((pedal * 5U + c * 3U + (down ? 0U : 5U)) %
+                                              kPedalContactCount);
+        auto delay = static_cast<std::uint32_t>(spread * slot / (kPedalContactCount - 1)) + 1U;
+        auto& contact = pedal_motion_[pedal][c];
+        if (down) {
+            contact.break_delay = 0;
+            contact.make_delay = delay;
+        } else {
+            // A very short tap still makes the contact before breaking it.
+            contact.break_delay = contact.make_delay + delay;
+        }
+    }
+    pedal_moving_[pedal] = true;
 }
 
 void Engine::apply_pedal(PedalId pedal, bool closed) noexcept {
@@ -851,7 +947,8 @@ void Engine::rebuild_coefficients() noexcept {
         const double load_ohms = busbar::kMaxLoadOhms * tap_loading_;
         std::array<double, kToneSourceCount> wheel_siemens{};
         std::array<double, kManualCount> reflected_siemens{};
-        struct Closed { std::uint8_t manual, tone; double turns, g, level; };
+        std::array<std::array<double, 9>, kManualCount> tap_siemens{};
+        struct Closed { std::uint8_t manual, tone, position; double turns, g, level; };
         std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
         std::size_t count = 0;
         struct Tapped { std::uint8_t tone; double g, level; };
@@ -886,9 +983,11 @@ void Engine::rebuild_coefficients() noexcept {
                     }
                     if (turns <= 0.0) continue;
                     reflected_siemens[manual] += turns * turns * g;
+                    tap_siemens[manual][positions[drawbar]] += g;
                     const double level = busbar::taper_level(ohms) * (perc ? upper_sustain_gain : 1.0);
                     list[count++] = {static_cast<std::uint8_t>(manual),
-                                     static_cast<std::uint8_t>(tone), turns, g, level};
+                                     static_cast<std::uint8_t>(tone), positions[drawbar],
+                                     turns, g, level};
                 }
             }
         }
@@ -910,7 +1009,16 @@ void Engine::rebuild_coefficients() noexcept {
                                 (1.0 + load_ohms * reflected_siemens[c.manual]);
             const double wheel = (1.0 + source_ohms * c.g) /
                                  (1.0 + source_ohms * wheel_siemens[c.tone]);
-            manual_coefficients_[c.manual][c.tone] += c.turns * c.level * core * wheel;
+            const double tap_ohms = busbar::kMaxTapOhms * tap_loading_ * c.turns;
+            const double tap = (1.0 + tap_ohms * c.g) /
+                               (1.0 + tap_ohms * tap_siemens[c.manual][c.position]);
+            manual_coefficients_[c.manual][c.tone] += c.turns * c.level * core * wheel * tap;
+        }
+        for (std::size_t manual = 0; manual < kManualCount; ++manual) {
+            transformer_corners_[manual] = busbar::MatchingTransformer::corners(
+                load_ohms * std::max(0.0, reflected_siemens[manual] -
+                                               busbar::kIsolatedContactSiemens),
+                spec_.sample_rate);
         }
     }
     coefficients_dirty_ = false;
@@ -984,7 +1092,9 @@ void Engine::start_bounce(const ContactTransition& transition, double weight,
     hash ^= hash >> 15U;
     hash *= 0x85ebca6bU;
     const double grime = static_cast<double>(hash >> 24U) / 255.0;
-    const double dirt = grime * grime;
+    const double wear = key_contact_wear(transition.manual, transition.key_index);
+    // A worn key's contacts are all a little rougher than a fresh key's.
+    const double dirt = std::min(1.0, 0.75 * grime * grime + 0.5 * wear * wear);
 
     // A hard strike throws the wire further and more often; a slow press
     // barely bounces but drags longer across the busbar.

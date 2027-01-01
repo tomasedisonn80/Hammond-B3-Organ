@@ -25,6 +25,10 @@ namespace hammond::busbar {
 
 inline constexpr double kMaxSourceOhms = 5.0; // Zs at tap loading 100 %
 inline constexpr double kMaxLoadOhms = 1.2;   // Z at tap loading 100 %
+// Winding resistance of one tap at loading 100 % (full-turns tap). Drawbars set
+// to the same position share a tap, so they compress one another.
+inline constexpr double kMaxTapOhms = 0.3;
+
 
 // tone is the one-based wheel the contact is wired to.
 [[nodiscard]] constexpr double wire_ohms(std::size_t drawbar, std::size_t key,
