@@ -231,7 +231,7 @@ private:
         r(kB, kScreen, kRegulatorOhms);
         c(kScreen, kGround, 10e-6);
         // Winding capacitance of the output transformer, plate to plate.
-        c(kP1, kP2, 1.0e-9);
+        c(kP1, kP2, 470.0e-12);
         // Crossover and drivers.
         c(kHorn, kGround, 7.8e-6);
         c(kWoof, kGround, 12.5e-6);

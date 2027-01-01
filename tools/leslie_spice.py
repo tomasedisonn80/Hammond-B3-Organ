@@ -112,7 +112,7 @@ Ro2 o2 0 270k
 Rk ko 0 150
 Ck ko 0 200u
 * output transformer winding capacitance
-Cot p1 p2 1n
+Cot p1 p2 470p
 C16a h 0 7.8u
 C16b w 0 12.5u
 L2 sec h 3.2m
