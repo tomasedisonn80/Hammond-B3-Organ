@@ -31,7 +31,10 @@ class ScannerLineFoh {
 public:
     // Prepare both return modes transactionally, then reset to the cold endpoint.
     // Failure preserves all previous operators, diagnostics and physical history.
-    [[nodiscard]] Status prepare(double sample_rate) noexcept;
+    // winding_ohms is a series resistance in each of the 18 coils; zero is the
+    // ideal documentary line. It is rebuilt into the operators, so it costs
+    // nothing per sample.
+    [[nodiscard]] Status prepare(double sample_rate, double winding_ohms = 0.0) noexcept;
     [[nodiscard]] Status reconfigure_sample_rate(double sample_rate) noexcept;
     [[nodiscard]] bool prepared() const noexcept { return prepared_; }
     [[nodiscard]] double sample_rate() const noexcept { return sample_rate_; }
@@ -73,6 +76,7 @@ private:
     std::array<ScannerLineFohPreparation, 2> diagnostics_{};
     double sample_rate_{0.0};
     double preparation_residual_{0.0};
+    double winding_ohms_{0.0};
     bool prepared_{false};
 };
 

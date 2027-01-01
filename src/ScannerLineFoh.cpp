@@ -241,7 +241,7 @@ template <typename Scalar, std::size_t Size>
 }
 
 [[nodiscard]] bool augmented_generator(double rate, ScannerReturnMode mode,
-                                       AugmentedMatrix& matrix) noexcept {
+                                       double winding_ohms, AugmentedMatrix& matrix) noexcept {
     const double step = 1.0 / rate;
     if (!positive_finite(step) || !positive_finite(scanner_generated::kReturnOhms)
         || !positive_finite(scanner_generated::kTerminationOhms)) return false;
@@ -272,9 +272,10 @@ template <typename Scalar, std::size_t Size>
         const double voltage_coefficient = step * kScannerCurrentScaleOhms / inductance;
         matrix[current_row][section] = -voltage_coefficient;
         if (section != 0) matrix[current_row][section - 1] = voltage_coefficient;
+        matrix[current_row][current_row] = -step * winding_ohms / inductance;
     }
     const ReturnCoefficients boundary = return_coefficients(mode);
-    matrix[kScannerSectionCount][kScannerSectionCount] =
+    matrix[kScannerSectionCount][kScannerSectionCount] +=
         -step * boundary.current_ohms / scanner_generated::kInductancesH[0];
     matrix[kScannerSectionCount][n] = step * kScannerCurrentScaleOhms
                                     * (1.0 - boundary.input_gain)
@@ -287,12 +288,12 @@ template <typename Scalar, std::size_t Size>
     return true;
 }
 
-[[nodiscard]] bool prepare_operator(double rate, ScannerReturnMode mode,
+[[nodiscard]] bool prepare_operator(double rate, ScannerReturnMode mode, double winding_ohms,
                                     RealMatrix& transition, RealVector& previous_forcing,
                                     RealVector& current_forcing,
                                     ScannerLineFohPreparation& diagnostics) noexcept {
     AugmentedMatrix x{};
-    if (!augmented_generator(rate, mode, x)) return false;
+    if (!augmented_generator(rate, mode, winding_ohms, x)) return false;
     double norm_one = 0.0;
     for (std::size_t column = 0; column < augmented_n; ++column) {
         double sum = 0.0;
@@ -484,13 +485,14 @@ std::string_view ScannerLineFoh::authoring_sha256() noexcept {
     return scanner_generated::kAuthoringSha256;
 }
 
-Status ScannerLineFoh::prepare(double rate) noexcept {
-    if (!is_supported_scanner_sample_rate(rate)) return Status::InvalidSpec;
+Status ScannerLineFoh::prepare(double rate, double winding_ohms) noexcept {
+    if (!is_supported_scanner_sample_rate(rate) || !std::isfinite(winding_ohms)
+        || winding_ohms < 0.0 || winding_ohms > 1000.0) return Status::InvalidSpec;
     std::array<Operator, 2> candidate{};
     std::array<ScannerLineFohPreparation, 2> diagnostics{};
     double worst_residual = 0.0;
     for (std::size_t index = 0; index < candidate.size(); ++index) {
-        if (!prepare_operator(rate, static_cast<ScannerReturnMode>(index),
+        if (!prepare_operator(rate, static_cast<ScannerReturnMode>(index), winding_ohms,
                               candidate[index].transition, candidate[index].previous_forcing,
                               candidate[index].current_forcing, diagnostics[index])) return Status::InvalidProfile;
         worst_residual = std::max(worst_residual, diagnostics[index].normalized_residual);
@@ -508,6 +510,7 @@ Status ScannerLineFoh::prepare(double rate) noexcept {
     state_ = ScannerLineState{};
     sample_rate_ = rate;
     preparation_residual_ = worst_residual;
+    winding_ohms_ = winding_ohms;
     prepared_ = true;
     return Status::Ok;
 }
@@ -517,7 +520,7 @@ Status ScannerLineFoh::reconfigure_sample_rate(double rate) noexcept {
     if (!is_supported_scanner_sample_rate(rate)) return Status::InvalidSpec;
     if (rate == sample_rate_) return Status::Ok;
     ScannerLineFoh candidate;
-    const Status status = candidate.prepare(rate);
+    const Status status = candidate.prepare(rate, winding_ohms_);
     if (status != Status::Ok) return status;
     candidate.state_ = state_;
     *this = candidate;
