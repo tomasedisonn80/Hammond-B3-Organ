@@ -183,9 +183,13 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
     const double harm_scale = (voicing == TonewheelVoicing::AgedGritty) ? 1.55
                             : (voicing == TonewheelVoicing::RecappedClean) ? 0.48
                             : 1.00;
-    const double var_scale = (voicing == TonewheelVoicing::AgedGritty) ? 0.115
-                           : (voicing == TonewheelVoicing::RecappedClean) ? 0.030
-                           : 0.065;
+    // Spread of wheel output levels about the organ's own calibration curve,
+    // as a multiple of the typical organ. From 148 measured generators (Kon's
+    // tone generator data, hammond-leslie.info): about 0.35 dB rms on wheels
+    // 1..48 and 0.85 dB rms on the filtered wheels above them.
+    const double spread = (voicing == TonewheelVoicing::AgedGritty) ? 1.5
+                        : (voicing == TonewheelVoicing::RecappedClean) ? 0.6
+                        : 1.0;
     const double top_rolloff = (voicing == TonewheelVoicing::AgedGritty) ? 0.34
                              : (voicing == TonewheelVoicing::RecappedClean) ? 0.05
                              : 0.16;
@@ -200,6 +204,10 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
         const auto below = [&](double harmonic, double amount) {
             return (harmonic * f < nyquist_guard) ? amount : 0.0;
         };
+        // Half-width of a uniform distribution with the measured rms.
+        const double half_width_db = std::sqrt(3.0) * (index < 48U ? 0.35 : 0.85);
+        const double gap_gain =
+            std::pow(10.0, spread * half_width_db * source.wheel_variance / 20.0);
         // No two wheels are cut or gapped alike.
         const double cut2 = 0.4 + 1.2 * wheel_constant(index, 0x4832ULL);
         const double cut3 = 0.4 + 1.2 * wheel_constant(index, 0x4833ULL);
@@ -220,7 +228,8 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
             const double taper = index < 48U
                 ? 1.0 - 0.55 * (static_cast<double>(index - 12U) / 36.0)
                 : 0.45 * (1.0 - 0.75 * (static_cast<double>(index - 48U) / 28.0));
-            const double r = 0.0095 * harm_scale * taper * cut2;
+            // A closer magnet is both louder and more distorted.
+            const double r = 0.0095 * harm_scale * taper * cut2 * gap_gain;
             h2 = below(2.0, -2.0 * r);
             h3 = below(3.0, 3.0 * r * r + 0.020 * harm_scale * taper * cut3);
         }
@@ -235,9 +244,17 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
         // Stray coupling is partly capacitive, so high wheels bleed more.
         send_[index] = 0.35 + 1.15 * f / (f + 900.0);
 
+        // A wheel that is also slightly out of round or wobbles on its shaft
+        // adds a twice-per-turn term, so no two wheels waver in the same shape.
+        const double oval = 0.45 * wheel_constant(index, 0x4F56ULL);
+        const double oval_angle =
+            2.0 * std::numbers::pi_v<double> * wheel_constant(index, 0x4F41ULL);
+        oval_sin_[index] = oval * std::sin(oval_angle);
+        oval_cos_[index] = oval * std::cos(oval_angle);
+
         // Authentic Hammond wax-capacitor calibration taper + per-wheel magnet-gap variance:
         // gentle low-mid warmth around 150..500 Hz, subtle rolloff on extreme top wheels 72..90.
-        double cal = 1.0 + var_scale * source.wheel_variance;
+        double cal = gap_gain;
         if (index >= 18U && index <= 42U) {
             // Classic B-3 midrange chest warmth (signed float subtraction avoids unsigned underflow).
             const double mid_pos = (static_cast<double>(index) - 30.0) / 12.0;
@@ -271,7 +288,9 @@ void TonewheelBank::update_runout() noexcept {
         next_c *= norm;
         rot_sin_[i] = next_s;
         rot_cos_[i] = next_c;
-        am_step_[i] = (1.0 + am_depth_[i] * next_s - am_[i]) * per_sample;
+        const double twice = oval_cos_[i] * (2.0 * next_s * next_c) +
+                             oval_sin_[i] * (next_c * next_c - next_s * next_s);
+        am_step_[i] = (1.0 + am_depth_[i] * (next_s + twice) - am_[i]) * per_sample;
         pm_step_[i] = (pm_depth_[i] * level_[i] * next_c - pm_[i]) * per_sample;
     }
 }

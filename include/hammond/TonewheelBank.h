@@ -92,6 +92,7 @@ private:
     Wheels rot_sin_{}, rot_cos_{};
     Wheels rot_step_sin_{}, rot_step_cos_{};
     Wheels am_depth_{}, pm_depth_{};
+    Wheels oval_sin_{}, oval_cos_{};  // twice-per-turn share of am_depth_
     Wheels am_{}, pm_{};
     Wheels am_step_{}, pm_step_{};
     std::uint32_t runout_counter_{0};
