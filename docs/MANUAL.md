@@ -53,6 +53,17 @@ hum, tap loading, pedal sustain, preamp and swell contour, tube oversampling
 **Presets.** 42 factory presets by category, plus your own. "Save current" saves
 the sound as a user preset.
 
+**This organ.** Three controls on the Setup tab give the console its age:
+
+- **Ageing** (default 25%) spreads the wheel levels, pickup-bus tone, pedal tone
+  and hum mix away from factory values. The aged tonewheel condition widens the
+  spread and the recapped one narrows it.
+- **Noise floor** (default 25%) sets mains hum, motor noise and preamp hiss. It
+  starts when you play, stays for a few seconds after you stop and then fades to
+  silence. At 0 there is none. At 100% it is 12 dB above the default.
+- **Organ serial** (0 to 127) picks one individual instrument's tolerances. The
+  same serial always sounds the same.
+
 ## MIDI
 
 Channels, controller numbers, MIDI learn, user preset files and the Studio app's
