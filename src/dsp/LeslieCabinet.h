@@ -252,8 +252,52 @@ struct LeslieCabinetAcoustics {
             }
             return sum * kWallGain;
         };
-        const double cab_l = cab_refl_l.process(walls(dist_m * sin_mh, dist_m * cos_mh), wood_alpha_);
-        const double cab_r = cab_refl_r.process(walls(-dist_m * sin_mh, dist_m * cos_mh), wood_alpha_);
+
+        // Inside the treble compartment. Sound that bounces twice still leaves
+        // through the louvres: back wall then a side wall (the two rear
+        // corners), and off the front louvre frame then the back wall. The two
+        // reflections turn the corner images back into mirrored, receding
+        // sources, so each sweeps its own comb as the horn turns.
+        constexpr double kFrontDepth = 0.30;
+        constexpr double kCornerGain = kWallGain * kWallGain;
+        constexpr double kLouvreGain = 0.25 * kWallGain; // mostly open slats
+        const std::array<std::array<double, 5>, 3> second{{
+            {2.0 * kHalfWidth - px, -2.0 * kBackDepth - py, -sin_ha, -cos_ha, kCornerGain},
+            {-2.0 * kHalfWidth - px, -2.0 * kBackDepth - py, -sin_ha, -cos_ha, kCornerGain},
+            {px, py - 2.0 * (kBackDepth + kFrontDepth), sin_ha, cos_ha, kLouvreGain},
+        }};
+        const auto bounces = [&](double mic_x, double mic_y) noexcept {
+            double sum = 0.0;
+            for (const auto& [x, y, ux, uy, gain] : second) {
+                const double dx = mic_x - x;
+                const double dy = mic_y - y;
+                const double r = std::sqrt(dx * dx + dy * dy);
+                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / r;
+                sum += tap(horn_wall_delay, r * inv_c_fs_) * gain
+                     * (0.25 + 0.75 * fwd * fwd) * (dist_m / r);
+            }
+            return sum;
+        };
+        // The compartment's floor and roof sit unevenly about the mouth, giving
+        // two short paths whose comb moves as the mouth nears and leaves a mic.
+        const auto shelves = [&](double direct_m, double cos_off) noexcept {
+            constexpr double kFloorDetour = 2.0 * 0.12;
+            constexpr double kRoofDetour = 2.0 * 0.19;
+            const double lo = std::sqrt(direct_m * direct_m + kFloorDetour * kFloorDetour);
+            const double hi = std::sqrt(direct_m * direct_m + kRoofDetour * kRoofDetour);
+            const double fwd = 0.5 + 0.5 * cos_off;
+            return (tap(horn_wall_delay, lo * inv_c_fs_) * (dist_m / lo)
+                    + tap(horn_wall_delay, hi * inv_c_fs_) * (dist_m / hi))
+                 * 0.18 * (0.25 + 0.75 * fwd * fwd);
+        };
+        const double cab_l = cab_refl_l.process(
+            walls(dist_m * sin_mh, dist_m * cos_mh) + bounces(dist_m * sin_mh, dist_m * cos_mh)
+                + shelves(dist_hl, cos_hl),
+            wood_alpha_);
+        const double cab_r = cab_refl_r.process(
+            walls(-dist_m * sin_mh, dist_m * cos_mh) + bounces(-dist_m * sin_mh, dist_m * cos_mh)
+                + shelves(dist_hr, cos_hr),
+            wood_alpha_);
         const double refl_mix = 0.35 + 0.20 * std::clamp(mic_distance, 0.0, 1.0);
 
         // Floor and room, also as image sources. Geometry in metres about the
@@ -311,14 +355,40 @@ struct LeslieCabinetAcoustics {
         const double dl = drum_baffle_l.process(dl_raw, dl_alpha);
         const double dr = drum_baffle_r.process(dr_raw, dr_alpha);
 
+        // The bass compartment: the drum's scoop mirrored in its side and back
+        // walls. The images circle the opposite way to the scoop.
+        constexpr double kDrumHalfWidth = 0.37;
+        constexpr double kDrumBackDepth = 0.28;
+        constexpr double kDrumWallGain = 0.12;
+        const double qx = kDrumR * sin_da;
+        const double qy = kDrumR * cos_da;
+        const std::array<std::array<double, 4>, 3> drum_images{{
+            {2.0 * kDrumHalfWidth - qx, qy, -sin_da, cos_da},
+            {-2.0 * kDrumHalfWidth - qx, qy, -sin_da, cos_da},
+            {qx, -2.0 * kDrumBackDepth - qy, sin_da, -cos_da},
+        }};
+        const auto drum_walls = [&](double mic_x, double mic_y) noexcept {
+            double sum = 0.0;
+            for (const auto& [x, y, ux, uy] : drum_images) {
+                const double dx = mic_x - x;
+                const double dy = mic_y - y;
+                const double r = std::sqrt(dx * dx + dy * dy);
+                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / r;
+                sum += tap(drum_delay, r * inv_c_fs_) * (0.62 + 0.38 * fwd) * (dist_m / r);
+            }
+            return sum * kDrumWallGain;
+        };
+        const double drum_cab_l = drum_walls(dist_m * sin_md, dist_m * cos_md);
+        const double drum_cab_r = drum_walls(-dist_m * sin_md, dist_m * cos_md);
+
         const double h_gain = std::clamp(horn_drum_balance * 2.0, 0.0, 1.6);
         const double d_gain = std::clamp((1.0 - horn_drum_balance) * 2.0, 0.0, 1.6);
-        const double mix_l = hl * h_gain + (dl + drum_floor) * d_gain;
-        const double mix_r = hr * h_gain + (dr + drum_floor) * d_gain;
+        const double mix_l = hl * h_gain + (dl + drum_floor + drum_cab_l) * d_gain;
+        const double mix_r = hr * h_gain + (dr + drum_floor + drum_cab_r) * d_gain;
         const double prox = proximity_gain(dist_m);
         // The added reflections carry energy; trim so the default placement
         // keeps the level the presets were matched at.
-        constexpr double kReflectionTrim = 0.776;
+        constexpr double kReflectionTrim = 0.710;
         out_l = kReflectionTrim * (mix_l + prox * prox_l.process(mix_l, prox_alpha_));
         out_r = kReflectionTrim * (mix_r + prox * prox_r.process(mix_r, prox_alpha_));
     }
