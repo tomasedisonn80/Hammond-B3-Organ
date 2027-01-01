@@ -596,13 +596,14 @@ ProcessResult Engine::process_split(
         lower = transformers_[1].process(lower, transformer_corners_[1]);
         double percussion = 0.0;
         if (percussion_eligible_) {
-            const double pg = percussion_state_.gain(percussion_settings);
+            const double pg = percussion_state_.gain(percussion_settings) *
+                              percussion_tube_law(percussion_state_.readiness());
             if (pg > 0.0) {
                 double harmonic = 0.0;
                 for (std::size_t tone = 0; tone < kToneSourceCount; ++tone) {
                     harmonic += split_percussion_coefficients_[tone] * source_samples[tone];
                 }
-                percussion = harmonic * pg;
+                percussion = percussion_tube_saturation(harmonic) * pg;
             }
         }
         if (options.percussion_output.empty()) upper += percussion;
@@ -640,7 +641,8 @@ ProcessResult Engine::process_split(
                     w *= percussion_state_.upper_sustain_gain(controls.percussion);
                     if (tr.contact == kDrawbarCount - 1) w = 0.0;
                     if (tr.contact == harmonic_contact) {
-                        w += percussion_state_.gain(controls.percussion);
+                        w += percussion_state_.gain(controls.percussion) *
+                             percussion_tube_law(percussion_state_.readiness());
                     }
                 }
                 w *= busbar::taper_level(
