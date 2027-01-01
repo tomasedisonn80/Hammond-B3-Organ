@@ -11,24 +11,30 @@
 namespace hammond::dsp {
 
 // Nodal model of the Leslie 122 and 147 power amplifiers with their output
-// transformer and the 800 Hz passive crossover as its real load: 12AU7 driver,
-// push-pull 6550s, shared cathode bias, 0C3 screen dropper and a sagging supply.
+// transformer, the 800 Hz passive crossover and both loudspeakers as its real
+// load: 12AU7 driver, push-pull 6550s, shared cathode bias, 0C3 screen dropper and a sagging supply.
 //
 // Documented values: 150 ohm / 200 uF cathode branch, 415 V plate and 310 V
 // screen supply, 105 V regulator drop, the crossover L and C, plate-to-grid
 // feedback on the 122 and cathode-winding feedback on the 147. Every other
-// value, the transformer and the valve fits are a reconstruction, not a traced
-// factory schematic. tools/leslie_spice.py holds the same netlist for ngspice.
+// value, the transformer, its core saturation, the loudspeaker parameters and
+// the valve fits are a reconstruction, not a traced factory schematic. tools/leslie_spice.py holds the same netlist for ngspice.
+//
+// Each loudspeaker is its voice-coil inductance and resistance in series with
+// the cone resonance, so the load the valves see rises at resonance and toward
+// the treble. The outputs are the voltage past the inductance, which follows
+// the current that pushes the cone.
 //
 // Trapezoidal capacitors and coupled windings; the four valves are solved
-// together by Newton iteration each sample. No allocation.
+// together by Newton iteration each sample. The iron's magnetising current is
+// added from the previous sample's flux. No allocation.
 class LeslieCircuit {
 public:
-    static constexpr std::size_t kMaxNodes = 20;
+    static constexpr std::size_t kMaxNodes = 24;
     static constexpr std::size_t kPorts = 10; // 2 triodes x 2, 2 pentodes x 3
-    static constexpr std::size_t kMaxCaps = 12;
-    static constexpr std::size_t kMaxWindings = 7;
-    static constexpr std::size_t nodes_ = 20; // every node but ground
+    static constexpr std::size_t kMaxCaps = 16;
+    static constexpr std::size_t kMaxWindings = 11;
+    static constexpr std::size_t nodes_ = 24; // every node but ground
 
     struct Output {
         double secondary, treble, bass; // volts
@@ -57,6 +63,7 @@ public:
         }
         winding_amps_ = dc_winding_amps_;
         winding_volts_ = {};
+        flux_ = 0.0;
         port_ = dc_port_;
         previous_port_ = dc_port_;
     }
@@ -87,6 +94,11 @@ public:
             inject(rhs.data(), windings_[j].b, windings_[j].a, sum);
         }
 
+        // Core saturation: extra magnetising current across one half primary.
+        const double b2 = flux_ * flux_ / (kKneeFlux * kKneeFlux);
+        const double b4 = b2 * b2;
+        inject(rhs.data(), kB, kP1, flux_ / kHalfPrimaryHenries * b4 * b4);
+
         std::array<double, kMaxNodes> x{};
         for (std::size_t c = 0; c < nodes_; ++c) {
             const double v = rhs[c];
@@ -106,6 +118,9 @@ public:
             charge_[c] = caps_[c].farads * (at(x, caps_[c].a) - at(x, caps_[c].b));
             current_[c] = k * charge_[c] - history[c];
         }
+        const double primary = at(x, windings_[0].a) - at(x, windings_[0].b);
+        flux_ = std::clamp(flux_ + 0.5 * (primary + winding_volts_[0]) / rate_,
+                           -kMaxFlux, kMaxFlux);
         for (std::size_t j = 0; j < winding_count_; ++j) {
             winding_volts_[j] = at(x, windings_[j].a) - at(x, windings_[j].b);
         }
@@ -116,13 +131,13 @@ public:
             }
             winding_amps_[j] = sum;
         }
-        return {x[kSec], x[kSec] - x[kHorn], x[kWoof]};
+        return {x[kSec], x[kHv] - x[kHorn], x[kWv]};
     }
 
 private:
     enum Node : std::size_t {
         kIn1, kG1, kG2, kKd, kD1, kD2, kO1, kO2, kKo, kP1, kP2, kB, kScreen, kSec, kHorn, kWoof,
-        kIn2, kK1, kK2, kFb, kGround
+        kIn2, kK1, kK2, kFb, kWv, kWm, kHv, kHm, kGround
     };
     static constexpr double kSourceOhms = 10e3;
     static constexpr double kSupply = 455.0;
@@ -133,6 +148,16 @@ private:
     static constexpr double kTurns = 10.155; // half primary to secondary, 6.6k : 16
     static constexpr double kCoupling = 0.998;
     static constexpr double kCathodeRatio = 0.1; // 147 feedback winding / half primary
+    // Flux linkage of a half primary (volt seconds) where the iron draws twice
+    // its unsaturated current: full power below about 40 Hz reaches it.
+    static constexpr double kKneeFlux = 1.4;
+    static constexpr double kMaxFlux = 2.5;
+    // 15 inch 16 ohm woofer in its cabinet, and the horn compression driver.
+    // eddy_ohms is the iron loss across the coil inductance, which stops the
+    // impedance rising without limit.
+    struct Driver { double coil_henries, eddy_ohms, coil_ohms, ohms, farads, henries; };
+    static constexpr Driver kWoofer{1.2e-3, 40.0, 12.5, 60.0, 177e-6, 40e-3};
+    static constexpr Driver kHornDriver{0.12e-3, 30.0, 11.0, 10.0, 53e-6, 1.3e-3};
 
     struct Resistor { std::size_t a, b; double ohms; };
     struct Capacitor { std::size_t a, b; double farads; };
@@ -205,11 +230,19 @@ private:
         c(kB, kGround, 80e-6);
         r(kB, kScreen, kRegulatorOhms);
         c(kScreen, kGround, 10e-6);
+        // Winding capacitance of the output transformer, plate to plate.
+        c(kP1, kP2, 470.0e-12);
         // Crossover and drivers.
         c(kHorn, kGround, 7.8e-6);
         c(kWoof, kGround, 12.5e-6);
-        r(kSec, kHorn, 16.0);
-        r(kWoof, kGround, 16.0);
+        r(kSec, kHv, kHornDriver.eddy_ohms);
+        r(kWoof, kWv, kWoofer.eddy_ohms);
+        r(kHv, kHm, kHornDriver.coil_ohms);
+        r(kHm, kHorn, kHornDriver.ohms);
+        c(kHm, kHorn, kHornDriver.farads);
+        r(kWv, kWm, kWoofer.coil_ohms);
+        r(kWm, kGround, kWoofer.ohms);
+        c(kWm, kGround, kWoofer.farads);
 
         // Output transformer: two half primaries, secondary and, on the 147,
         // one winding in each output cathode. Node order sets the polarity.
@@ -233,10 +266,17 @@ private:
                                     (j == n ? 1.0 : kCoupling);
             }
         }
-        w(kSec, kHorn, 1.0);
-        w(kSec, kWoof, 1.0);
-        inductance_[coupled][coupled] = 0.0032;
-        inductance_[coupled + 1][coupled + 1] = 0.0052;
+        // Uncoupled coils: the crossover, then each driver's own two.
+        const auto coil = [&](std::size_t a, std::size_t b, double henries) noexcept {
+            inductance_[winding_count_][winding_count_] = henries;
+            w(a, b, 0.0);
+        };
+        coil(kSec, kHorn, 0.0032);
+        coil(kSec, kWoof, 0.0052);
+        coil(kSec, kHv, kHornDriver.coil_henries);
+        coil(kHm, kHorn, kHornDriver.henries);
+        coil(kWoof, kWv, kWoofer.coil_henries);
+        coil(kWm, kGround, kWoofer.henries);
 
         const std::size_t k1 = model_147 ? std::size_t{kK1} : std::size_t{kKo};
         const std::size_t k2 = model_147 ? std::size_t{kK2} : std::size_t{kKo};
@@ -532,7 +572,7 @@ private:
     bool model_147_{false};
     double rate_{96000.0};
     std::size_t resistor_count_{0}, cap_count_{0}, winding_count_{0};
-    std::array<Resistor, 24> resistors_{};
+    std::array<Resistor, 32> resistors_{};
     std::array<Capacitor, kMaxCaps> caps_{};
     std::array<Winding, kMaxWindings> windings_{};
     std::array<Port, kPorts> ports_{};
@@ -543,6 +583,7 @@ private:
     std::array<double, kMaxWindings> winding_amps_{};
     std::array<double, kMaxWindings> winding_volts_{};
     std::array<double, kMaxWindings> dc_winding_amps_{};
+    double flux_{0.0};
     Vector dc_{};
     Ports dc_port_{};
     Ports port_{};
