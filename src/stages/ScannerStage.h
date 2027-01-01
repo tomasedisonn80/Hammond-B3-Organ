@@ -61,6 +61,14 @@ struct ScannerStage {
         mode_fade.prepare(fs);
     }
 
+    // Drains the delay lines; the motor-driven rotor keeps its place.
+    void clear_history() noexcept {
+        (void)line.restore_state({});
+        (void)outgoing_line.restore_state({});
+        mode_fade.finish();
+        line_live = false;
+    }
+
     void set(const ExtendedSettings& s) noexcept {
         upper_route.target = s.vibrato_upper ? 1.0 : 0.0;
         lower_route.target = s.vibrato_lower ? 1.0 : 0.0;

@@ -377,7 +377,59 @@ ProcessResult Engine::process(std::uint32_t frames, std::span<float> mono_output
     }
 
     frame_clock_ += frames;
+    settle_split_state();
     return ProcessResult{Status::Ok, static_cast<std::uint32_t>(events.size())};
+}
+
+void Engine::track(std::uint32_t frames, std::span<const Event> events,
+                   bool physical_generator, bool generator_run) noexcept {
+    if (!prepared_) return;
+    if (physical_generator) source_bank_.set_motor_running(generator_run);
+    const auto apply = [this](Event event) noexcept {
+        // Ideal contacts have no travel: a partly held key counts as held.
+        if (event.type == EventType::KeyPosition && contact_bank_.mode() == ContactMode::Ideal) {
+            event.value = event.value > 0.0 ? 1.0 : 0.0;
+        }
+        apply_event(event);
+    };
+    std::size_t next_event = 0;
+    for (std::uint32_t frame = 0; frame < frames; ++frame) {
+        while (next_event < events.size() && events[next_event].offset == frame) {
+            apply(events[next_event++]);
+        }
+        if (coefficients_dirty_) rebuild_coefficients();
+        bool detector = false;
+        if (percussion_eligible_) {
+            (void)contact_bank_.any_closed(Manual::Upper, kDrawbarCount - 1, detector);
+        }
+        source_bank_.advance_frame(physical_generator);
+        (void)percussion_state_.advance_frame(detector, controls_.percussion_settings());
+        if (contact_bank_.advance_frame()) coefficients_dirty_ = true;
+    }
+    if (frames == 0) {
+        for (const Event& event : events) apply(event);
+        return;
+    }
+    frame_clock_ += frames;
+    settle_split_state();
+}
+
+void Engine::settle_split_state() noexcept {
+    for (std::size_t p = 0; p < kPedalCount; ++p) {
+        if (!pedal_moving_[p]) continue;
+        bool sounding = false;
+        for (auto& contact : pedal_motion_[p]) {
+            if (contact.make_delay != 0) contact.closed = true;
+            if (contact.break_delay != 0) contact.closed = false;
+            contact.make_delay = contact.break_delay = 0;
+            contact.level = contact.closed ? 1.0 : 0.0;
+            sounding = sounding || contact.closed;
+        }
+        pedal_moving_[p] = sounding;
+    }
+    for (Bounce& bounce : bounces_) bounce.live = false;
+    pedal_filter_.fill(0.0);
+    transformers_ = {};
 }
 
 ProcessResult Engine::process_split(

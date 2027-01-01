@@ -147,6 +147,54 @@ void ProductionEngine::reset_dsp_state() noexcept {
     dsp_->thumps.prepare(fs);
     dsp_->snap_pending = true;
     telemetry_ = {};
+    mode_known_ = false;
+    mode_fade_ = 1.0;
+    last_out_ = {};
+}
+
+void ProductionEngine::enter_mode(bool dry) noexcept {
+    const bool changed = mode_known_ && dry != dry_active_;
+    mode_known_ = true;
+    dry_active_ = dry;
+    if (!changed) return;
+    held_out_ = last_out_;
+    mode_fade_ = 0.0;
+    if (dry) return;
+    // The chain stood still while bypassed; what it holds is old. The rotors
+    // stay where they were. Nothing here allocates.
+    auto& d = *dsp_;
+    const double fs = sample_rate_;
+    const double horn = d.leslie.cabinet.horn_angle;
+    const double drum = d.leslie.cabinet.drum_angle;
+    d.console.prepare(fs);
+    d.scanner.clear_history();
+    d.preamp.prepare(fs);
+    d.spring.prepare(fs);
+    d.leslie.reset_voicing(fs);
+    d.leslie.cabinet.horn_angle = horn;
+    d.leslie.cabinet.drum_angle = drum;
+    d.output.prepare(fs);
+    d.thumps.prepare(fs);
+    update_filter_coefficients();
+    d.snap_pending = true;
+}
+
+void ProductionEngine::declick(std::span<float> left, std::span<float> right,
+                               std::uint32_t frames) noexcept {
+    const double step = 1.0 / (0.010 * sample_rate_);
+    const std::array<std::span<float>, 2> out{left, right};
+    for (std::uint32_t i = 0; i < frames; ++i) {
+        const bool fading = mode_fade_ < 1.0;
+        if (fading) mode_fade_ = std::min(1.0, mode_fade_ + step);
+        for (std::size_t ch = 0; ch < 2U; ++ch) {
+            if (out[ch].empty()) continue;
+            if (fading) {
+                out[ch][i] = static_cast<float>(
+                    held_out_[ch] + mode_fade_ * (out[ch][i] - held_out_[ch]));
+            }
+            last_out_[ch] = out[ch][i];
+        }
+    }
 }
 
 // Hands the settings to every stage as smoothing targets.
@@ -223,6 +271,11 @@ ProcessResult ProductionEngine::process_stereo(
         const auto mono = std::span<float>(dsp_->mono_scratch.data(), frames);
         const ProcessResult res = engine_.process(frames, mono, events);
         if (res.status != Status::Ok) return res;
+        // The idle production generator follows the same keys and controls.
+        if (dsp_->vintage_engine_prepared) {
+            dsp_->vintage_engine.track(frames, events, true, extended_.generator_run);
+        }
+        if (frames > 0) enter_mode(true);
         float peak = 0.0F;
         for (std::uint32_t i = 0; i < frames; ++i) {
             const float s = mono[i];
@@ -230,6 +283,7 @@ ProcessResult ProductionEngine::process_stereo(
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
         }
+        declick(left_output, right_output, frames);
         telemetry_.peak_left = peak;
         telemetry_.peak_right = peak;
         telemetry_.leslie_active = false;
@@ -263,12 +317,9 @@ ProcessResult ProductionEngine::process_stereo(
     const ProcessResult split_res = active_gen.process_split(
         frames, upper, lower, pedal, click_u, click_l, busbar_load, events, split_opts);
     if (split_res.status != Status::Ok) return split_res;
+    // The idle dry engine follows, so a switch finds the same notes held.
+    if (dsp_->vintage_engine_prepared) engine_.track(frames, events, false);
     if (frames == 0) return split_res;
-
-    // Keep legacy engine_ controls synchronized if caller inspects controls_snapshot().
-    if (dsp_->vintage_engine_prepared && engine_.prepared()) {
-        (void)engine_.restore_controls(dsp_->vintage_engine.controls_snapshot());
-    }
 
     const Status chain_status = process_split_chain(
         frames, upper, lower, pedal, click_u, click_l, busbar_load,
@@ -308,6 +359,7 @@ Status ProductionEngine::process_split_chain(
         return Status::InvalidBuffer;
     }
     if (frames == 0) return Status::Ok;
+    enter_mode(extended_.dry_bypass_mode);
 
     if (extended_.dry_bypass_mode) {
         const double expr = std::clamp(expression, 0.0, 1.0);
@@ -322,6 +374,7 @@ Status ProductionEngine::process_split_chain(
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
         }
+        declick(left_output, right_output, frames);
         telemetry_.peak_left = peak;
         telemetry_.peak_right = peak;
         telemetry_.leslie_active = false;
@@ -379,6 +432,8 @@ Status ProductionEngine::process_split_chain(
         peak_r = std::max(peak_r, std::fabs(fr));
     }
 
+    declick(left_output, right_output, frames);
+
     telemetry_.horn_angle_turns = dsp_->leslie.cabinet.horn_angle;
     telemetry_.drum_angle_turns = dsp_->leslie.cabinet.drum_angle;
     telemetry_.horn_hz = dsp_->leslie.cabinet.horn_hz;
@@ -401,6 +456,7 @@ Status ProductionEngine::process_post_chain(
     if (frames == 0) return Status::Ok;
 
     if (extended_.dry_bypass_mode) {
+        enter_mode(true);
         float peak = 0.0F;
         for (std::uint32_t i = 0; i < frames; ++i) {
             const float s = mono_dry[i];
@@ -408,6 +464,7 @@ Status ProductionEngine::process_post_chain(
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
         }
+        declick(left_output, right_output, frames);
         telemetry_.peak_left = peak;
         telemetry_.peak_right = peak;
         telemetry_.leslie_active = false;
