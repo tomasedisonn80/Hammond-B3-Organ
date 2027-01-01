@@ -29,6 +29,16 @@ constexpr std::array<std::array<double, 2>, 12> kGears{{
     {74, 64}, {98, 80}, {96, 74}, {88, 64}, {67, 46}, {108, 70}}};
 constexpr double kMotorRevsPerSecond = 20.0; // 1200 rpm on 60 Hz mains
 
+// Wheels 49..91 each feed an LC filter (transformer winding and capacitor).
+constexpr std::size_t kFirstFiltered = 48;
+constexpr double kFilterQ = 2.0;
+
+// Filter magnitude at x = frequency / tuned frequency, one at resonance.
+[[nodiscard]] double filter_gain(double x) noexcept {
+    const double d = kFilterQ * (x - 1.0 / x);
+    return 1.0 / std::sqrt(1.0 + d * d);
+}
+
 // Runout moves slowly (12..37 Hz), so it is computed every few samples and
 // ramped in between.
 constexpr std::uint32_t kRunoutInterval = 16;
@@ -194,6 +204,16 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
                         : (voicing == TonewheelVoicing::RecappedClean) ? 0.007
                         : 0.016;
 
+    // Filter capacitors: wax-paper parts gain capacitance with age, which
+    // pulls the tuning down, and no two have drifted alike.
+    const double cap_drift = (voicing == TonewheelVoicing::AgedGritty) ? -0.12
+                           : (voicing == TonewheelVoicing::RecappedClean) ? 0.0
+                           : -0.05;
+    const double cap_spread = (voicing == TonewheelVoicing::AgedGritty) ? 0.12
+                            : (voicing == TonewheelVoicing::RecappedClean) ? 0.025
+                            : 0.08;
+    std::array<double, kToneSourceCount> tuned{}; // filter tuning, Hz
+
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         const SourceState& source = sources_[index];
         const double f = gear_frequency_hz(index);
@@ -225,6 +245,19 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
             h3 = below(3.0, 3.0 * r * r + 0.020 * harm_scale * taper * cut3);
         }
 
+        double filter = 1.0;
+        if (index >= kFirstFiltered) {
+            const double detune = cap_drift +
+                cap_spread * (2.0 * wheel_constant(index, 0x434150ULL) - 1.0);
+            tuned[index] = f * (1.0 + detune);
+            const double x = f / tuned[index];
+            filter = filter_gain(x);
+            // How much more or less of each harmonic passes than through a
+            // filter tuned exactly to its wheel.
+            h2 *= filter_gain(2.0 * x) / (filter * filter_gain(2.0));
+            h3 *= filter_gain(3.0 * x) / (filter * filter_gain(3.0));
+        }
+
         // Runout: amplitude and a little phase move once per shaft turn.
         am_depth_[index] = runout * (0.3 + 1.4 * wheel_constant(index, 0x414DULL));
         pm_depth_[index] = 0.6 * runout * (0.3 + 1.4 * wheel_constant(index, 0x504DULL));
@@ -251,7 +284,21 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
         h3_[index] = h3;
         h5_[index] = h5;
         h7_[index] = h7;
-        level_[index] = source.peak_amplitude * cal * (index < 12U ? 0.78 : 1.0);
+        level_[index] = source.peak_amplitude * cal * filter * (index < 12U ? 0.78 : 1.0);
+    }
+
+    // Neighbouring filter transformers share stray flux. What one induces in
+    // the next passes through the receiving filter; spacing varies by hand
+    // assembly.
+    filter_below_.fill(0.0);
+    filter_above_.fill(0.0);
+    const auto coupling = [&](std::size_t to, std::size_t from, std::uint64_t property) {
+        const double x = gear_frequency_hz(from) / tuned[to];
+        return (0.5 + wheel_constant(to, property)) * filter_gain(x);
+    };
+    for (std::size_t i = kFirstFiltered; i < kToneSourceCount; ++i) {
+        if (i > kFirstFiltered) filter_below_[i] = coupling(i, i - 1U, 0x4D4CULL);
+        if (i + 1U < kToneSourceCount) filter_above_[i] = coupling(i, i + 1U, 0x4D55ULL);
     }
     voiced_ = voicing;
     voicing_built_ = true;
@@ -331,6 +378,8 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
         raw[i] = raw[i] * am_[i] + pm_[i] * cos_val_[i];
     }
 
+    const Wheels cos_driven = cos_val_;
+
     double hash_sum = 0.0;
     for (std::size_t i = 36U; i < 88U; i += 3U) hash_sum += raw[i];
 
@@ -371,6 +420,17 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
             output[i] = raw[i] + c_shaft * tx[partners[i]] + c_oct12 * tx[i + 12U] +
                         c_octm12 * weighted[kPad + i - 12U] +
                         c_adj * (tx[i + 1U] + weighted[kPad + i - 1U]);
+        }
+        // Induced voltage follows the flux derivative, so it arrives in
+        // quadrature with the wheel that caused it.
+        const double c_coil = 0.0045 * leak;
+        std::array<double, kToneSourceCount + 1> induced{};
+        for (std::size_t i = kFirstFiltered; i < kToneSourceCount; ++i) {
+            induced[i] = level_[i] * cos_driven[i];
+        }
+        for (std::size_t i = kFirstFiltered; i < kToneSourceCount; ++i) {
+            output[i] += c_coil * (filter_below_[i] * induced[i - 1U] +
+                                   filter_above_[i] * induced[i + 1U]);
         }
     } else {
         std::copy_n(raw, kToneSourceCount, output.begin());

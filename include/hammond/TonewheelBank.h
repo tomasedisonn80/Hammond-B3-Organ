@@ -87,6 +87,7 @@ private:
     Wheels cos_inc_{};
     Wheels h2_{}, h3_{}, h5_{}, h7_{};
     Wheels level_{};
+    Wheels filter_below_{}, filter_above_{};  // coupling from neighbouring filter coils
     Wheels send_{};  // capacitive coupling weight of each wheel into the others
     // Wheel runout: eccentric mounting modulates each wheel once per shaft turn.
     Wheels rot_sin_{}, rot_cos_{};
