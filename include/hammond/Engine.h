@@ -65,6 +65,9 @@ struct PhysicalSplitOptions {
     // Percussion joins the AO-28 after the vibrato scanner. When connected it
     // receives the percussion stem; when empty percussion stays in upper.
     std::span<double> percussion_output{};
+    // Optional per-wheel level tolerances of one particular organ. Null or all
+    // ones is the factory-fresh generator. Changes are smoothed.
+    const std::array<double, kToneSourceCount>* wheel_gains{nullptr};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -246,6 +249,8 @@ private:
     std::array<Bounce, kMaxBounces> bounces_{};
     std::uint64_t bounce_rng_{0x2545f4914f6cdd1dULL};
     double tap_loading_{0.0};
+    std::array<double, kToneSourceCount> wheel_gains_{};
+    bool wheel_gains_primed_{false};
     bool tap_loading_primed_{false};
 
     RuntimeProfile profile_{};

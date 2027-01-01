@@ -83,7 +83,7 @@ double goertzel_mag(std::span<const float> data, double fs, double freq_hz) {
 
 void test_extended_params_and_b3controls5() {
     const auto descs = extended_parameter_descriptors();
-    check(descs.size() == kExtendedParameterCount, "36 extended parameter descriptors");
+    check(descs.size() == kExtendedParameterCount, "39 extended parameter descriptors");
     ExtendedSettings s{};
     check(is_valid_extended_settings(s), "default ExtendedSettings valid");
 
@@ -372,6 +372,10 @@ void test_polyphase_oversampling_alias_rejection(const RuntimeProfile& profile) 
         ExtendedSettings ext{};
         ext.tonewheel_model = TonewheelModel::RecappedClean;
         ext.leakage_level = 0.0;
+        // A factory-fresh, noiseless organ: hiss and part drift would sit in
+        // the alias bins and in the drive level.
+        ext.ageing = 0.0;
+        ext.noise_floor = 0.0;
         ext.ao28_enabled = true;
         ext.ao28_drive = 0.95;
         ext.ao28_swell_contour = false;

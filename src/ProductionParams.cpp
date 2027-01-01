@@ -51,6 +51,9 @@ constexpr std::array<ExtendedParameterDescriptor, kExtendedParameterCount> kDesc
     {5034, "dsp.dry_bypass", "Dry Bypass Mode", "", 0.0, 1.0, 0.0, 1},
     {5035, "midi.split.enabled", "MIDI Split", "", 0.0, 1.0, 0.0, 1},
     {5036, "midi.split.note", "MIDI Split Note", "", 36.0, 96.0, 60.0, 60},
+    {5037, "organ.ageing", "Organ Ageing", "%", 0.0, 1.0, 0.25, 0},
+    {5038, "organ.noise", "Noise Floor", "%", 0.0, 1.0, 0.25, 0},
+    {5039, "organ.serial", "Organ Serial", "", 0.0, 127.0, 0.0, 127},
 }};
 
 [[nodiscard]] bool unit_finite(double value) noexcept {
@@ -92,6 +95,9 @@ bool is_valid_extended_settings(const ExtendedSettings& s) noexcept {
     return static_cast<std::uint8_t>(s.tonewheel_model) <= 2 &&
            unit_finite(s.keyclick_level) &&
            unit_finite(s.leakage_level) &&
+           unit_finite(s.ageing) &&
+           unit_finite(s.noise_floor) &&
+           s.organ_serial <= 127 &&
            unit_finite(s.tap_loading) &&
            unit_finite(s.pedal_sustain) &&
            is_valid_scanner_mode(s.scanner_mode) &&
@@ -223,6 +229,11 @@ bool apply_extended_parameter(
     case ExtendedParamId::MidiSplitNote:
         s.midi_split_note = static_cast<std::uint8_t>(plain);
         return true;
+    case ExtendedParamId::Ageing: s.ageing = plain; return true;
+    case ExtendedParamId::NoiseFloor: s.noise_floor = plain; return true;
+    case ExtendedParamId::OrganSerial:
+        s.organ_serial = static_cast<std::uint8_t>(plain);
+        return true;
     }
     return false;
 }
@@ -267,6 +278,9 @@ bool read_extended_parameter(
     case ExtendedParamId::DryBypassMode: plain = s.dry_bypass_mode ? 1.0 : 0.0; break;
     case ExtendedParamId::MidiSplitEnabled: plain = s.midi_split_enabled ? 1.0 : 0.0; break;
     case ExtendedParamId::MidiSplitNote: plain = static_cast<double>(s.midi_split_note); break;
+    case ExtendedParamId::Ageing: plain = s.ageing; break;
+    case ExtendedParamId::NoiseFloor: plain = s.noise_floor; break;
+    case ExtendedParamId::OrganSerial: plain = static_cast<double>(s.organ_serial); break;
     default: return false;
     }
     return extended_plain_to_normalized(id, plain, normalized);
@@ -302,6 +316,9 @@ std::string format_extended_parameter(std::uint32_t id, double normalized) {
         std::snprintf(buf, sizeof(buf), "%s%d", kNotes[static_cast<std::size_t>(note % 12)], octave);
         return buf;
     }
+    case ExtendedParamId::OrganSerial:
+        std::snprintf(buf, sizeof(buf), "#%.0f", plain);
+        return buf;
     case ExtendedParamId::VibratoUpper:
     case ExtendedParamId::VibratoLower:
     case ExtendedParamId::Ao28Enabled:
@@ -389,6 +406,9 @@ bool serialize_production_controls(
     out << "midi_split_enabled " << (s.midi_split_enabled ? 1U : 0U) << '\n';
     out << "midi_split_note " << static_cast<unsigned>(s.midi_split_note) << '\n';
     out << "midi_controller_map " << static_cast<unsigned>(s.midi_controller_map) << '\n';
+    out << "ageing " << s.ageing << '\n';
+    out << "noise_floor " << s.noise_floor << '\n';
+    out << "organ_serial " << static_cast<unsigned>(s.organ_serial) << '\n';
     if (s.host_bypass) out << "host_bypass 1\n";
     out << "extended_end\n";
     destination = out.str();
@@ -539,6 +559,12 @@ bool parse_production_controls(
             s.midi_split_note = static_cast<std::uint8_t>(uval);
         } else if (key == "midi_controller_map" && parse_uint_strict(val, uval) && uval <= 3) {
             s.midi_controller_map = static_cast<MidiControllerMap>(uval);
+        } else if (key == "ageing" && parse_double_strict(val, dval)) {
+            s.ageing = dval;
+        } else if (key == "noise_floor" && parse_double_strict(val, dval)) {
+            s.noise_floor = dval;
+        } else if (key == "organ_serial" && parse_uint_strict(val, uval) && uval <= 127) {
+            s.organ_serial = static_cast<std::uint8_t>(uval);
         } else {
             error = "Unknown or invalid extended setting: " + std::string(key);
             return false;

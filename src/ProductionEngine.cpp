@@ -191,6 +191,10 @@ bool ProductionEngine::restore_controls(const ControlSnapshot& snapshot) noexcep
     return true;
 }
 
+const std::array<double, kToneSourceCount>* ProductionEngine::wheel_gains() const noexcept {
+    return dsp_ ? &dsp_->console.wheel_gains : nullptr;
+}
+
 ControlSnapshot ProductionEngine::controls_snapshot() const noexcept {
     return engine_.controls_snapshot();
 }
@@ -240,6 +244,7 @@ ProcessResult ProductionEngine::process_stereo(
         true,
         extended_.tap_loading,
         percussion,
+        &dsp_->console.wheel_gains,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
@@ -335,7 +340,7 @@ Status ProductionEngine::process_split_chain(
         // The AO-28 takes percussion in after the scanner: it never has vibrato.
         double mono = d.scanner.process(v.upper, v.lower, v.pedal) + perc;
         mono = d.console.rolloff(mono + hum);
-        mono = d.preamp.process(mono);
+        mono = d.preamp.process(mono) + d.console.hiss(present);
         mono = d.spring.process(mono);
 
         double left_s = mono;
