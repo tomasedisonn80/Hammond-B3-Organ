@@ -71,6 +71,10 @@ struct PhysicalSplitOptions {
     const std::array<double, kToneSourceCount>* wheel_gains{nullptr};
     // The generator's motor switch; see TonewheelBank::set_motor_running.
     bool generator_run{true};
+    // Optional: one impulse per key or pedal that lands (weighted by velocity)
+    // or lifts, for the console's mechanical noise.
+    std::span<double> key_thump_output{};
+    std::span<double> pedal_thump_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -288,6 +292,8 @@ private:
     std::array<double, kToneSourceCount> split_percussion_coefficients_{};
     double active_busbar_load_{0.0};
     std::uint32_t pending_keyclick_events_{0};
+    double pending_key_thump_{0.0};
+    double pending_pedal_thump_{0.0};
     std::uint64_t frame_clock_{0};
     bool percussion_eligible_{false};
     bool coefficients_dirty_{false};
