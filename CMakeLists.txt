@@ -332,6 +332,11 @@ if(BUILD_TESTING)
             HAMMOND_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         hammond_configure_target(${test_name})
         add_dependencies(${test_name} hammond_profile)
+        # Several tests keep whole engines on the stack. Give them the 8 MiB that
+        # Linux and macOS give by default instead of the 1 MiB on Windows.
+        if(MSVC)
+            target_link_options(${test_name} PRIVATE /STACK:8388608)
+        endif()
         add_test(NAME ${test_name} COMMAND ${test_name})
         if(HAMMOND_ENABLE_SANITIZERS AND test_name MATCHES "^test_(audio_render|leslie_circuit|leslie_rotors)$")
             # The Leslie circuit solve is many times slower under the sanitizers.
