@@ -3,10 +3,11 @@
 #include "Common.h"
 #include "FastMath.h"
 #include "SmallSolve.h"
+#include "SwellNetwork.h"
 
 namespace hammond::dsp {
 
-// Nodal model of the AO-28 signal path: V4A, the two-capacitor swell network,
+// Nodal model of the AO-28 signal path: V4A, the swell network (SwellNetwork.h),
 // V4B with C22 feedback, the coupling network with the tone control at full
 // treble, and V3B (12BH7) driving the single-ended output transformer T3.
 //
@@ -14,8 +15,9 @@ namespace hammond::dsp {
 // V2's cathode, V3B's 1.2k / 30 uF cathode, the C23 and R37-R41 network and the
 // supply voltages) follow the traced B-3/C-3 schematic at
 // theatreorgans.com/hammond/faq/files/schematics/b3pre-a.pdf, with the volume
-// tablet at NORMAL. The swell network, the transformer and the valve fits are a
-// reconstruction. tools/ao28_spice.py holds the same netlist for ngspice.
+// tablet at NORMAL. The swell network follows the same
+// schematic; the transformer and the valve fits are a reconstruction.
+// tools/ao28_spice.py holds the same netlist for ngspice.
 //
 // Capacitors and the inductor use the trapezoidal rule (capacitors in charge
 // form, so the swell capacitors may move); the three valves are solved
@@ -64,8 +66,8 @@ public:
         u = std::clamp(u, 0.0, 1.0);
         if (u == expression_) return;
         expression_ = u;
-        farads_[kLoud] = kSwellMin + kSwellRange * u;
-        farads_[kSoft] = kSwellMin + kSwellRange * (1.0 - u);
+        farads_[kLoud] = swell::loud_farads(u);
+        farads_[kSoft] = swell::soft_farads(u);
         dirty_ = true;
     }
 
@@ -79,7 +81,7 @@ public:
         const double k = 2.0 * rate_;
         std::array<double, kCaps> history{};
         for (std::size_t c = 0; c < kCaps; ++c) {
-            history[c] = k * charge_[c] + current_[c];
+            history[c] = (k * charge_[c] + current_[c]) / divisor_[c];
             add_current(rhs, kCapNodes[c][0], kCapNodes[c][1], history[c]);
         }
         const double gl = 1.0 / (k * kPrimaryHenries);
@@ -102,8 +104,9 @@ public:
         for (std::size_t c = 0; c < kCaps; ++c) {
             // Charge uses the capacitance the matrices were built with.
             const double v = x[kCapNodes[c][0]] - node(x, kCapNodes[c][1]);
-            charge_[c] = built_farads_[c] * v;
-            current_[c] = k * charge_[c] - history[c];
+            const double branch = k * built_farads_[c] / divisor_[c] * v - history[c];
+            charge_[c] = built_farads_[c] * (v - kSeriesOhms[c] * branch);
+            current_[c] = branch;
         }
         const double volts_before = inductor_volts_;
         inductor_volts_ = x[kW] - kOutputSupply;
@@ -114,17 +117,19 @@ public:
 
 private:
     enum Node : std::size_t {
-        kG1, kP1, kA, kS, kSb, kG2, kP2, kG3, kT, kK3, kP3, kW, kGround
+        kG1, kP1, kA, kN1, kN2, kG2, kP2, kG3, kT, kK3, kP3, kW, kGround
     };
-    static constexpr std::size_t kCaps = 10;
+    static constexpr std::size_t kCaps = 12;
     static constexpr std::size_t kLoud = 1;
-    static constexpr std::size_t kSoft = 4;
+    static constexpr std::size_t kSoft = 6;
     static constexpr std::array<std::array<std::size_t, 2>, kCaps> kCapNodes{{
-        {kP1, kA},       // C16 .033 uF
-        {kA, kG2},       // swell, loud stator
-        {kA, kS},        // C2 39 pF, treble lift
-        {kSb, kGround},  // .0047 uF, bass lift
-        {kS, kG2},       // swell, soft stator
+        {kP1, kA},       // C16 .033 uF into the swell
+        {kA, kG2},       // swell, LOUD stator
+        {kA, kN1},       // C18
+        {kN1, kN2},      // C20
+        {kN1, kGround},  // C19, through R31
+        {kN2, kGround},  // C21, through R33
+        {kN2, kG2},      // swell, SOFT stator
         {kG3, kG2},      // C22 feedback trimmer
         {kP2, kG3},      // C23 .033 uF
         {kT, kGround},   // C25 .001 uF, tone control
@@ -132,10 +137,11 @@ private:
         {kP3, kGround},  // winding capacitance
     }};
     static constexpr std::array<double, kCaps> kFarads{
-        0.033e-6, 200e-12, 39e-12, 4.7e-9, 5e-12,
-        50e-12, 0.033e-6, 1e-9, 30e-6, 500e-12};
-    static constexpr double kSwellMin = 5e-12;
-    static constexpr double kSwellRange = 195e-12;
+        0.033e-6, swell::kStatorFarads, swell::kC18, swell::kC20, swell::kC19,
+        swell::kC21, swell::kStrayFarads, 50e-12, 0.033e-6, 1e-9, 30e-6, 500e-12};
+    // Resistor in series with each capacitor, so RC legs need no extra node.
+    static constexpr std::array<double, kCaps> kSeriesOhms{
+        0.0, 0.0, 0.0, 0.0, swell::kR31, swell::kR33, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     static constexpr double kInputOhms = 47e3;
     static constexpr double kPrimaryHenries = 20.0;
     static constexpr unsigned kRefresh = 16;
@@ -193,9 +199,9 @@ private:
         m = {};
         rhs = {};
         struct R { std::size_t a, b; double ohms; };
-        constexpr std::array<R, 12> ground{{
+        constexpr std::array<R, 11> ground{{
             {kG1, kGround, kInputOhms}, {kG1, kGround, 1.8e6},          // R27
-            {kA, kGround, 1e6}, {kA, kS, 2.2e6}, {kS, kSb, 100e3}, {kSb, kGround, 10e6},
+            {kA, kN1, swell::kR30}, {kN1, kN2, swell::kR32}, {kN2, kGround, swell::kR34},
             {kG2, kGround, 3.3e6},                                      // R35
             {kG3, kGround, 538.5e3},                                    // R37 || R39, R38
             {kG3, kT, 400e3},                                           // R40 + R41
@@ -266,7 +272,8 @@ private:
         stamp_resistors(m, fixed_rhs_);
         const double k = 2.0 * rate_;
         for (std::size_t c = 0; c < kCaps; ++c) {
-            stamp(m, kCapNodes[c][0], kCapNodes[c][1], k * farads_[c]);
+            divisor_[c] = 1.0 + k * farads_[c] * kSeriesOhms[c];
+            stamp(m, kCapNodes[c][0], kCapNodes[c][1], k * farads_[c] / divisor_[c]);
         }
         stamp(m, kW, kGround, 1.0 / (k * kPrimaryHenries));
         // The inductor returns to the supply.
@@ -427,6 +434,7 @@ private:
     unsigned stale_{0};
     std::array<double, kCaps> farads_{kFarads};
     std::array<double, kCaps> built_farads_{kFarads};
+    std::array<double, kCaps> divisor_{};
     std::array<double, kCaps> charge_{};
     std::array<double, kCaps> current_{};
     double inductor_current_{0.0};
