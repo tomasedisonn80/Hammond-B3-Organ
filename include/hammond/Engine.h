@@ -111,6 +111,13 @@ public:
     // so elapsed seconds across rate changes require an external segment record.
     [[nodiscard]] Status reconfigure_sample_rate(double sample_rate) noexcept;
 
+    // Stopped-thread only. Applies measured wheel values to the physical
+    // generator path (null removes them). prepare() discards them.
+    [[nodiscard]] Status set_generator_calibration(
+        const GeneratorCalibration* calibration) noexcept {
+        return prepared_ ? source_bank_.set_calibration(calibration) : Status::NotPrepared;
+    }
+
     // Stopped/same-thread setup only; neither operation is a callback/live-swap
     // facility. Copies the prepared graph; retains no caller storage. Gain must
     // be finite in [0,1] and leave the contracted numerical headroom. Failure
