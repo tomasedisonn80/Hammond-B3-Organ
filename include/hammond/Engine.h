@@ -75,6 +75,9 @@ struct PhysicalSplitOptions {
     // or lifts, for the console's mechanical noise.
     std::span<double> key_thump_output{};
     std::span<double> pedal_thump_output{};
+    // Optional: main shaft speed relative to synchronous, per frame. The
+    // vibrato scanner is driven by the same shaft as the tonewheels.
+    std::span<double> shaft_speed_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared

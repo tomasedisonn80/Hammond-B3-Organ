@@ -109,15 +109,17 @@ Status ScannerRotor::observe(const std::array<double, kScannerTapCount>& taps,
 }
 
 Status ScannerRotor::process_frame(const std::array<double, kScannerTapCount>& taps,
-                                   ScannerMode mode, ScannerRotorFrame& destination) noexcept {
+                                   ScannerMode mode, ScannerRotorFrame& destination,
+                                   double shaft_speed) noexcept {
     if (!prepared_) return Status::NotPrepared;
+    if (!(shaft_speed >= 0.0 && shaft_speed <= 2.0)) return Status::InvalidEvent;
     ScannerRotorFrame candidate;
     const Status result = evaluate(state_.phase_turns, taps, mode, candidate);
     if (result != Status::Ok) return result;
     if (state_.frames == std::numeric_limits<std::uint64_t>::max()) {
         return Status::TimelineOverflow;
     }
-    double next_phase = state_.phase_turns + increment_turns_;
+    double next_phase = state_.phase_turns + increment_turns_ * shaft_speed;
     if (next_phase >= 1.0) next_phase -= 1.0;
     candidate.frame = state_.frames + 1;
     state_ = ScannerRotorState{next_phase, candidate.frame};
