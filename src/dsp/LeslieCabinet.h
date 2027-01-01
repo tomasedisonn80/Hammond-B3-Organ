@@ -300,6 +300,23 @@ struct LeslieCabinetAcoustics {
         const double drum_floor_r = std::sqrt(dist_m * dist_m + 4.0 * kDrumZ * kDrumZ);
         const double drum_floor = tap(drum_delay, drum_floor_r * inv_c_fs_) * 0.60
             * (0.5 + 0.5 * dist_m / drum_floor_r) * (dist_m / drum_floor_r);
+        // The back and side walls return the bass too. The mics stand at
+        // different distances from the side walls, which widens the low end.
+        // {x, y, wall reflectance}
+        constexpr std::array<std::array<double, 3>, 3> kDrumImages{{
+            {0.0, -1.82, 0.60}, {4.4, 0.0, 0.50}, {-4.4, 0.0, 0.50}}};
+        const auto drum_walls = [&](double mic_x, double mic_y) noexcept {
+            double sum = 0.0;
+            for (const auto& [x, y, reflectance] : kDrumImages) {
+                const double dx = mic_x - x;
+                const double dy = mic_y - y;
+                const double r = std::sqrt(dx * dx + dy * dy);
+                const double aim = (mic_x * dx + mic_y * dy) / (dist_m * r);
+                sum += tap(drum_delay, r * inv_c_fs_) * reflectance * (0.5 + 0.5 * aim)
+                     * std::min(1.0, dist_m / r);
+            }
+            return sum;
+        };
 
         const double hl = hl_dir + cab_l * refl_mix
             + room_l.process(room(dist_m * sin_mh, dist_m * cos_mh), room_alpha_);
@@ -321,8 +338,8 @@ struct LeslieCabinetAcoustics {
 
         const double h_gain = std::clamp(horn_drum_balance * 2.0, 0.0, 1.6);
         const double d_gain = std::clamp((1.0 - horn_drum_balance) * 2.0, 0.0, 1.6);
-        const double mix_l = hl * h_gain + (dl + drum_floor) * d_gain;
-        const double mix_r = hr * h_gain + (dr + drum_floor) * d_gain;
+        const double mix_l = hl * h_gain + (dl + drum_floor + drum_walls(dist_m * sin_mh, dist_m * cos_mh)) * d_gain;
+        const double mix_r = hr * h_gain + (dr + drum_floor + drum_walls(-dist_m * sin_mh, dist_m * cos_mh)) * d_gain;
         const double prox = proximity_gain(dist_m);
         // The added reflections carry energy; trim so the default placement
         // keeps the level the presets were matched at.

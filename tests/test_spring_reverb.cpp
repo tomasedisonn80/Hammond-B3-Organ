@@ -137,6 +137,32 @@ void test_room() {
     }
 }
 
+// Treble dies sooner than the midrange in the room as well.
+void test_room_damping() {
+    const double fs = 48000.0;
+    auto room = std::make_unique<StudioRoomFdn>();
+    room->prepare(fs);
+    std::vector<double> h(3 * 48000);
+    for (std::size_t i = 0; i < h.size(); ++i) {
+        const double x = i == 0 ? 0.5 : 0.0;
+        double l = 0.0, r = 0.0;
+        room->process(x, x, 1.0, 0.5, l, r);
+        h[i] = l - x * 0.75;
+    }
+    const auto band = [&](double hz) {
+        Biquad a{}, b{};
+        a.set_bandpass(fs, hz, 2.0);
+        b.set_bandpass(fs, hz, 2.0);
+        std::vector<double> y(h.size());
+        for (std::size_t i = 0; i < h.size(); ++i) y[i] = b.process(a.process(h[i]));
+        return t60(y, fs);
+    };
+    const double body = band(600.0);
+    const double top = band(5000.0);
+    std::cout << "room T60 at 600 Hz " << body << " s, 5000 Hz " << top << " s\n";
+    CHECK(top > 0.25 * body && top < 0.75 * body);
+}
+
 } // namespace
 
 int main() {
@@ -144,5 +170,6 @@ int main() {
     test_decay();
     test_high_damping();
     test_room();
+    test_room_damping();
     return 0;
 }
