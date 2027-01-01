@@ -244,6 +244,12 @@ target_link_libraries(hammond_production_verify PRIVATE hammond_core hammond_ui)
 hammond_configure_target(hammond_production_verify)
 add_dependencies(hammond_production_verify hammond_profile)
 
+# Scripted production renderer behind tools/render_suite.py.
+add_executable(hammond_reference_render tools/reference_render.cpp)
+target_link_libraries(hammond_reference_render PRIVATE hammond_core)
+hammond_configure_target(hammond_reference_render)
+add_dependencies(hammond_reference_render hammond_profile)
+
 # All offline tools receive lossless Windows argv through wmain. Keep this
 # executable-only startup option away from the core, tests and optional plugin.
 if(MINGW)
