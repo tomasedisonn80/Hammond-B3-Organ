@@ -2,6 +2,7 @@
 
 #include "Common.h"
 #include "LeslieDrive.h"
+#include "LeslieGeometry.h"
 #include "LeslieHorn.h"
 #include "LeslieSpeaker.h"
 #include "WoodResonance.h"
@@ -233,26 +234,25 @@ struct LeslieCabinetAcoustics {
                               * louver_r * att_hr;
 
         // Cabinet walls as image sources: each mirrored horn mouth moves against
-        // the real one, so every reflection carries its own Doppler shift.
-        constexpr double kHalfWidth = 0.37;
-        constexpr double kBackDepth = 0.28;
+        // the real one, so every reflection carries its own Doppler shift. Only
+        // paths that meet a real panel sound (see LeslieGeometry.h).
+        namespace geo = leslie_geometry;
         constexpr double kWallGain = 0.55;
         const double px = kHornR * sin_ha;
         const double py = kHornR * cos_ha;
-        const std::array<std::array<double, 4>, 3> images{{
-            {2.0 * kHalfWidth - px, py, -sin_ha, cos_ha},
-            {-2.0 * kHalfWidth - px, py, -sin_ha, cos_ha},
-            {px, -2.0 * kBackDepth - py, sin_ha, -cos_ha},
-        }};
+        const auto images = geo::first_order(px, py, sin_ha, cos_ha);
         const auto walls = [&](double mic_x, double mic_y) noexcept {
             double sum = 0.0;
-            for (const auto& [x, y, ux, uy] : images) {
-                const double dx = mic_x - x;
-                const double dy = mic_y - y;
+            for (const auto& image : images) {
+                const double seen = geo::visibility(image, mic_x, mic_y);
+                if (seen <= 0.0) continue;
+                const double dx = mic_x - image.x;
+                const double dy = mic_y - image.y;
                 const double r = std::sqrt(dx * dx + dy * dy);
-                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / std::max(0.05, r);
+                const double fwd =
+                    0.5 + 0.5 * (image.ux * dx + image.uy * dy) / std::max(0.05, r);
                 sum += horn_wall_delay.read(r * inv_c_fs_) * (0.25 + 0.75 * fwd * fwd)
-                     * (dist_m / std::max(dist_m, r));
+                     * (dist_m / std::max(dist_m, r)) * seen;
             }
             return sum * kWallGain;
         };
@@ -262,23 +262,22 @@ struct LeslieCabinetAcoustics {
         // corners), and off the front louvre frame then the back wall. The two
         // reflections turn the corner images back into mirrored, receding
         // sources, so each sweeps its own comb as the horn turns.
-        constexpr double kFrontDepth = 0.30;
         constexpr double kCornerGain = kWallGain * kWallGain;
         constexpr double kLouvreGain = 0.25 * kWallGain; // mostly open slats
-        const std::array<std::array<double, 5>, 3> second{{
-            {2.0 * kHalfWidth - px, -2.0 * kBackDepth - py, -sin_ha, -cos_ha, kCornerGain},
-            {-2.0 * kHalfWidth - px, -2.0 * kBackDepth - py, -sin_ha, -cos_ha, kCornerGain},
-            {px, py - 2.0 * (kBackDepth + kFrontDepth), sin_ha, cos_ha, kLouvreGain},
-        }};
+        const auto second = geo::second_order(px, py, sin_ha, cos_ha);
         const auto bounces = [&](double mic_x, double mic_y) noexcept {
             double sum = 0.0;
-            for (const auto& [x, y, ux, uy, gain] : second) {
-                const double dx = mic_x - x;
-                const double dy = mic_y - y;
+            for (const auto& image : second) {
+                const double seen = geo::visibility(image, mic_x, mic_y);
+                if (seen <= 0.0) continue;
+                const double dx = mic_x - image.x;
+                const double dy = mic_y - image.y;
                 const double r = std::sqrt(dx * dx + dy * dy);
-                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / r;
+                const double fwd = 0.5 + 0.5 * (image.ux * dx + image.uy * dy) / r;
+                const double gain =
+                    image.path == geo::Path::Corner ? kCornerGain : kLouvreGain;
                 sum += tap(horn_wall_delay, r * inv_c_fs_) * gain
-                     * (0.25 + 0.75 * fwd * fwd) * (dist_m / r);
+                     * (0.25 + 0.75 * fwd * fwd) * (dist_m / r) * seen;
             }
             return sum;
         };
@@ -378,24 +377,20 @@ struct LeslieCabinetAcoustics {
 
         // The bass compartment: the drum's scoop mirrored in its side and back
         // walls. The images circle the opposite way to the scoop.
-        constexpr double kDrumHalfWidth = 0.37;
-        constexpr double kDrumBackDepth = 0.28;
         constexpr double kDrumWallGain = 0.12;
         const double qx = kDrumR * sin_da;
         const double qy = kDrumR * cos_da;
-        const std::array<std::array<double, 4>, 3> drum_images{{
-            {2.0 * kDrumHalfWidth - qx, qy, -sin_da, cos_da},
-            {-2.0 * kDrumHalfWidth - qx, qy, -sin_da, cos_da},
-            {qx, -2.0 * kDrumBackDepth - qy, sin_da, -cos_da},
-        }};
+        const auto drum_images = geo::first_order(qx, qy, sin_da, cos_da);
         const auto drum_walls = [&](double mic_x, double mic_y) noexcept {
             double sum = 0.0;
-            for (const auto& [x, y, ux, uy] : drum_images) {
-                const double dx = mic_x - x;
-                const double dy = mic_y - y;
+            for (const auto& image : drum_images) {
+                const double seen = geo::visibility(image, mic_x, mic_y);
+                if (seen <= 0.0) continue;
+                const double dx = mic_x - image.x;
+                const double dy = mic_y - image.y;
                 const double r = std::sqrt(dx * dx + dy * dy);
-                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / r;
-                sum += tap(drum_delay, r * inv_c_fs_) * (0.62 + 0.38 * fwd) * (dist_m / r);
+                const double fwd = 0.5 + 0.5 * (image.ux * dx + image.uy * dy) / r;
+                sum += tap(drum_delay, r * inv_c_fs_) * (0.62 + 0.38 * fwd) * (dist_m / r) * seen;
             }
             return sum * kDrumWallGain;
         };
@@ -421,7 +416,7 @@ struct LeslieCabinetAcoustics {
         const double prox = proximity_gain(dist_m);
         // The added reflections carry energy; trim so the default placement
         // keeps the level the presets were matched at.
-        constexpr double kReflectionTrim = 0.710;
+        constexpr double kReflectionTrim = 0.721;
         out_l = kReflectionTrim * (mix_l + prox * prox_l.process(mix_l, prox_alpha_));
         out_r = kReflectionTrim * (mix_r + prox * prox_r.process(mix_r, prox_alpha_));
     }
