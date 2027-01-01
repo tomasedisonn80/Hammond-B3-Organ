@@ -4,6 +4,7 @@
 // beam. Values are reconstructed from how such horns behave, not measured.
 
 #include "Common.h"
+#include "LeslieSpeaker.h"
 
 namespace hammond::dsp {
 
@@ -26,6 +27,10 @@ struct LeslieHornDriver {
     Biquad rolloff{};
     FractionalDelay<2048> bore{};
     OnePole mouth{};
+    // Below the horn's cutoff nothing loads the diaphragm, so whatever lows get
+    // through the crossover swing it far and smear the highs.
+    DriverExcursion excursion{};
+    VoiceCoilHeat heat{};
     double previous{0.0};
     double fs_{48000.0};
     double round_trip_{112.0};
@@ -38,6 +43,8 @@ struct LeslieHornDriver {
         break_up_dip.set_peaking(fs, 3600.0, 3.5, -3.0);
         cutoff.set_highpass(fs, 450.0, 0.85);
         set_rolloff(rolloff_hz);
+        excursion.prepare(fs, 600.0, 0.8, 0.22, 0.10);
+        heat.prepare(fs, 0.8, 0.06);
         round_trip_ = 2.0 * kHornLengthM / 343.0 * fs;
         // The mouth reflects long waves and lets short ones out.
         mouth_alpha_ = 1.0 - std::exp(-kTwoPi * 1900.0 / fs);
@@ -54,6 +61,8 @@ struct LeslieHornDriver {
         rolloff.reset();
         bore.reset();
         mouth.reset();
+        excursion.reset();
+        heat.reset();
         previous = 0.0;
     }
 
@@ -63,7 +72,9 @@ struct LeslieHornDriver {
         // The diaphragm's own mass rolls the top off before the air can distort it,
         // which also keeps the harmonics below from folding back.
         const double cone = rolloff.process(volts);
-        const double driven = (smooth_tanh(cone * 0.72 + kBias) - smooth_tanh(kBias)) * 1.38;
+        const double force = excursion.process(cone) * heat.process(cone);
+        const double driven =
+            (smooth_tanh(cone * force * 0.72 + kBias) - smooth_tanh(kBias)) * 1.38;
         const double steep = driven + kSteepeningS * fs_ * driven * (driven - previous);
         previous = driven;
         const double shaped = break_up_dip.process(
