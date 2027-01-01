@@ -39,6 +39,23 @@ constexpr std::uint32_t kRunoutInterval = 16;
     return kMotorRevsPerSecond * kGears[pitch][0] / kGears[pitch][1];
 }
 
+// Start: the start motor drives the shaft towards a little above synchronous
+// speed, then the synchronous motor takes over and the flywheel rings briefly.
+// Stop: bearing friction and drag. Times and depths are estimates, not
+// measurements of a B-3.
+constexpr double kStartTarget = 1.08;
+constexpr double kStartSeconds = 1.8;      // time constant
+constexpr double kHandover = 1.04;         // reached after about six seconds
+constexpr double kHuntHz = 2.3;
+constexpr double kHuntSeconds = 0.6;       // decay of the handover swing
+constexpr double kViscousDrag = 0.25;      // 1/s
+constexpr double kDryFriction = 0.08;      // speed/s; stops after about 6 s
+
+// Speed ripple of the running drive: mains frequency wander (two slow rates),
+// the motor hunting on its spring coupling, and once per motor revolution.
+constexpr std::array<double, 4> kFlutterHz{0.071, 0.193, kHuntHz, kMotorRevsPerSecond};
+constexpr std::array<double, 4> kFlutterDepth{1.8e-4, 1.2e-4, 1.5e-4, 0.8e-4};
+
 // A fixed pseudo-random value in [0, 1) per wheel and property.
 [[nodiscard]] double wheel_constant(std::size_t index, std::uint64_t property) noexcept {
     std::uint64_t state = property ^
@@ -107,6 +124,9 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
         const double step = two_pi * sources_[index].geared_increment_turns;
+        step_rad_[index] = step;
+        base_sin_[index] = std::sin(step);
+        base_cos_[index] = std::cos(step);
         const double theta = two_pi * sources_[index].phase_turns;
         sin_inc_[index] = std::sin(step);
         cos_inc_[index] = std::cos(step);
@@ -121,6 +141,13 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
     voicing_built_ = false;
     sample_rate_ = sample_rate;
     quad_sync_counter_ = 0;
+    motor_ = Motor::Locked;
+    motor_run_ = true;
+    motor_moved_ = false;
+    retune_ = true;
+    speed_ = drive_speed_ = 1.0;
+    lock_age_s_ = lock_swing_ = 0.0;
+    flutter_turns_.fill(0.0);
     prepared_ = true;
     return Status::Ok;
 }
@@ -152,14 +179,16 @@ Status TonewheelBank::reconfigure_sample_rate(double sample_rate) noexcept {
         sources_[index].increment_turns = increments[index];
         const double geared = gear_frequency_hz(index) / sample_rate;
         sources_[index].geared_increment_turns = geared;
-        cos_inc_[index] = std::cos(two_pi * geared);
-        sin_inc_[index] = std::sin(two_pi * geared);
+        step_rad_[index] = two_pi * geared;
+        cos_inc_[index] = base_cos_[index] = std::cos(two_pi * geared);
+        sin_inc_[index] = base_sin_[index] = std::sin(two_pi * geared);
         sin_val_[index] = std::sin(two_pi * sources_[index].phase_turns);
         cos_val_[index] = std::cos(two_pi * sources_[index].phase_turns);
     }
     voicing_built_ = false;
     sample_rate_ = sample_rate;
     quad_sync_counter_ = 0;
+    retune_ = true;
     return Status::Ok;
 }
 
@@ -276,6 +305,85 @@ void TonewheelBank::update_runout() noexcept {
     }
 }
 
+void TonewheelBank::set_motor_running(bool running) noexcept {
+    if (running == motor_run_) return;
+    motor_run_ = running;
+    retune_ = true;
+    lock_swing_ = 0.0;
+    if (!motor_moved_) {
+        motor_ = running ? Motor::Locked : Motor::Stopped;
+        speed_ = drive_speed_ = running ? 1.0 : 0.0;
+    } else if (!running) {
+        motor_ = Motor::Coasting;
+    } else {
+        motor_ = Motor::Starting;
+    }
+}
+
+void TonewheelBank::update_motor(TonewheelVoicing voicing) noexcept {
+    constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
+    const double dt = kRunoutInterval / sample_rate_;
+    double ripple = 0.0;
+    switch (motor_) {
+    case Motor::Locked: {
+        const double wear = (voicing == TonewheelVoicing::AgedGritty) ? 2.0
+                          : (voicing == TonewheelVoicing::RecappedClean) ? 0.5
+                          : 1.0;
+        for (std::size_t k = 0; k < flutter_turns_.size(); ++k) {
+            ripple += kFlutterDepth[k] * std::sin(two_pi * flutter_turns_[k]);
+            flutter_turns_[k] = wrapped_turns(flutter_turns_[k] + kFlutterHz[k] * dt);
+        }
+        ripple *= wear;
+        drive_speed_ = 1.0 + lock_swing_ * std::cos(two_pi * kHuntHz * lock_age_s_);
+        if (lock_swing_ != 0.0) {
+            lock_age_s_ += dt;
+            lock_swing_ *= 1.0 - dt / kHuntSeconds;
+            if (std::fabs(lock_swing_) < 1.0e-5) lock_swing_ = 0.0;
+        }
+        break;
+    }
+    case Motor::Coasting:
+        drive_speed_ -= dt * (kViscousDrag * drive_speed_ + kDryFriction);
+        if (drive_speed_ <= 0.0) {
+            drive_speed_ = 0.0;
+            motor_ = Motor::Stopped;
+        }
+        break;
+    case Motor::Stopped:
+        break;
+    case Motor::Starting:
+        drive_speed_ += dt / kStartSeconds * (kStartTarget - drive_speed_);
+        if (drive_speed_ >= kHandover) {
+            motor_ = Motor::Locked;
+            lock_age_s_ = 0.0;
+            lock_swing_ = drive_speed_ - 1.0;
+        }
+        break;
+    }
+
+    const double speed = drive_speed_ * (1.0 + ripple);
+    if (speed == speed_ && !retune_) return;
+    retune_ = false;
+    speed_ = speed;
+    const double offset = speed - 1.0;
+    if (std::fabs(offset) < 0.01) {
+        // Running: rotate the synchronous step by the small speed error.
+        for (std::size_t i = 0; i < kToneSourceCount; ++i) {
+            const double d = offset * step_rad_[i];
+            const double cd = 1.0 - 0.5 * d * d;
+            const double sd = d * (1.0 - d * d / 6.0);
+            cos_inc_[i] = base_cos_[i] * cd - base_sin_[i] * sd;
+            sin_inc_[i] = base_sin_[i] * cd + base_cos_[i] * sd;
+        }
+    } else {
+        // Starting or stopping, a few seconds at a time.
+        for (std::size_t i = 0; i < kToneSourceCount; ++i) {
+            cos_inc_[i] = std::cos(speed * step_rad_[i]);
+            sin_inc_[i] = std::sin(speed * step_rad_[i]);
+        }
+    }
+}
+
 void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>& output,
                                            TonewheelVoicing voicing,
                                            double leakage_level,
@@ -322,7 +430,11 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
     }
     for (std::size_t i = 76U; i < kToneSourceCount; ++i) raw[i] = level_[i] * sin_val_[i];
 
-    if (runout_counter_ == 0U) update_runout();
+    if (runout_counter_ == 0U) {
+        update_runout();
+        update_motor(voicing);
+        motor_moved_ = true;
+    }
     runout_counter_ = (runout_counter_ + 1U) % kRunoutInterval;
     for (std::size_t i = 0; i < kToneSourceCount; ++i) {
         am_[i] += am_step_[i];
@@ -330,13 +442,17 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
         // cos is the quadrature of the fundamental: a small phase modulation.
         raw[i] = raw[i] * am_[i] + pm_[i] * cos_val_[i];
     }
+    // A pickup's voltage is the rate of change of flux, so it follows speed.
+    if (motor_ != Motor::Locked || lock_swing_ != 0.0) {
+        for (std::size_t i = 0; i < kToneSourceCount; ++i) raw[i] *= speed_;
+    }
 
     double hash_sum = 0.0;
     for (std::size_t i = 36U; i < 88U; i += 3U) hash_sum += raw[i];
 
     // Advance phase_turns and coupled quadrature oscillator in lockstep.
     for (SourceState& source : sources_) {
-        source.phase_turns = wrapped_turns(source.phase_turns + source.geared_increment_turns);
+        source.phase_turns = wrapped_turns(source.phase_turns + speed_ * source.geared_increment_turns);
     }
     for (std::size_t i = 0; i < kToneSourceCount; ++i) {
         const double s = sin_val_[i];

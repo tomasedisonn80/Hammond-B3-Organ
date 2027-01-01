@@ -399,6 +399,7 @@ ProcessResult Engine::process_split(
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
+    source_bank_.set_motor_running(options.generator_run);
     if (frames == 0) {
         for (const Event& event : events) {
             apply_event_split(event, options.velocity_key_travel);

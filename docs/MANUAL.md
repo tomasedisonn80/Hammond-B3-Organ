@@ -58,6 +58,11 @@ the sound as a user preset.
 - **Ageing** (default 25%) spreads the wheel levels, pickup-bus tone, pedal tone
   and hum mix away from factory values. The aged tonewheel condition widens the
   spread and the recapped one narrows it.
+- **Generator motor** (default running). Switch it off and the tonewheels run
+  down over about six seconds, falling in pitch and level. Switch it on again and
+  they spin up in about six seconds, overshoot slightly and lock to the mains.
+  Automate it from a host for the effect. While running, the drive has a very
+  slight speed flutter.
 - **Noise floor** (default 25%) sets mains hum, motor noise and preamp hiss. It
   starts when you play, stays for a few seconds after you stop and then fades to
   silence. At 0 there is none. At 100% it is 12 dB above the default.

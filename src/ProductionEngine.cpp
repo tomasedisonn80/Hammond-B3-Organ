@@ -245,6 +245,7 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.tap_loading,
         percussion,
         &dsp_->console.wheel_gains,
+        extended_.generator_run,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
