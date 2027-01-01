@@ -69,9 +69,12 @@ struct LeslieAmp {
     }
 
     // drive 0..1 sets the volts at the console connector for a full-scale input.
+    // The output stays scaled to the level the cabinet expects.
     [[nodiscard]] Bands process(double x, double drive, double blend_147,
                                 OversamplingFactor os) noexcept {
-        const double volts_per_unit = std::pow(10.0, 1.3 * std::clamp(drive, 0.0, 1.0));
+        const double knob = std::clamp(drive, 0.0, 1.0);
+        const double volts_per_unit = console_volts_per_unit(knob);
+        const double loudness = std::pow(10.0, 1.3 * knob);
         os = circuit_oversampling(fs_, os);
         const double multiple = os == OversamplingFactor::X4 ? 4.0
                               : os == OversamplingFactor::X2 ? 2.0 : 1.0;
@@ -104,11 +107,22 @@ struct LeslieAmp {
             });
             // Turning the drive up is only partly made up, so it also gets louder.
             const double level =
-                kStageGain[m] * weight / (gain[m] * std::pow(volts_per_unit, 0.6));
+                kStageGain[m] * weight * std::pow(loudness, 0.4) / (gain[m] * volts_per_unit);
             out.treble += clean(treble * level);
             out.bass += clean(low * level);
         }
         return out;
+    }
+
+    // Published B-3 service check: first four drawbars, one key, swell fully
+    // open, reads at least 2 V RMS across G-G (HammondWiki "Preamp Output
+    // Level"). The preamp here delivers 0.107 units RMS there. At the default
+    // drive 0.3 one unit is 10 V, about 1.1 V for that check: 12 dB more than
+    // before, still short of the published figure. The top stays at 20 V,
+    // the most the oversampled circuit takes without audible aliasing.
+    [[nodiscard]] static double console_volts_per_unit(double drive) noexcept {
+        constexpr double kMin = 7.43, kMax = 20.0;
+        return kMin * std::pow(kMax / kMin, drive);
     }
 
 private:
