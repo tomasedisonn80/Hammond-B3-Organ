@@ -122,7 +122,9 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     pedal_kernel_ = candidate_pedals;
     held_keys_ = {};
     held_pedals_ = {};
-    pedal_envelopes_.fill(0.0);
+    pedal_motion_ = {};
+    pedal_moving_ = {};
+    pedal_filter_ = {};
     pedal_frame_ = {};
     controls_ = ControlState{};
     coefficients_.fill(0.0);
@@ -410,9 +412,24 @@ ProcessResult Engine::process_split(
     }
 
     const double dt = 1.0 / spec_.sample_rate;
-    const double pedal_att_alpha = 1.0 - std::exp(-dt / 0.0018);
-    const double pedal_rel_tau = 0.015 + std::clamp(options.pedal_sustain, 0.0, 1.0) * 1.15;
-    const double pedal_rel_coeff = std::exp(-dt / pedal_rel_tau);
+    const double pedal_att_alpha = 1.0 - std::exp(-dt / 0.0007);
+    // The B-3 has no pedal sustain, so the low end of the control stays tight.
+    // Upper buses discharge faster, so a sustained note darkens as it dies.
+    const double pedal_sustain = std::clamp(options.pedal_sustain, 0.0, 1.0);
+    const double pedal_rel_tau = 0.008 + pedal_sustain * pedal_sustain * 1.6;
+    constexpr std::array<double, kPedalBusCount> kBusDecay{1.0, 0.85, 0.65, 0.5};
+    std::array<double, kPedalBusCount> pedal_rel_coeff{};
+    for (std::size_t bus = 0; bus < kPedalBusCount; ++bus) {
+        pedal_rel_coeff[bus] = std::exp(-dt / (pedal_rel_tau * kBusDecay[bus]));
+    }
+    // The filter reactor behind the two drawbars: a gentle treble shelf, darker
+    // on the 16' mixture than on the 8'. Estimated, not measured.
+    constexpr std::array<double, kPedalDrawbarCount> kReactorHz{260.0, 620.0};
+    constexpr std::array<double, kPedalDrawbarCount> kReactorDirect{0.30, 0.45};
+    std::array<double, kPedalDrawbarCount> reactor_a{};
+    for (std::size_t m = 0; m < kPedalDrawbarCount; ++m) {
+        reactor_a[m] = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * kReactorHz[m] * dt);
+    }
     const auto& pedal_routes = compiled_pedal_routes();
 
     std::array<double, kToneSourceCount> source_samples{};
@@ -501,27 +518,39 @@ ProcessResult Engine::process_split(
         // Authentic pitch-preserving polyphonic pedalboard sustain on live complex wheels 1..12.
         PedalBusFrame sustained_buses{};
         bool any_pedal_active = false;
+        double conducting = 0.0;
         for (std::size_t p = 0; p < kPedalCount; ++p) {
-            if (held_pedals_[p]) {
-                pedal_envelopes_[p] += pedal_att_alpha * (1.0 - pedal_envelopes_[p]);
-            } else if (pedal_envelopes_[p] > 0.0) {
-                pedal_envelopes_[p] *= pedal_rel_coeff;
-                if (pedal_envelopes_[p] < 1.0e-6) {
-                    pedal_envelopes_[p] = 0.0;
+            if (!pedal_moving_[p]) continue;
+            bool live = held_pedals_[p];
+            const std::size_t base = p * kPedalContactCount;
+            for (std::size_t c = 0; c < kPedalContactCount; ++c) {
+                auto& contact = pedal_motion_[p][c];
+                const auto& route = pedal_routes[base + c];
+                const auto bus = static_cast<std::size_t>(route.bus);
+                if (contact.make_delay != 0 && --contact.make_delay == 0) contact.closed = true;
+                if (contact.break_delay != 0 && --contact.break_delay == 0) contact.closed = false;
+                if (contact.closed) {
+                    contact.level += pedal_att_alpha * (1.0 - contact.level);
+                } else if (contact.level > 0.0) {
+                    contact.level *= pedal_rel_coeff[bus];
+                    if (contact.level < 1.0e-6) contact.level = 0.0;
+                }
+                live = live || contact.level > 0.0 || contact.make_delay != 0 ||
+                       contact.break_delay != 0;
+                if (contact.level > 0.0 && route.tone.has_value()) {
+                    const auto tone_idx = static_cast<std::size_t>(*route.tone) - 1U;
+                    sustained_buses[bus] += contact.level * source_samples[tone_idx];
+                    conducting += contact.level;
                 }
             }
-            const double env = pedal_envelopes_[p];
-            if (env > 0.0) {
-                any_pedal_active = true;
-                const std::size_t base = p * kPedalContactCount;
-                for (std::size_t c = 0; c < kPedalContactCount; ++c) {
-                    const auto& route = pedal_routes[base + c];
-                    if (route.tone.has_value()) {
-                        const auto tone_idx = static_cast<std::size_t>(*route.tone) - 1U;
-                        sustained_buses[static_cast<std::size_t>(route.bus)] += env * source_samples[tone_idx];
-                    }
-                }
-            }
+            pedal_moving_[p] = live;
+            any_pedal_active = any_pedal_active || live;
+        }
+        // Pedals share the four buses' load, so each added note gets a bit less.
+        const double extra = conducting / static_cast<double>(kPedalContactCount) - 1.0;
+        if (extra > 0.0) {
+            const double load = 1.0 / (1.0 + 0.10 * extra);
+            for (double& bus : sustained_buses) bus *= load;
         }
 
         double pedal_voice_out = 0.0;
@@ -536,11 +565,22 @@ ProcessResult Engine::process_split(
                 [[maybe_unused]] const auto voice_status = render_nominal_pedal_voice(
                     rendered_pedal.buses, rendered_pedal.positions, rendered_pedal.voice);
                 assert(voice_status == Status::Ok);
-                pedal_voice_out =
-                    profile_.drawbar_gains[rendered_pedal.positions[0]] * rendered_pedal.voice.mixtures[0] +
-                    profile_.drawbar_gains[rendered_pedal.positions[1]] * rendered_pedal.voice.mixtures[1];
             }
             pedal_frame_ = rendered_pedal;
+        }
+        const bool ringing = pedal_filter_[0] != 0.0 || pedal_filter_[1] != 0.0;
+        if (any_pedal_active || ringing) {
+            for (std::size_t m = 0; m < kPedalDrawbarCount; ++m) {
+                double mixture = 0.0;
+                for (std::size_t bus = 0; bus < kPedalBusCount; ++bus) {
+                    mixture += kNominalPedalMixtureMatrix[m][bus] * sustained_buses[bus];
+                }
+                double& state = pedal_filter_[m];
+                state += reactor_a[m] * (mixture - state);
+                if (!any_pedal_active && std::fabs(state) < 1.0e-9) state = 0.0;
+                pedal_voice_out += profile_.drawbar_gains[controls.pedal_drawbars[m]] *
+                                   (state + kReactorDirect[m] * (mixture - state));
+            }
         }
 
         double upper = 0.0;
@@ -758,10 +798,16 @@ void Engine::apply_event(const Event& event) noexcept {
         break;
     }
     case EventType::PedalOn:
-    case EventType::PedalOff:
-        apply_pedal(PedalId{event.index},
-                    event.type == EventType::PedalOn && event.value != 0.0);
+    case EventType::PedalOff: {
+        const auto index = static_cast<std::size_t>(event.index) - 1U;
+        const bool down = event.type == EventType::PedalOn && event.value != 0.0;
+        if (held_pedals_[index] != down) {
+            // A soft stomp spreads the contacts further apart than a hard one.
+            move_pedal_contacts(index, down, down ? event.value : 90.0);
+        }
+        apply_pedal(PedalId{event.index}, down);
         break;
+    }
     case EventType::PedalDrawbar:
         (void)controls_.set_pedal_drawbar(event.index, static_cast<std::uint8_t>(event.value));
         break;
@@ -773,10 +819,33 @@ void Engine::apply_event(const Event& event) noexcept {
                 static_cast<std::uint8_t>(position % kPedalContactCount), false};
         }
         (void)pedal_kernel_.apply_contacts(edits);
+        for (std::size_t p = 0; p < kPedalCount; ++p) {
+            if (held_pedals_[p]) move_pedal_contacts(p, false, 90.0);
+        }
         held_pedals_.fill(false);
         break;
     }
     }
+}
+
+void Engine::move_pedal_contacts(std::size_t pedal, bool down, double velocity) noexcept {
+    const double softness = 1.0 - std::clamp(velocity, 1.0, 127.0) / 127.0;
+    const double spread = (down ? 0.003 + 0.011 * softness : 0.004) * spec_.sample_rate;
+    for (std::size_t c = 0; c < kPedalContactCount; ++c) {
+        // Fixed per-contact adjustment, as bent by this organ's pedal springs.
+        const auto slot = static_cast<double>((pedal * 5U + c * 3U + (down ? 0U : 5U)) %
+                                              kPedalContactCount);
+        auto delay = static_cast<std::uint32_t>(spread * slot / (kPedalContactCount - 1)) + 1U;
+        auto& contact = pedal_motion_[pedal][c];
+        if (down) {
+            contact.break_delay = 0;
+            contact.make_delay = delay;
+        } else {
+            // A very short tap still makes the contact before breaking it.
+            contact.break_delay = contact.make_delay + delay;
+        }
+    }
+    pedal_moving_[pedal] = true;
 }
 
 void Engine::apply_pedal(PedalId pedal, bool closed) noexcept {

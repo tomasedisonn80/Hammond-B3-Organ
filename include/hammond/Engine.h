@@ -268,7 +268,18 @@ private:
     PedalBusKernel pedal_kernel_{};
     std::array<std::array<bool, kManualKeyCount>, kManualCount> held_keys_{};
     std::array<bool, kPedalCount> held_pedals_{};
-    std::array<double, kPedalCount> pedal_envelopes_{};
+    // Each of a pedal's eight contacts makes and breaks on its own, and each
+    // discharges at its own bus's rate when sustain is up.
+    struct PedalContactMotion {
+        double level{0.0};
+        std::uint32_t make_delay{0};
+        std::uint32_t break_delay{0};
+        bool closed{false};
+    };
+    std::array<std::array<PedalContactMotion, kPedalContactCount>, kPedalCount> pedal_motion_{};
+    std::array<bool, kPedalCount> pedal_moving_{};
+    std::array<double, kPedalDrawbarCount> pedal_filter_{};
+    void move_pedal_contacts(std::size_t pedal, bool down, double velocity) noexcept;
     PedalRenderDiagnostics pedal_frame_{};
     ControlState controls_{};
     std::array<double, kToneSourceCount> coefficients_{};
