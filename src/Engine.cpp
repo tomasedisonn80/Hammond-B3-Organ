@@ -402,7 +402,8 @@ ProcessResult Engine::process_split(
         (!busbar_load.empty() && busbar_load.size() < frames) ||
         (!options.percussion_output.empty() && options.percussion_output.size() < frames) ||
         (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
-        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames)) {
+        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames) ||
+        (!options.expression_output.empty() && options.expression_output.size() < frames)) {
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
@@ -483,6 +484,9 @@ ProcessResult Engine::process_split(
         if (had_event) {
             controls = controls_.snapshot();
             detector_dirty = true;
+        }
+        if (!options.expression_output.empty()) {
+            options.expression_output[frame] = controls.expression;
         }
         if (coefficients_dirty_) {
             rebuild_coefficients();

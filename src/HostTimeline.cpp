@@ -507,7 +507,9 @@ HostTimelineResult HostTimeline::process_split(
         (!options.percussion_output.empty() &&
          (options.percussion_output.size() < frames || options.percussion_output.data() == nullptr)) ||
         (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
-        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames)) {
+        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames) ||
+        (!options.expression_output.empty() &&
+         (options.expression_output.size() < frames || options.expression_output.data() == nullptr))) {
         return failure(Status::InvalidBuffer);
     }
     if (parameter_queues.size() > kParameterCount || restores.size() > kMaxHostStateRestores) {
@@ -658,6 +660,7 @@ HostTimelineResult HostTimeline::process_split(
             part.percussion_output = subspan_opt(options.percussion_output, start, length);
             part.key_thump_output = subspan_opt(options.key_thump_output, start, length);
             part.pedal_thump_output = subspan_opt(options.pedal_thump_output, start, length);
+            part.expression_output = subspan_opt(options.expression_output, start, length);
             const auto rendered = work_.engine.process_split(
                 length,
                 subspan_opt(upper_output, start, length),
@@ -678,6 +681,7 @@ HostTimelineResult HostTimeline::process_split(
             flush_options.percussion_output = {};
             flush_options.key_thump_output = {};
             flush_options.pedal_thump_output = {};
+            flush_options.expression_output = {};
             const auto flushed = work_.engine.process_split(
                 0, {}, {}, {}, {}, {}, {},
                 std::span<const Event>{work_.events.data() + prefix, event_count - prefix},
@@ -761,6 +765,7 @@ HostTimelineResult HostTimeline::process_split(
     last.percussion_output = subspan_opt(options.percussion_output, start, length);
     last.key_thump_output = subspan_opt(options.key_thump_output, start, length);
     last.pedal_thump_output = subspan_opt(options.pedal_thump_output, start, length);
+    last.expression_output = subspan_opt(options.expression_output, start, length);
     const auto rendered = work_.engine.process_split(
         length,
         subspan_opt(upper_output, start, length),
