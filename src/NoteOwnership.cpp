@@ -4,7 +4,8 @@ namespace hammond {
 namespace {
 
 [[nodiscard]] bool valid_payload(const HostNoteEvent& event) noexcept {
-    if (event.bus >= kHostInputBusCount || event.channel >= kHostInputChannelCount) {
+    if (event.bus >= kHostInputBusCount || event.channel >= kHostInputChannelCount ||
+        event.route > HostNoteRoute::Lower) {
         return false;
     }
     switch (event.kind) {
@@ -105,7 +106,10 @@ NoteOwnershipResult NoteOwnership::translate(
             if (candidate.owner_count_ == kMaxNoteOwners) {
                 return {Status::TooManyEvents, 0, 0};
             }
-            const Manual destination = candidate.routes_[event.bus];
+            const Manual destination =
+                event.route == HostNoteRoute::Bus ? candidate.routes_[event.bus]
+                : event.route == HostNoteRoute::Lower ? Manual::Lower
+                                                      : Manual::Upper;
             const auto manual = static_cast<std::size_t>(destination);
             const auto key = static_cast<std::size_t>(event.midi_note - kMinManualMidiNote);
             auto& count = candidate.physical_counts_[manual][key];

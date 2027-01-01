@@ -18,6 +18,10 @@ inline constexpr std::string_view kNoteOwnershipModelId =
 
 enum class HostNoteKind : std::uint8_t { On = 0, Off = 1, AllNotesOff = 2 };
 
+// Destination chosen by note routing (keyboard split, channel map) at press time.
+// Bus follows the bus route. It is not part of a note's identity.
+enum class HostNoteRoute : std::uint8_t { Bus = 0, Upper = 1, Lower = 2 };
+
 // An internal typed host command, not a MIDI byte packet or a native VST3 ABI.
 // Positive blocks use offset < frames; zero-frame flushes require offset zero.
 // On/Off: MIDI 36..96 and note_id == -1 (unidentified) or >= 0. On accepts
@@ -31,6 +35,10 @@ struct HostNoteEvent {
     std::uint8_t midi_note{kMinManualMidiNote};
     std::uint8_t velocity{0};
     std::int32_t note_id{-1};
+    // Read on a press only. Releases are matched by bus/channel and note_id or
+    // pitch, so a routing control changed while a key is held cannot strand it.
+    // `bus` must stay the physical input and must never encode the routing.
+    HostNoteRoute route{HostNoteRoute::Bus};
 };
 
 struct NoteOwnershipResult {
