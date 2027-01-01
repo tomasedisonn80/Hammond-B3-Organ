@@ -190,6 +190,7 @@ if(BUILD_TESTING)
         hammond_configure_native_target(hammond_vst3_test_host)
 
         set(hammond_native_host_tests test_native_abi test_native_behavior test_native_automation
+            test_native_production
             test_native_concurrency test_native_performance)
         # This audit proves ELF module interposition on Linux. Other targets
         # need their own proof before inheriting a native allocation claim.

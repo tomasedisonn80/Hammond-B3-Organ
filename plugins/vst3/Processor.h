@@ -4,6 +4,7 @@
 #include "hammond/ProductionEngine.h"
 #include "hammond/ProductionParams.h"
 #include "hammond/StateExchange.h"
+#include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "public.sdk/source/vst/vstaudioeffect.h"
 
 #include <array>
@@ -110,6 +111,47 @@ private:
         std::array<double, kHardMaxBlockFrames> key_thump{};
         std::array<double, kHardMaxBlockFrames> pedal_thump{};
     };
+
+    // One automated setting's points for the current block.
+    struct AutomationLane {
+        Steinberg::Vst::IParamValueQueue* source{nullptr};
+        std::uint32_t id{0};
+        Steinberg::int32 count{0};
+        Steinberg::int32 next{0};
+        std::int32_t left_offset{-1};
+        std::int32_t right_offset{0};
+        double left_value{0.0};
+        double right_value{0.0};
+        bool discrete{false};
+        bool reached{false};
+        void advance(std::int32_t sample) noexcept;
+        [[nodiscard]] bool ramping() const noexcept;
+        [[nodiscard]] double value(std::int32_t sample) const noexcept;
+    };
+
+    void apply_lanes(std::int32_t sample) noexcept;
+    [[nodiscard]] std::int32_t next_boundary(std::int32_t sample,
+                                             std::int32_t frames) const noexcept;
+    void publish_lanes() noexcept;
+    [[nodiscard]] bool slice_input(std::int32_t begin, std::int32_t end, bool last,
+                                   std::size_t queue_count, std::size_t musical_count,
+                                   std::size_t& sliced_music) noexcept;
+    [[nodiscard]] HostTimelineResult render_timeline(
+        std::size_t begin, std::size_t frames, std::span<const HostParameterQueue> queues,
+        std::span<const HostMusicalEvent> musical,
+        std::span<const ControlSnapshot> restores) noexcept;
+    [[nodiscard]] bool render_post(std::size_t begin, std::size_t frames, bool dry) noexcept;
+    void fade_bypass(std::size_t begin, std::size_t frames) noexcept;
+
+    // Extended parameters plus the Slow/Fast switch and bypass.
+    std::array<AutomationLane, kExtendedParameterCount + 2> lanes_{};
+    std::size_t lane_count_{0};
+    bool bypass_now_{false};
+    std::array<HostParameterPoint, kMaxEventsPerBlock> sliced_points_{};
+    std::array<HostParameterQueue, kParameterCount> sliced_queues_{};
+    std::array<HostMusicalEvent, kMaxEventsPerBlock> sliced_musical_{};
+    // The organ before a cut block, restored if any part of it is rejected.
+    HostTimeline rollback_{};
 
     RuntimeProfile profile_{};
     HostTimeline timeline_{};
