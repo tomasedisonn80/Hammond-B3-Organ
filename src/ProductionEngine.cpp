@@ -43,6 +43,7 @@ struct ProductionEngine::DspStorage {
     std::array<double, kHardMaxBlockFrames> lower_scratch{};
     std::array<double, kHardMaxBlockFrames> pedal_scratch{};
     std::array<double, kHardMaxBlockFrames> percussion_scratch{};
+    std::array<double, kHardMaxBlockFrames> percussion_click_scratch{};
     std::array<double, kHardMaxBlockFrames> click_upper_scratch{};
     std::array<double, kHardMaxBlockFrames> click_lower_scratch{};
     std::array<double, kHardMaxBlockFrames> load_scratch{};
@@ -246,6 +247,8 @@ ProcessResult ProductionEngine::process_stereo(
     const auto percussion = std::span<double>(dsp_->percussion_scratch.data(), frames);
     const auto key_thumps = std::span<double>(dsp_->key_thump_scratch.data(), frames);
     const auto pedal_thumps = std::span<double>(dsp_->pedal_thump_scratch.data(), frames);
+    const auto percussion_click =
+        std::span<double>(dsp_->percussion_click_scratch.data(), frames);
     const PhysicalSplitOptions split_opts{
         to_tonewheel_voicing(extended_.tonewheel_model),
         extended_.leakage_level,
@@ -257,6 +260,7 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.generator_run,
         key_thumps,
         pedal_thumps,
+        percussion_click,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
@@ -273,7 +277,7 @@ ProcessResult ProductionEngine::process_stereo(
     const Status chain_status = process_split_chain(
         frames, upper, lower, pedal, click_u, click_l, busbar_load,
         active_gen.expression(), left_output, right_output, percussion,
-        key_thumps, pedal_thumps);
+        key_thumps, pedal_thumps, percussion_click);
     if (chain_status != Status::Ok) return {chain_status, 0};
     return split_res;
 }
@@ -291,10 +295,12 @@ Status ProductionEngine::process_split_chain(
     std::span<float> right_output,
     std::span<const double> percussion_in,
     std::span<const double> key_thumps,
-    std::span<const double> pedal_thumps) noexcept {
+    std::span<const double> pedal_thumps,
+    std::span<const double> percussion_click) noexcept {
     if (!prepared_ || !dsp_) return Status::NotPrepared;
     if (frames > max_block_frames_) return Status::BlockTooLarge;
     if ((!percussion_in.empty() && percussion_in.size() < frames) ||
+        (!percussion_click.empty() && percussion_click.size() < frames) ||
         (!key_thumps.empty() && key_thumps.size() < frames) ||
         (!pedal_thumps.empty() && pedal_thumps.size() < frames) ||
         (!upper_in.empty() && upper_in.size() < frames) ||
@@ -344,13 +350,14 @@ Status ProductionEngine::process_split_chain(
     float peak_r = 0.0F;
 
     for (std::uint32_t i = 0; i < frames; ++i) {
+        double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
         const auto v = d.console.voices(
             {upper_in.empty() ? 0.0 : upper_in[i],
              lower_in.empty() ? 0.0 : lower_in[i],
              pedal_in.empty() ? 0.0 : pedal_in[i]},
             keyclick_upper.empty() ? 0.0 : keyclick_upper[i],
-            keyclick_lower.empty() ? 0.0 : keyclick_lower[i]);
-        const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
+            keyclick_lower.empty() ? 0.0 : keyclick_lower[i],
+            percussion_click.empty() ? 0.0 : percussion_click[i], perc);
         auto present = v;
         present.upper += perc;
         const double hum = d.console.hum(present);

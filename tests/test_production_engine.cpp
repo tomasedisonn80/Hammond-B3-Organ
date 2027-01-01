@@ -265,6 +265,30 @@ void test_physical_tonewheels_and_crosstalk(const RuntimeProfile& profile) {
     check(leaky_bleed > clean_bleed * 10.0 + 1e-4, "91-wheel mechanical bin crosstalk injects 4-octave partner");
 }
 
+// With every drawbar in, percussion (click included) must not reach the scanner.
+void test_percussion_skips_scanner(const RuntimeProfile& profile) {
+    const auto render = [&](bool vibrato) {
+        ProductionEngine prod;
+        check(prod.prepare(profile, {48000.0, 4096, 5, 0}) == Status::Ok, "prepare perc");
+        auto snap = prod.controls_snapshot();
+        for (auto& bank : snap.drawbars[0]) bank.fill(0);
+        snap.percussion.enabled = true;
+        check(prod.restore_controls(snap), "restore perc");
+        ExtendedSettings ext = prod.extended_settings();
+        ext.vibrato_upper = vibrato;
+        ext.leakage_level = 0.0;
+        check(prod.set_extended_settings(ext), "set perc ext");
+        std::vector<float> l(4096), r(4096);
+        const std::array on{Event{0, EventType::NoteOn, Manual::Upper, 60, 100}};
+        check(prod.process_stereo(4096, l, r, on).status == Status::Ok, "render perc");
+        return l;
+    };
+    const auto dry = render(false);
+    check(std::any_of(dry.begin(), dry.end(), [](float x) { return x != 0.0F; }),
+          "percussion sounds with drawbars closed");
+    check(dry == render(true), "percussion and its click bypass the scanner");
+}
+
 void test_keyclick_velocity_and_release(const RuntimeProfile& profile) {
     // Verify hard vs soft press velocity alters attack keyclick transient timing/energy,
     // while steady-state loudness after contact closure remains identical!
@@ -707,6 +731,7 @@ int main() {
     test_dry_bypass_bit_exact(profile);
     test_idle_silence(profile);
     test_physical_tonewheels_and_crosstalk(profile);
+    test_percussion_skips_scanner(profile);
     test_keyclick_velocity_and_release(profile);
     test_pedal_sustain_no_dc_bug(profile);
     test_polyphase_oversampling_alias_rejection(profile);

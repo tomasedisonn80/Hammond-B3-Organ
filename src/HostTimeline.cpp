@@ -504,6 +504,9 @@ HostTimelineResult HostTimeline::process_split(
         (!keyclick_upper.empty() && (keyclick_upper.size() < frames || keyclick_upper.data() == nullptr)) ||
         (!keyclick_lower.empty() && (keyclick_lower.size() < frames || keyclick_lower.data() == nullptr)) ||
         (!busbar_load.empty() && (busbar_load.size() < frames || busbar_load.data() == nullptr)) ||
+        (!options.percussion_click_output.empty() &&
+         (options.percussion_click_output.size() < frames ||
+          options.percussion_click_output.data() == nullptr)) ||
         (!options.percussion_output.empty() &&
          (options.percussion_output.size() < frames || options.percussion_output.data() == nullptr)) ||
         (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
@@ -656,6 +659,8 @@ HostTimelineResult HostTimeline::process_split(
         if (length != 0) {
             auto part = options;
             part.percussion_output = subspan_opt(options.percussion_output, start, length);
+            part.percussion_click_output =
+                subspan_opt(options.percussion_click_output, start, length);
             part.key_thump_output = subspan_opt(options.key_thump_output, start, length);
             part.pedal_thump_output = subspan_opt(options.pedal_thump_output, start, length);
             const auto rendered = work_.engine.process_split(
@@ -676,6 +681,7 @@ HostTimelineResult HostTimeline::process_split(
             for (std::size_t i = prefix; i < event_count; ++i) work_.events[i].offset = 0;
             auto flush_options = options;
             flush_options.percussion_output = {};
+            flush_options.percussion_click_output = {};
             flush_options.key_thump_output = {};
             flush_options.pedal_thump_output = {};
             const auto flushed = work_.engine.process_split(
@@ -759,6 +765,7 @@ HostTimelineResult HostTimeline::process_split(
     const auto length = frames - start;
     auto last = options;
     last.percussion_output = subspan_opt(options.percussion_output, start, length);
+    last.percussion_click_output = subspan_opt(options.percussion_click_output, start, length);
     last.key_thump_output = subspan_opt(options.key_thump_output, start, length);
     last.pedal_thump_output = subspan_opt(options.pedal_thump_output, start, length);
     const auto rendered = work_.engine.process_split(

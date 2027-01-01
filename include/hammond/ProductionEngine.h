@@ -91,7 +91,8 @@ public:
         std::span<float> right_output,
         std::span<const double> percussion_in = {},
         std::span<const double> key_thumps = {},
-        std::span<const double> pedal_thumps = {}) noexcept;
+        std::span<const double> pedal_thumps = {},
+        std::span<const double> percussion_click = {}) noexcept;
 
     // Real-time zero-allocation mono post-tonewheel convenience wrapper.
     [[nodiscard]] Status process_post_chain(

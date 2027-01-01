@@ -643,6 +643,7 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
             {split_bufs_->percussion.data(), frames},
         };
         split_opts.wheel_gains = production_post_.wheel_gains();
+        split_opts.percussion_click_output = {split_bufs_->percussion_click.data(), frames};
         split_opts.key_thump_output = {split_bufs_->key_thump.data(), frames};
         split_opts.pedal_thump_output = {split_bufs_->pedal_thump.data(), frames};
         const std::span<double> upper{split_bufs_->upper.data(), frames};
@@ -666,7 +667,8 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
                     timeline_.engine().expression(),
                     {left_buf_.data(), frames}, {right_buf_.data(), frames},
                     split_opts.percussion_output, split_opts.key_thump_output,
-                    split_opts.pedal_thump_output) != Status::Ok) {
+                    split_opts.pedal_thump_output,
+                    split_opts.percussion_click_output) != Status::Ok) {
                 return Steinberg::kResultFalse;
             }
         }

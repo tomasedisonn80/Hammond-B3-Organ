@@ -75,6 +75,10 @@ struct PhysicalSplitOptions {
     // or lifts, for the console's mechanical noise.
     std::span<double> key_thump_output{};
     std::span<double> pedal_thump_output{};
+    // Optional: the chatter of the wires that feed the percussion amplifier.
+    // Like the percussion stem it must join after the vibrato scanner. When
+    // empty it stays in keyclick_upper.
+    std::span<double> percussion_click_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -225,6 +229,7 @@ private:
     void apply_pedal(PedalId pedal, bool closed) noexcept;
     void rebuild_coefficients() noexcept;
     void start_bounce(const ContactTransition& transition, double weight,
+                      double percussion_weight,
                       std::size_t tone) noexcept;
     void clear_bounces(std::size_t manual) noexcept;
 
@@ -233,7 +238,8 @@ private:
     // with a rough, unsettled conductance. Times are in samples and may be
     // fractional, so the chatter sounds the same at every sample rate.
     struct Bounce {
-        double weight{0.0};
+        double weight{0.0};     // into the drawbar busbar
+        double percussion_weight{0.0};  // into the percussion amplifier
         double until{0.0};      // left in the current segment
         double flight{0.0};     // next open gap; each rebound is shorter
         double rebound{0.0};    // gap ratio from one bounce to the next
