@@ -131,6 +131,7 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     percussion_coefficients_.fill(0.0);
     active_busbar_load_ = 0.0;
     pending_keyclick_events_ = 0;
+    pending_key_thump_ = pending_pedal_thump_ = 0.0;
     bounces_ = {};
     bounce_rng_ = 0x2545f4914f6cdd1dULL;
     tap_loading_ = 0.0;
@@ -395,7 +396,9 @@ ProcessResult Engine::process_split(
         (!keyclick_upper.empty() && keyclick_upper.size() < frames) ||
         (!keyclick_lower.empty() && keyclick_lower.size() < frames) ||
         (!busbar_load.empty() && busbar_load.size() < frames) ||
-        (!options.percussion_output.empty() && options.percussion_output.size() < frames)) {
+        (!options.percussion_output.empty() && options.percussion_output.size() < frames) ||
+        (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
+        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames)) {
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
@@ -615,6 +618,11 @@ ProcessResult Engine::process_split(
         if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
         if (!keyclick_lower.empty()) keyclick_lower[frame] = click_l * gain;
         if (!busbar_load.empty()) busbar_load[frame] = active_busbar_load_;
+        if (!options.key_thump_output.empty()) options.key_thump_output[frame] = pending_key_thump_;
+        if (!options.pedal_thump_output.empty()) {
+            options.pedal_thump_output[frame] = pending_pedal_thump_;
+        }
+        pending_key_thump_ = pending_pedal_thump_ = 0.0;
     }
 
     frame_clock_ += frames;
@@ -639,6 +647,18 @@ void Engine::apply_event_split(const Event& event, bool velocity_key_travel) noe
             }
             coefficients_dirty_ = true;
             ++pending_keyclick_events_;
+            pending_key_thump_ +=
+                down ? 0.4 + 0.6 * std::clamp(event.value, 0.0, 127.0) / 127.0 : 0.45;
+        }
+        return;
+    }
+    if (event.type == EventType::PedalOn || event.type == EventType::PedalOff) {
+        const auto pedal = static_cast<std::size_t>(event.index) - 1U;
+        const bool was_down = held_pedals_[pedal];
+        apply_event(event);
+        if (held_pedals_[pedal] != was_down) {
+            pending_pedal_thump_ +=
+                was_down ? 0.45 : 0.4 + 0.6 * std::clamp(event.value, 0.0, 127.0) / 127.0;
         }
         return;
     }

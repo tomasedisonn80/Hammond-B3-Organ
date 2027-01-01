@@ -3,6 +3,7 @@
 #include "Common.h"
 #include "LeslieDrive.h"
 #include "LeslieHorn.h"
+#include "WoodResonance.h"
 #include "hammond/ProductionParams.h"
 
 namespace hammond::dsp {
@@ -16,6 +17,7 @@ struct LeslieCabinetAcoustics {
     Biquad woofer_port{};
     Biquad woofer_body{};
     Biquad woofer_cone_lp{};
+    ModalBank<6> panels{};
 
     double horn_angle{0.08};
     double drum_angle{0.31};
@@ -73,6 +75,7 @@ struct LeslieCabinetAcoustics {
         woofer_port.set_peaking(fs, 85.0, 1.25, 2.3);
         woofer_body.set_peaking(fs, 215.0, 1.35, 1.9);
         woofer_cone_lp.set_lowpass(fs, 960.0, 0.707);
+        panels.prepare(fs, kLeslieCabinetModes);
         reset();
     }
 
@@ -87,6 +90,7 @@ struct LeslieCabinetAcoustics {
         woofer_port.reset();
         woofer_body.reset();
         woofer_cone_lp.reset();
+        panels.reset();
         horn_angle = 0.08;
         drum_angle = 0.31;
         snap_speed(LeslieSpeed::Slow);
@@ -321,8 +325,18 @@ struct LeslieCabinetAcoustics {
 
         const double h_gain = std::clamp(horn_drum_balance * 2.0, 0.0, 1.6);
         const double d_gain = std::clamp((1.0 - horn_drum_balance) * 2.0, 0.0, 1.6);
-        const double mix_l = hl * h_gain + (dl + drum_floor) * d_gain;
-        const double mix_r = hr * h_gain + (dr + drum_floor) * d_gain;
+        double mix_l = hl * h_gain + (dl + drum_floor) * d_gain;
+        double mix_r = hr * h_gain + (dr + drum_floor) * d_gain;
+        // The plywood rings with the woofer and the low end of the horn. It does
+        // not turn, so it stays still while the rotors sweep past.
+        double wood_l = 0.0;
+        double wood_r = 0.0;
+        panels.process(drum_drv + 0.25 * horn_lo, wood_l, wood_r);
+        // Coincident mics (no spread) hear the same panels.
+        const double wood_mid = 0.5 * (wood_l + wood_r);
+        const double wood_side = 0.5 * spread * (wood_l - wood_r);
+        mix_l += wood_mid + wood_side;
+        mix_r += wood_mid - wood_side;
         const double prox = proximity_gain(dist_m);
         // The added reflections carry energy; trim so the default placement
         // keeps the level the presets were matched at.

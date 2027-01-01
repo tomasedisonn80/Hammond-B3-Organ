@@ -1,5 +1,6 @@
 #include "hammond/ProductionEngine.h"
 
+#include "dsp/WoodResonance.h"
 #include "stages/ConsoleStage.h"
 #include "stages/LeslieStage.h"
 #include "stages/OutputStage.h"
@@ -16,6 +17,8 @@
 
 namespace hammond {
 namespace {
+
+inline constexpr double kThumpGain = 0.2;
 
 [[nodiscard]] TonewheelVoicing to_tonewheel_voicing(TonewheelModel model) noexcept {
     switch (model) {
@@ -43,6 +46,8 @@ struct ProductionEngine::DspStorage {
     std::array<double, kHardMaxBlockFrames> click_upper_scratch{};
     std::array<double, kHardMaxBlockFrames> click_lower_scratch{};
     std::array<double, kHardMaxBlockFrames> load_scratch{};
+    std::array<double, kHardMaxBlockFrames> key_thump_scratch{};
+    std::array<double, kHardMaxBlockFrames> pedal_thump_scratch{};
 
     // One object per stage, in signal order. Each lives in src/stages/.
     stages::ConsoleStage console{};
@@ -50,6 +55,7 @@ struct ProductionEngine::DspStorage {
     stages::PreampStage preamp{};
     stages::SpringStage spring{};
     stages::LeslieStage leslie{};
+    dsp::ConsoleThumps thumps{};
     stages::OutputStage output{};
 
     // The first block after preparation starts on the settings, without ramps.
@@ -138,6 +144,7 @@ void ProductionEngine::reset_dsp_state() noexcept {
     dsp_->preamp.prepare(fs);
     dsp_->spring.prepare(fs);
     dsp_->output.prepare(fs);
+    dsp_->thumps.prepare(fs);
     dsp_->snap_pending = true;
     telemetry_ = {};
 }
@@ -237,6 +244,8 @@ ProcessResult ProductionEngine::process_stereo(
     const auto busbar_load = std::span<double>(dsp_->load_scratch.data(), frames);
 
     const auto percussion = std::span<double>(dsp_->percussion_scratch.data(), frames);
+    const auto key_thumps = std::span<double>(dsp_->key_thump_scratch.data(), frames);
+    const auto pedal_thumps = std::span<double>(dsp_->pedal_thump_scratch.data(), frames);
     const PhysicalSplitOptions split_opts{
         to_tonewheel_voicing(extended_.tonewheel_model),
         extended_.leakage_level,
@@ -245,6 +254,8 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.tap_loading,
         percussion,
         &dsp_->console.wheel_gains,
+        key_thumps,
+        pedal_thumps,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
@@ -260,7 +271,8 @@ ProcessResult ProductionEngine::process_stereo(
 
     const Status chain_status = process_split_chain(
         frames, upper, lower, pedal, click_u, click_l, busbar_load,
-        active_gen.expression(), left_output, right_output, percussion);
+        active_gen.expression(), left_output, right_output, percussion,
+        key_thumps, pedal_thumps);
     if (chain_status != Status::Ok) return {chain_status, 0};
     return split_res;
 }
@@ -276,10 +288,14 @@ Status ProductionEngine::process_split_chain(
     double expression,
     std::span<float> left_output,
     std::span<float> right_output,
-    std::span<const double> percussion_in) noexcept {
+    std::span<const double> percussion_in,
+    std::span<const double> key_thumps,
+    std::span<const double> pedal_thumps) noexcept {
     if (!prepared_ || !dsp_) return Status::NotPrepared;
     if (frames > max_block_frames_) return Status::BlockTooLarge;
     if ((!percussion_in.empty() && percussion_in.size() < frames) ||
+        (!key_thumps.empty() && key_thumps.size() < frames) ||
+        (!pedal_thumps.empty() && pedal_thumps.size() < frames) ||
         (!upper_in.empty() && upper_in.size() < frames) ||
         (!lower_in.empty() && lower_in.size() < frames) ||
         (!pedal_in.empty() && pedal_in.size() < frames) ||
@@ -346,6 +362,12 @@ Status ProductionEngine::process_split_chain(
         double left_s = mono;
         double right_s = mono;
         d.leslie.process(mono, left_s, right_s);
+        // Keys and pedals knock in the room, so the Leslie mics hear them; the
+        // swell pedal and amplifier do not. Noise floor 0.25 is nominal.
+        d.thumps.process(key_thumps.empty() ? 0.0 : key_thumps[i] / d.thumps.key_alpha,
+                         pedal_thumps.empty() ? 0.0 : pedal_thumps[i] / d.thumps.pedal_alpha,
+                         kThumpGain * 4.0 * extended_.noise_floor * d.leslie.enabled.value,
+                         left_s, right_s);
         d.output.process(left_s, right_s);
 
         const auto fl = static_cast<float>(left_s);
