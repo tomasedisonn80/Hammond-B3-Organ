@@ -134,6 +134,8 @@ Status Engine::prepare(const RuntimeProfile& profile, const ProcessSpec& spec,
     bounces_ = {};
     bounce_rng_ = 0x2545f4914f6cdd1dULL;
     tap_loading_ = 0.0;
+    transformers_ = {};
+    transformer_corners_ = {};
     tap_loading_primed_ = false;
     wheel_gains_primed_ = false;
     frame_clock_ = spec.initial_frame;
@@ -549,6 +551,8 @@ ProcessResult Engine::process_split(
                 lower += manual_coefficients_[1][tone] * s;
             }
         }
+        upper = transformers_[0].process(upper, transformer_corners_[0]);
+        lower = transformers_[1].process(lower, transformer_corners_[1]);
         double percussion = 0.0;
         if (percussion_eligible_) {
             const double pg = percussion_state_.gain(percussion_settings);
@@ -851,7 +855,8 @@ void Engine::rebuild_coefficients() noexcept {
         const double load_ohms = busbar::kMaxLoadOhms * tap_loading_;
         std::array<double, kToneSourceCount> wheel_siemens{};
         std::array<double, kManualCount> reflected_siemens{};
-        struct Closed { std::uint8_t manual, tone; double turns, g, level; };
+        std::array<std::array<double, 9>, kManualCount> tap_siemens{};
+        struct Closed { std::uint8_t manual, tone, position; double turns, g, level; };
         std::array<Closed, kManualCount * kManualKeyCount * kDrawbarCount> list{};
         std::size_t count = 0;
         struct Tapped { std::uint8_t tone; double g, level; };
@@ -886,9 +891,11 @@ void Engine::rebuild_coefficients() noexcept {
                     }
                     if (turns <= 0.0) continue;
                     reflected_siemens[manual] += turns * turns * g;
+                    tap_siemens[manual][positions[drawbar]] += g;
                     const double level = busbar::taper_level(ohms) * (perc ? upper_sustain_gain : 1.0);
                     list[count++] = {static_cast<std::uint8_t>(manual),
-                                     static_cast<std::uint8_t>(tone), turns, g, level};
+                                     static_cast<std::uint8_t>(tone), positions[drawbar],
+                                     turns, g, level};
                 }
             }
         }
@@ -910,7 +917,16 @@ void Engine::rebuild_coefficients() noexcept {
                                 (1.0 + load_ohms * reflected_siemens[c.manual]);
             const double wheel = (1.0 + source_ohms * c.g) /
                                  (1.0 + source_ohms * wheel_siemens[c.tone]);
-            manual_coefficients_[c.manual][c.tone] += c.turns * c.level * core * wheel;
+            const double tap_ohms = busbar::kMaxTapOhms * tap_loading_ * c.turns;
+            const double tap = (1.0 + tap_ohms * c.g) /
+                               (1.0 + tap_ohms * tap_siemens[c.manual][c.position]);
+            manual_coefficients_[c.manual][c.tone] += c.turns * c.level * core * wheel * tap;
+        }
+        for (std::size_t manual = 0; manual < kManualCount; ++manual) {
+            transformer_corners_[manual] = busbar::MatchingTransformer::corners(
+                load_ohms * std::max(0.0, reflected_siemens[manual] -
+                                               busbar::kIsolatedContactSiemens),
+                spec_.sample_rate);
         }
     }
     coefficients_dirty_ = false;

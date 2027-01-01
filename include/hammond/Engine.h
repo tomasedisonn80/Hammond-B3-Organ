@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hammond/ControlState.h"
+#include "hammond/detail/MatchingTransformer.h"
 #include "hammond/ConsoleModel.h"
 #include "hammond/PedalVoice.h"
 #include "hammond/Profile.h"
@@ -249,6 +250,8 @@ private:
     std::array<Bounce, kMaxBounces> bounces_{};
     std::uint64_t bounce_rng_{0x2545f4914f6cdd1dULL};
     double tap_loading_{0.0};
+    std::array<busbar::MatchingTransformer, kManualCount> transformers_{};
+    std::array<busbar::MatchingTransformer::Corners, kManualCount> transformer_corners_{};
     std::array<double, kToneSourceCount> wheel_gains_{};
     bool wheel_gains_primed_{false};
     bool tap_loading_primed_{false};
