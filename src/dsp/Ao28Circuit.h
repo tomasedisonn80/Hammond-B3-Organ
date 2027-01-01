@@ -19,6 +19,15 @@ namespace hammond::dsp {
 // schematic; the transformer and the valve fits are a reconstruction.
 // tools/ao28_spice.py holds the same netlist for ngspice.
 //
+// B+ is not stiff. The supply is the AO-28's own, from the same schematic: 6X4,
+// 40 uF, R91 900, 40 uF (335 V), R94 || R95 2.35k, 30 uF (290 V), R96 4.7k,
+// 10 uF (280 V), with the R97 branch (205 V) off the 335 V node. Only the
+// change from the idle current moves the rails, so loud playing sags them and
+// they recover over about 0.1 s. The 6X4's source resistance is an estimate,
+// and the percussion amplifier's own draw is not modelled. The other shifts
+// under drive, V3B's cathode (C26) and grid blocking on C23, are in the
+// netlist below.
+//
 // Capacitors and the inductor use the trapezoidal rule (capacitors in charge
 // form, so the swell capacitors may move); the three valves are solved
 // together by Newton iteration each sample. The transformer core saturates:
@@ -59,7 +68,12 @@ public:
         flux_ = 0.0;
         port_ = dc_port_;
         previous_port_ = dc_port_;
+        rail_ = {};
     }
+
+    // Change of the 280 V and 290 V rails from idle, in volts.
+    [[nodiscard]] double supply_shift() const noexcept { return rail_[kB280]; }
+    [[nodiscard]] double output_supply_shift() const noexcept { return rail_[kB290]; }
 
     // 0 = pedal back, 1 = pedal fully down.
     void set_expression(double u) noexcept {
@@ -77,6 +91,14 @@ public:
         if (dirty_ && ++stale_ >= kRefresh) update_matrices();
 
         std::array<double, kNodes> rhs = fixed_rhs_;
+        // The rails move far slower than a sample, so last sample's will do.
+        const double shift280 = rail_[kB280];
+        const double shift290 = rail_[kB290];
+        const double supply280 = kSupply + shift280;
+        const double supply290 = kOutputSupply + shift290;
+        rhs[kP1] += shift280 / kPlateOhms;
+        rhs[kP2] += shift280 / kPlateOhms;
+        rhs[kW] += shift290 / kLoadOhms;
         rhs[kG1] += volts / kInputOhms;
         const double k = 2.0 * rate_;
         std::array<double, kCaps> history{};
@@ -86,7 +108,8 @@ public:
         }
         const double gl = 1.0 / (k * kPrimaryHenries);
         const double il_history = inductor_current_ + gl * inductor_volts_;
-        rhs[kW] -= il_history + saturation(flux_ + inductor_volts_ / rate_);
+        const double core = saturation(flux_ + inductor_volts_ / rate_);
+        rhs[kW] += gl * shift290 - il_history - core;
 
         std::array<double, kNodes> x{};
         for (std::size_t c = 0; c < kNodes; ++c) {
@@ -109,10 +132,13 @@ public:
             current_[c] = branch;
         }
         const double volts_before = inductor_volts_;
-        inductor_volts_ = x[kW] - kOutputSupply;
+        inductor_volts_ = x[kW] - supply290;
         flux_ += (inductor_volts_ + volts_before) / k;
         inductor_current_ = il_history + gl * inductor_volts_;
-        return x[kP3] - dc_[kP3];
+        const double draw290 = -(inductor_current_ + core + inductor_volts_ / kLoadOhms);
+        const double draw280 = (2.0 * supply280 - x[kP1] - x[kP2]) / kPlateOhms;
+        update_supply(draw280 - dc_draw280_, draw290 - dc_draw290_);
+        return x[kP3] - dc_[kP3] - shift290;
     }
 
 private:
@@ -143,6 +169,10 @@ private:
     static constexpr std::array<double, kCaps> kSeriesOhms{
         0.0, 0.0, 0.0, 0.0, swell::kR31, swell::kR33, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     static constexpr double kInputOhms = 47e3;
+    static constexpr double kPlateOhms = 330e3; // R29, R36
+    static constexpr double kLoadOhms = 15e3;   // reflected load
+    enum Rail : std::size_t { kRectifier, kB335, kB290, kB280, kB205, kRails };
+    static constexpr double kRectifierOhms = 1200.0;
     static constexpr double kPrimaryHenries = 20.0;
     static constexpr unsigned kRefresh = 16;
     // T3 core: the flux at which it saturates, and the offset left by V3B's
@@ -214,9 +244,9 @@ private:
             m[n][n] += 1.0 / ohms;
             rhs[n] += volts / ohms;
         };
-        to_supply(kP1, 330e3, kSupply);       // R29
-        to_supply(kP2, 330e3, kSupply);       // R36
-        to_supply(kW, 15e3, kOutputSupply);   // reflected load
+        to_supply(kP1, kPlateOhms, kSupply);       // R29
+        to_supply(kP2, kPlateOhms, kSupply);       // R36
+        to_supply(kW, kLoadOhms, kOutputSupply);
     }
 
     static void invert(Matrix m, Matrix& out) noexcept {
@@ -267,6 +297,21 @@ private:
         }
     }
 
+    // Extra current drawn from the 280 V and 290 V rails, through the supply.
+    void update_supply(double amps280, double amps290) noexcept {
+        auto& v = rail_;
+        const double r91 = (v[kRectifier] - v[kB335]) / 900.0;
+        const double r94 = (v[kB335] - v[kB290]) / 2350.0;
+        const double r96 = (v[kB290] - v[kB280]) / 4700.0;
+        const double r97 = (v[kB335] - v[kB205]) / 4500.0;
+        const double step = 1.0 / rate_;
+        v[kRectifier] += step / 40e-6 * (-v[kRectifier] / kRectifierOhms - r91);
+        v[kB335] += step / 40e-6 * (r91 - r94 - r97);
+        v[kB290] += step / 30e-6 * (r94 - r96 - amps290);
+        v[kB280] += step / 10e-6 * (r96 - amps280);
+        v[kB205] += step / 50e-6 * (r97 - v[kB205] / 9030.0); // R98-R101
+    }
+
     void update_matrices() noexcept {
         Matrix m{};
         stamp_resistors(m, fixed_rhs_);
@@ -305,6 +350,11 @@ private:
         if (x > 30.0) {
             slope = 1.0;
             return x;
+        }
+        // A grid driven far past cut-off; fast_exp stops being valid at -700.
+        if (x < -200.0) {
+            slope = 0.0;
+            return 0.0;
         }
         const double e = fast_exp(x);
         slope = e / (1.0 + e);
@@ -426,6 +476,8 @@ private:
         // Current from the plate into node w, less what the reflected load takes.
         dc_inductor_current_ = (x[kP3] - x[kW]) / 500.0 + (kOutputSupply - x[kW]) / 15e3;
         dc_[kW] = kOutputSupply;
+        dc_draw290_ = -dc_inductor_current_;
+        dc_draw280_ = (2.0 * kSupply - x[kP1] - x[kP2]) / kPlateOhms;
     }
 
     double rate_{96000.0};
@@ -441,6 +493,9 @@ private:
     double inductor_volts_{0.0};
     double flux_{0.0};
     double dc_inductor_current_{0.0};
+    double dc_draw280_{0.0};
+    double dc_draw290_{0.0};
+    std::array<double, kRails> rail_{};
     std::array<double, kNodes> dc_{};
     Ports dc_port_{};
     Ports port_{};
