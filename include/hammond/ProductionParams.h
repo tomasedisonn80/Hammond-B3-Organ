@@ -14,7 +14,7 @@
 
 namespace hammond {
 
-inline constexpr std::size_t kExtendedParameterCount = 39;
+inline constexpr std::size_t kExtendedParameterCount = 40;
 inline constexpr std::size_t kTotalProductionParameterCount =
     kParameterCount + kExtendedParameterCount;
 inline constexpr std::uint32_t kExtendedParameterIdBase = 5001;
@@ -66,6 +66,9 @@ struct ExtendedSettings {
     double ageing{0.25};           // 0..1 component drift from factory values
     double noise_floor{0.25};      // 0..1 hum, motor noise and hiss (0 = none)
     std::uint8_t organ_serial{0};  // 0..127, picks one organ's tolerances
+
+    // Motor switch: off lets the tonewheels run down, on spins them up.
+    bool generator_run{true};
 
     // Vibrato / Chorus Scanner (M4)
     ScannerMode scanner_mode{ScannerMode::C3};
@@ -136,7 +139,7 @@ struct ExtendedParameterDescriptor {
     [[nodiscard]] bool operator==(const ExtendedParameterDescriptor&) const noexcept = default;
 };
 
-// Enumerated IDs for the 39 additive parameters (5001..5039).
+// Enumerated IDs for the 40 additive parameters (5001..5040).
 enum class ExtendedParamId : std::uint32_t {
     TonewheelModel = 5001,
     KeyclickLevel = 5002,
@@ -177,6 +180,7 @@ enum class ExtendedParamId : std::uint32_t {
     Ageing = 5037,
     NoiseFloor = 5038,
     OrganSerial = 5039,
+    GeneratorRun = 5040,
 };
 
 [[nodiscard]] bool is_valid_extended_settings(const ExtendedSettings& settings) noexcept;

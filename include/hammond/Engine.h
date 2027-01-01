@@ -68,6 +68,8 @@ struct PhysicalSplitOptions {
     // Optional per-wheel level tolerances of one particular organ. Null or all
     // ones is the factory-fresh generator. Changes are smoothed.
     const std::array<double, kToneSourceCount>* wheel_gains{nullptr};
+    // The generator's motor switch; see TonewheelBank::set_motor_running.
+    bool generator_run{true};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared

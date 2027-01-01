@@ -83,7 +83,7 @@ double goertzel_mag(std::span<const float> data, double fs, double freq_hz) {
 
 void test_extended_params_and_b3controls5() {
     const auto descs = extended_parameter_descriptors();
-    check(descs.size() == kExtendedParameterCount, "39 extended parameter descriptors");
+    check(descs.size() == kExtendedParameterCount, "40 extended parameter descriptors");
     ExtendedSettings s{};
     check(is_valid_extended_settings(s), "default ExtendedSettings valid");
 

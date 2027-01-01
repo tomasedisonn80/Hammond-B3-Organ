@@ -98,7 +98,7 @@ struct ConsoleStage {
         const double floor = 4.0 * s.noise_floor;
         const double wear = 1.0 + age * (0.8 + 0.5 * tol(104));
         hum_gain.target *= floor * (1.0 + 0.35 * age * tol(105));
-        motor_gain.target = 0.00078 * floor * wear;
+        motor_gain.target = s.generator_run ? 0.00078 * floor * wear : 0.0;
         hiss_gain.target = 0.00022 * floor * wear;
     }
 
