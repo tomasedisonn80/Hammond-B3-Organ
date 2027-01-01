@@ -3,6 +3,7 @@
 #include "Common.h"
 #include "LeslieDrive.h"
 #include "LeslieHorn.h"
+#include "LeslieSpeaker.h"
 #include "hammond/ProductionParams.h"
 
 namespace hammond::dsp {
@@ -12,10 +13,7 @@ namespace hammond::dsp {
 // ============================================================================
 struct LeslieCabinetAcoustics {
     LeslieHornDriver horn_driver{};
-    Biquad woofer_hp{};
-    Biquad woofer_port{};
-    Biquad woofer_body{};
-    Biquad woofer_cone_lp{};
+    LeslieWoofer woofer{};
 
     double horn_angle{0.08};
     double drum_angle{0.31};
@@ -69,10 +67,7 @@ struct LeslieCabinetAcoustics {
         beam_low_alpha_ = 1.0 - std::exp(-kTwoPi * 1800.0 / fs);
         beam_high_alpha_ = 1.0 - std::exp(-kTwoPi * 4000.0 / fs);
         horn_driver.prepare(fs, is_147 ? 6900.0 : 6100.0);
-        woofer_hp.set_highpass(fs, 32.0, 0.707);
-        woofer_port.set_peaking(fs, 85.0, 1.25, 2.3);
-        woofer_body.set_peaking(fs, 215.0, 1.35, 1.9);
-        woofer_cone_lp.set_lowpass(fs, 960.0, 0.707);
+        woofer.prepare(fs);
         reset();
     }
 
@@ -83,10 +78,7 @@ struct LeslieCabinetAcoustics {
 
     void reset() noexcept {
         horn_driver.reset();
-        woofer_hp.reset();
-        woofer_port.reset();
-        woofer_body.reset();
-        woofer_cone_lp.reset();
+        woofer.reset();
         horn_angle = 0.08;
         drum_angle = 0.31;
         snap_speed(LeslieSpeed::Slow);
@@ -150,9 +142,7 @@ struct LeslieCabinetAcoustics {
                  double& out_r) noexcept {
         const double horn_drv = horn_driver.process(treble_volts);
 
-        double drum_drv = woofer_cone_lp.process(
-            woofer_body.process(woofer_port.process(woofer_hp.process(bass_volts))));
-        drum_drv = smooth_tanh(drum_drv * 0.68) * 1.46;
+        const double drum_drv = woofer.process(bass_volts);
 
         // The mechanics are far slower than the audio, so they step in small blocks.
         constexpr unsigned kDriveInterval = 16;
@@ -212,8 +202,10 @@ struct LeslieCabinetAcoustics {
 
         const double del_hl = dist_hl * inv_c_fs_;
         const double del_hr = dist_hr * inv_c_fs_;
-        const double del_dl = dist_dl * inv_c_fs_;
-        const double del_dr = dist_dr * inv_c_fs_;
+        // The moving cone is nearer or farther: a little Doppler from the lows.
+        const double cone = woofer.travel_m();
+        const double del_dl = (dist_dl - cone) * inv_c_fs_;
+        const double del_dr = (dist_dr - cone) * inv_c_fs_;
 
         const double att_hl = dist_m / std::max(0.12, dist_hl);
         const double att_hr = dist_m / std::max(0.12, dist_hr);
