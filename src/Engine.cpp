@@ -1001,7 +1001,9 @@ void Engine::start_bounce(const ContactTransition& transition, double weight,
     hash ^= hash >> 15U;
     hash *= 0x85ebca6bU;
     const double grime = static_cast<double>(hash >> 24U) / 255.0;
-    const double dirt = grime * grime;
+    const double wear = key_contact_wear(transition.manual, transition.key_index);
+    // A worn key's contacts are all a little rougher than a fresh key's.
+    const double dirt = std::min(1.0, 0.75 * grime * grime + 0.5 * wear * wear);
 
     // A hard strike throws the wire further and more often; a slow press
     // barely bounces but drags longer across the busbar.

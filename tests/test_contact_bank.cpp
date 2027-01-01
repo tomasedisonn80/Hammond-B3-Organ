@@ -458,9 +458,31 @@ void validation_atomicity_and_owned_profile() {
     }
 }
 
+void vintage_keys_are_individual_and_accelerate() {
+    const auto profile = make_vintage_contact_profile();
+    CHECK(is_valid_contact_profile(profile));
+    CHECK(profile.keys[0][10] != profile.keys[0][11]);
+    CHECK(profile.keys[0][10] != profile.keys[1][10]);
+    CHECK(key_contact_wear(Manual::Upper, 34) > 0.5);
+    ContactBank bank;
+    CHECK(bank.prepare(profile, 48000.0) == Status::Ok);
+    CHECK(bank.set_key_target(Manual::Upper, 60, true));
+    double first = 0.0, second = 0.0;
+    for (int i = 0; i < 40; ++i) (void)bank.advance_frame();
+    CHECK(bank.position(Manual::Upper, 60, first));
+    for (int i = 0; i < 40; ++i) (void)bank.advance_frame();
+    CHECK(bank.position(Manual::Upper, 60, second));
+    CHECK(second - first > first); // speeds up through the stroke
+    const double full = profile.keys[0][24].press_seconds * 48000.0;
+    for (int i = 80; i < static_cast<int>(full) + 1; ++i) (void)bank.advance_frame();
+    CHECK(bank.position(Manual::Upper, 60, second));
+    CHECK(second == 1.0); // full travel still takes the key's own duration
+}
+
 } // namespace
 
 int main() {
+    vintage_keys_are_individual_and_accelerate();
     unprepared_and_checked_queries();
     ideal_legacy_behavior();
     every_contact_has_independent_identity();
