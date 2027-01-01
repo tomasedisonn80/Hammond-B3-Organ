@@ -55,5 +55,14 @@ int main(int, char**) {
                     std::hypot(rms(*profile, {60}, 0.0), rms(*profile, {67}, 0.0)) - 1.0) < 0.05);
     // An isolated contact keeps its level whatever the loading.
     CHECK(std::fabs(rms(*profile, {60}, 0.0) / a - 1.0) < 1e-9);
+
+    // Percussion control tube: unity at full charge, silent when empty, never
+    // a boost, and odd-symmetric compression near unity.
+    CHECK(percussion_tube_law(0.0) == 0.0);
+    CHECK(std::fabs(percussion_tube_law(1.0) - 1.0) < 1e-12);
+    for (double q = 0.001; q < 1.0; q += 0.001) CHECK(percussion_tube_law(q) < 1.0);
+    CHECK(percussion_tube_saturation(1.0) > 0.96 && percussion_tube_saturation(1.0) < 1.0);
+    CHECK(percussion_tube_saturation(-2.0) == -percussion_tube_saturation(2.0));
+    CHECK(percussion_tube_saturation(4.0) < 2.0 * percussion_tube_saturation(2.0));
     return failures == 0 ? 0 : 1;
 }
