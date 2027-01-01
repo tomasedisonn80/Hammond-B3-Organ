@@ -17,6 +17,9 @@ int main(int argc, char** argv) {
     hammond::ExtendedSettings settings{};
     settings.vibrato_upper = true;
     settings.scanner_mode = static_cast<hammond::ScannerMode>(mode);
+    // The reference circuit has ideal coils and identical scanner plates.
+    settings.ageing = 0.0;
+    stage->winding_ohms = 0.0;
     if (mode < 0 || mode > 5 || stage->prepare(fs) != hammond::Status::Ok) return EXIT_FAILURE;
     stage->set(settings);
     stage->snap();

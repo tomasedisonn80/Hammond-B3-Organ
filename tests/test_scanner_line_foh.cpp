@@ -77,6 +77,35 @@ double maximum_process_response_error = 0.0;
     return line;
 }
 
+// Coil resistance against an independent backward solve of the vibrato ladder.
+void test_winding_losses() {
+    constexpr double rate = 96000.0, hz = 1000.0, ohms = 80.0;
+    ScannerLineFoh lossy, ideal;
+    CHECK(lossy.prepare(rate, ohms) == Status::Ok);
+    CHECK(ideal.prepare(rate) == Status::Ok);
+    CHECK(lossy.prepare(rate, -1.0) == Status::InvalidSpec);
+    ScannerLineResponse with{}, without{};
+    CHECK(lossy.response(hz, ScannerReturnMode::Vibrato, with) == Status::Ok);
+    CHECK(ideal.response(hz, ScannerReturnMode::Vibrato, without) == Status::Ok);
+
+    const double w = 2.0 * std::numbers::pi * hz;
+    std::array<Complex, 19> node{};
+    node[18] = 1.0;
+    Complex current = 0.0;
+    for (std::size_t k = 18; k > 0; --k) {
+        Complex admittance{0.0, w * (k == 18 ? 1.0e-9 : 4.0e-9)};
+        if (k <= 5) admittance += 1.0 / static_cast<double>(upper[k] + lower[k]);
+        if (k == 18) admittance += 1.0 / 15000.0;
+        current += node[k] * admittance;
+        node[k - 1] = node[k] + current * Complex{ohms, w * 0.5};
+    }
+    // Taps 6..18 are the line nodes themselves.
+    for (std::size_t tap = 6; tap < 19; ++tap) {
+        CHECK(std::abs(with.taps[tap] - node[tap] / node[0]) < 0.01);
+    }
+    CHECK(std::abs(with.taps[18]) < 0.97 * std::abs(without.taps[18]));
+}
+
 [[nodiscard]] ScannerLineFrame frame_sentinel() {
     ScannerLineFrame frame;
     frame.taps_volts.fill(7.125);
@@ -593,6 +622,7 @@ void test_actual_process_response_consistency() {
 int main() {
     test_preparation_and_cold_endpoint();
     test_dc_and_response();
+    test_winding_losses();
     test_linear_segment_subdivision();
     test_forcing_and_energy();
     test_reconfiguration();
