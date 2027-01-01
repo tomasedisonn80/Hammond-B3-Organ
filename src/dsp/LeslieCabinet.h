@@ -2,6 +2,7 @@
 
 #include "Common.h"
 #include "LeslieDrive.h"
+#include "LeslieHorn.h"
 #include "hammond/ProductionParams.h"
 
 namespace hammond::dsp {
@@ -10,8 +11,7 @@ namespace hammond::dsp {
 // M7 Physical Leslie 122/147 Drivers, 3D Dual-Rotor & Plywood Cabinet Acoustics
 // ============================================================================
 struct LeslieCabinetAcoustics {
-    Biquad v21_throat{};
-    Biquad v21_rolloff{};
+    LeslieHornDriver horn_driver{};
     Biquad woofer_hp{};
     Biquad woofer_port{};
     Biquad woofer_body{};
@@ -29,14 +29,13 @@ struct LeslieCabinetAcoustics {
 
     OnePole horn_band_split{};
 
-    FractionalDelay<8192> horn_delay_lo{};
-    FractionalDelay<8192> horn_delay_hi{};
+    FractionalDelay<8192> horn_delay{};
     FractionalDelay<8192> horn_wall_delay{};
     FractionalDelay<8192> drum_delay{};
     OnePole drum_band_split{};
 
-    OnePole horn_baffle_l{};
-    OnePole horn_baffle_r{};
+    LeslieHornBeam horn_beam_l{};
+    LeslieHornBeam horn_beam_r{};
     OnePole drum_baffle_l{};
     OnePole drum_baffle_r{};
     OnePole cab_refl_l{};
@@ -55,6 +54,8 @@ struct LeslieCabinetAcoustics {
     double split_alpha_{0.27};
     double wood_alpha_{0.29};
     double drum_split_alpha_{0.026};
+    double beam_low_alpha_{0.21};
+    double beam_high_alpha_{0.41};
 
     void prepare(double fs, bool is_147) noexcept {
         fs_ = fs;
@@ -65,8 +66,9 @@ struct LeslieCabinetAcoustics {
         drum_split_alpha_ = 1.0 - std::exp(-kTwoPi * 200.0 / fs);
         room_alpha_ = 1.0 - std::exp(-kTwoPi * 4500.0 / fs);
         prox_alpha_ = 1.0 - std::exp(-kTwoPi * kProximityCornerHz / fs);
-        v21_throat.set_peaking(fs, 2150.0, 1.15, 2.5);
-        v21_rolloff.set_matched_lowpass(fs, is_147 ? 6900.0 : 6100.0, 0.68);
+        beam_low_alpha_ = 1.0 - std::exp(-kTwoPi * 1800.0 / fs);
+        beam_high_alpha_ = 1.0 - std::exp(-kTwoPi * 4000.0 / fs);
+        horn_driver.prepare(fs, is_147 ? 6900.0 : 6100.0);
         woofer_hp.set_highpass(fs, 32.0, 0.707);
         woofer_port.set_peaking(fs, 85.0, 1.25, 2.3);
         woofer_body.set_peaking(fs, 215.0, 1.35, 1.9);
@@ -76,12 +78,11 @@ struct LeslieCabinetAcoustics {
 
     // Horn driver rolloff, continuously between the 122 and the 147.
     void update_model(double blend_147) noexcept {
-        v21_rolloff.set_matched_lowpass(fs_, 6100.0 + 800.0 * blend_147, 0.68);
+        horn_driver.set_rolloff(6100.0 + 800.0 * blend_147);
     }
 
     void reset() noexcept {
-        v21_throat.reset();
-        v21_rolloff.reset();
+        horn_driver.reset();
         woofer_hp.reset();
         woofer_port.reset();
         woofer_body.reset();
@@ -90,13 +91,12 @@ struct LeslieCabinetAcoustics {
         drum_angle = 0.31;
         snap_speed(LeslieSpeed::Slow);
         horn_band_split.reset();
-        horn_delay_lo.reset();
-        horn_delay_hi.reset();
+        horn_delay.reset();
         horn_wall_delay.reset();
         drum_delay.reset();
         drum_band_split.reset();
-        horn_baffle_l.reset();
-        horn_baffle_r.reset();
+        horn_beam_l.reset();
+        horn_beam_r.reset();
         drum_baffle_l.reset();
         drum_baffle_r.reset();
         cab_refl_l.reset();
@@ -148,8 +148,7 @@ struct LeslieCabinetAcoustics {
                  double horn_drum_balance,
                  double& out_l,
                  double& out_r) noexcept {
-        double horn_drv = v21_rolloff.process(v21_throat.process(treble_volts));
-        horn_drv = smooth_tanh(horn_drv * 0.72) * 1.38;
+        const double horn_drv = horn_driver.process(treble_volts);
 
         double drum_drv = woofer_cone_lp.process(
             woofer_body.process(woofer_port.process(woofer_hp.process(bass_volts))));
@@ -179,8 +178,7 @@ struct LeslieCabinetAcoustics {
         const double horn_lo = horn_band_split.process(horn_drv, split_alpha_);
         const double horn_hi = horn_drv - horn_lo;
 
-        horn_delay_lo.push(horn_lo);
-        horn_delay_hi.push(horn_hi);
+        horn_delay.push(horn_drv);
         horn_wall_delay.push(horn_lo + 0.55 * horn_hi);
         drum_delay.push(drum_drv);
 
@@ -230,25 +228,13 @@ struct LeslieCabinetAcoustics {
         const double louver_l = 1.0 - 0.11 * (0.5 - 0.5 * cos4_l);
         const double louver_r = 1.0 - 0.11 * (0.5 - 0.5 * cos4_r);
 
-        const double fwd_hl = 0.5 + 0.5 * cos_hl;
-        const double fwd_hr = 0.5 + 0.5 * cos_hr;
-        const double rear_hl = 0.5 - 0.5 * cos_hl;
-        const double rear_hr = 0.5 - 0.5 * cos_hr;
-
-        const double dir_lo_l = (0.68 + 0.32 * cos_hl) * louver_l;
-        const double dir_lo_r = (0.68 + 0.32 * cos_hr) * louver_r;
-        const double dir_hi_l = (0.20 + 0.80 * fwd_hl * fwd_hl + 0.11 * rear_hl * rear_hl) * louver_l;
-        const double dir_hi_r = (0.20 + 0.80 * fwd_hr * fwd_hr + 0.11 * rear_hr * rear_hr) * louver_r;
-
-        const double direct_hl = (horn_delay_lo.read(del_hl) * dir_lo_l
-                                + horn_delay_hi.read(del_hl) * dir_hi_l) * att_hl;
-        const double direct_hr = (horn_delay_lo.read(del_hr) * dir_lo_r
-                                + horn_delay_hi.read(del_hr) * dir_hi_r) * att_hr;
-
-        const double baffle_c_l = std::clamp(0.24 + 0.72 * fwd_hl, 0.14, 0.96);
-        const double baffle_c_r = std::clamp(0.24 + 0.72 * fwd_hr, 0.14, 0.96);
-        const double hl_dir = horn_baffle_l.process(direct_hl, baffle_c_l);
-        const double hr_dir = horn_baffle_r.process(direct_hr, baffle_c_r);
+        // The louvres chop the beam as the mouth sweeps past them.
+        const double hl_dir = horn_beam_l.process(horn_delay.read(del_hl), cos_hl,
+                                                  beam_low_alpha_, beam_high_alpha_)
+                              * louver_l * att_hl;
+        const double hr_dir = horn_beam_r.process(horn_delay.read(del_hr), cos_hr,
+                                                  beam_low_alpha_, beam_high_alpha_)
+                              * louver_r * att_hr;
 
         // Cabinet walls as image sources: each mirrored horn mouth moves against
         // the real one, so every reflection carries its own Doppler shift.
