@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Ao28Circuit.h"
+#include "GainStructure.h"
 #include "Oversampler.h"
 
 namespace hammond::dsp {
@@ -69,7 +70,7 @@ struct Ao28Preamp {
                                         OversamplingFactor os) noexcept {
         const double e = std::clamp(expr, 0.0, 1.0);
         const double c = std::clamp(contour, 0.0, 1.0);
-        const double volts_per_unit = 0.01 * std::pow(10.0, 1.2 * std::clamp(drive, 0.0, 1.0));
+        const double volts_per_unit = levels::preamp_input_volts_per_unit(drive);
         os = circuit_oversampling(fs_, os);
         const double multiple = os == OversamplingFactor::X4 ? 4.0
                               : os == OversamplingFactor::X2 ? 2.0 : 1.0;
@@ -88,9 +89,7 @@ struct Ao28Preamp {
 
 private:
     static constexpr double kSilence = 1.0e-7;
-    // Small-signal gain of the whole stage. The Leslie amp after it is voiced
-    // for the level the earlier preamp model delivered.
-    static constexpr double kStageGain = 2.6;
+    static constexpr double kStageGain = levels::kPreampStageGain;
 
 };
 
