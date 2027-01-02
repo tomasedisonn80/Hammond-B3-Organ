@@ -30,19 +30,34 @@ channel 1. In the Studio app a connected MIDI keyboard is picked up
 automatically. The computer keys `Z` to `M` and `Q` to `I` also play, and the
 space bar switches the Leslie between slow and fast.
 
-## The four tabs
+## The four pages
 
-**Play.** Upper and lower drawbars, both manuals, scanner vibrato/chorus
-(V1-V3, C1-C3) with a switch per manual, percussion (on, 2nd/3rd, soft/normal,
-fast/slow), the Leslie half-moon switch (slow, stop, fast), preamp drive, spring
-reverb and swell.
+The ivory keys at the top right choose the page. The card at the top left shows
+the preset in use, and the two black buttons beside it step through the factory
+presets. Click the card for the whole list.
+
+**Console.** The organ itself. Everything works with the mouse, and everything
+moves when it is played or automated from elsewhere:
+
+- **Drawbars**, left to right: upper A, upper B, pedals, lower A, lower B. Pull a
+  knob, click anywhere along a bar, or roll the wheel over it. A set sounds when
+  its preset key is down: A♯ (10) for set A, B (11) for set B.
+- **Preset keys**, the twelve reversed-colour keys at the left of each manual.
+  They lock down. The lowest one, Cancel, releases them.
+- **Keys and pedals.** Click to play, and slide along to play each in turn.
+- **Tablets** for vibrato on each manual and for percussion: on, soft, fast and
+  third harmonic.
+- **Scanner knob** (V1-V3, C1-C3). Click it to step, drag it, or click a mark.
+- **Half-moon switch** for the Leslie: chorale, stop, tremolo.
+- **Drive and Reverb** knobs and the **swell pedal**: drag up or down.
+- **Start and Run** switches for the generator motor.
 
 Percussion works as on a B-3: it sounds only on the upper manual's B bank,
 triggers once per detached phrase (lift every key to recharge it), silences the
 1' drawbar, lowers the drawbars slightly on Normal, is louder on Fast, and never
 goes through the vibrato.
 
-**Rotary & FX.** The Leslie cabinet (on or bypassed, model 122 or 147, speed,
+**Leslie.** The Leslie cabinet (on or bypassed, model 122 or 147, speed,
 horn/drum balance, rise and fall time, microphone distance and spread), spring
 reverb, room reverb, three-band EQ, output gain and the limiter.
 
