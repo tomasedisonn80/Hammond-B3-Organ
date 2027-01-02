@@ -105,10 +105,12 @@ public:
     // the caller/line owns their different electrical return topology.
     [[nodiscard]] Status observe(const std::array<double, kScannerTapCount>& taps_volts,
                                  ScannerMode mode, ScannerRotorFrame& destination) const noexcept;
-    // Read this phase, then advance it once by (412/60)/sample_rate turns.
+    // Read this phase, then advance it once by shaft_speed*(412/60)/sample_rate turns.
+    // shaft_speed is the drive shaft relative to synchronous, in [0,2].
     // The first successful call reports phase zero and completed count one.
     [[nodiscard]] Status process_frame(const std::array<double, kScannerTapCount>& taps_volts,
-                                       ScannerMode mode, ScannerRotorFrame& destination) noexcept;
+                                       ScannerMode mode, ScannerRotorFrame& destination,
+                                       double shaft_speed = 1.0) noexcept;
 
     // Stateless diagnostics/observation, available without preparation. Phase
     // must be finite in [0,1); it is never wrapped, clamped or silently repaired.

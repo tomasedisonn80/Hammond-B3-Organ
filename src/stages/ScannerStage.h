@@ -87,7 +87,9 @@ struct ScannerStage {
         mode_fade.finish();
     }
 
-    [[nodiscard]] double process(double upper, double lower, double pedal) noexcept {
+    // shaft_speed is the generator's main shaft, which also turns the scanner.
+    [[nodiscard]] double process(double upper, double lower, double pedal,
+                                 double shaft_speed = 1.0) noexcept {
         const double ru = upper_route.next();
         const double rl = lower_route.next();
         if (requested_mode != mode && !mode_fade.active()) {
@@ -101,10 +103,12 @@ struct ScannerStage {
             // The rotor is motor driven and keeps turning; the unfed line
             // drains, so it restarts from rest.
             ScannerRotorFrame idle{};
-            (void)rotor.process_frame({}, mode, idle);
+            // Nothing is heard, so a new setting takes effect without a fade.
+            mode = previous_mode = requested_mode;
+            mode_fade.finish();
+            (void)rotor.process_frame({}, mode, idle, shaft_speed);
             if (line_live) {
                 (void)line.restore_state({});
-                mode_fade.finish();
                 line_live = false;
             }
             return upper + lower + pedal;
@@ -128,7 +132,7 @@ struct ScannerStage {
             old_taps = old_line.taps_volts;
         }
         ScannerRotorFrame frame{};
-        if (rotor.process_frame(line_frame.taps_volts, mode, frame) != Status::Ok) {
+        if (rotor.process_frame(line_frame.taps_volts, mode, frame, shaft_speed) != Status::Ok) {
             return upper + lower + pedal;
         }
         double tapped = pickup.read(line_frame.taps_volts, mode, frame.selection);

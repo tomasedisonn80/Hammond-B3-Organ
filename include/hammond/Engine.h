@@ -82,6 +82,9 @@ struct PhysicalSplitOptions {
     // Like the percussion stem it must join after the vibrato scanner. When
     // empty it stays in keyclick_upper.
     std::span<double> percussion_click_output{};
+    // Optional: main shaft speed relative to synchronous, per frame. The
+    // vibrato scanner is driven by the same shaft as the tonewheels.
+    std::span<double> shaft_speed_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared

@@ -279,6 +279,7 @@ HostTimelineResult Processor::render_timeline(
     options.key_thump_output = {split_bufs_->key_thump.data() + begin, frames};
     options.pedal_thump_output = {split_bufs_->pedal_thump.data() + begin, frames};
     options.expression_output = {split_bufs_->expression.data() + begin, frames};
+    options.shaft_speed_output = {split_bufs_->shaft_speed.data() + begin, frames};
     options.percussion_click_output = {split_bufs_->percussion_click.data() + begin, frames};
     auto& b = *split_bufs_;
     return timeline_.process_split(
@@ -307,7 +308,8 @@ bool Processor::render_post(std::size_t begin, std::size_t frames, bool dry) noe
                {b.key_thump.data() + begin, frames},
                {b.pedal_thump.data() + begin, frames},
                {b.expression.data() + begin, frames},
-               {b.percussion_click.data() + begin, frames}) == Status::Ok;
+               {b.percussion_click.data() + begin, frames},
+               {b.shaft_speed.data() + begin, frames}) == Status::Ok;
 }
 
 // Host bypass: the organ keeps playing underneath; its output fades out.
