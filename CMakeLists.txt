@@ -330,7 +330,7 @@ if(BUILD_TESTING)
         get_filename_component(test_name "${test_source}" NAME_WE)
         add_executable(${test_name} "${test_source}")
         target_link_libraries(${test_name} PRIVATE hammond_core hammond_ui)
-        if(test_name STREQUAL "test_state_exchange")
+        if(test_name MATCHES "^test_(state_exchange|preset_headroom)$")
             target_link_libraries(${test_name} PRIVATE Threads::Threads)
         endif()
         target_include_directories(${test_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -355,7 +355,9 @@ if(BUILD_TESTING)
             target_compile_definitions(${test_name} PRIVATE
                 HAMMOND_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples/reference")
             # Renders every preset through the whole engine.
-            set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500)
+            # RUN_SERIAL: it uses every core, which would starve the threaded
+            # tests running beside it.
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500 RUN_SERIAL TRUE)
             if(HAMMOND_ENABLE_SANITIZERS)
                 set_tests_properties(${test_name} PROPERTIES TIMEOUT 2100)
             endif()
