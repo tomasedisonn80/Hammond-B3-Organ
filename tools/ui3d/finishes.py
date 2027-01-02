@@ -129,6 +129,8 @@ TABLE = {
 
 
 def mat(name):
+    if not isinstance(name, str):
+        return name
     if name not in TABLE:
         return b.mat(name)
     if name in _made and _made[name].name in bpy_materials():

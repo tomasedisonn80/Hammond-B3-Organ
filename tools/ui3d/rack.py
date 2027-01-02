@@ -87,9 +87,12 @@ def decibels():
     return marks
 
 
-def knob(name, parent, parts):
-    unit, x, y, style = KNOBS[name]
-    o = group("knob." + name, at(unit, x, y, 0.3), parent)
+def knob(name, parent, parts, where=None, style=None):
+    """`where` places a knob outside the rack, in the parent's own millimetres."""
+    if where is None:
+        unit, x, y, style = KNOBS[name]
+        where = at(unit, x, y, 0.3)
+    o = group("knob." + name, where, parent)
     if style == "beak":      # Chicken-head pointer
         lathe("skirt", [(0, 3.4), (13.4, 3.4), (15.0, 2.2), (15.4, 0)], "bakelite", (0, 0, 0), 80, o)
         extrude("beak", [(-5.2, -10.5), (-2.2, -13.4), (2.2, -13.4), (5.2, -10.5), (5.6, 0), (2.8, 10), (1.1, 17.4),
@@ -137,13 +140,12 @@ def set_knob(parts, name, value):
     parts["knob." + name].rotation_euler[2] = -math.radians(-135 + 270 * value)
 
 
-def toggle(name, parent, parts):
-    unit, x, y = TOGGLES[name]
-    base = at(unit, x, y)
+def toggle(name, parent, parts, where=None):
+    base = at(*TOGGLES[name]) if where is None else where
     lathe("washer", [(0, 0.8), (8.6, 0.8), (9.0, 0.4), (9.0, 0)], "nickel", base, 64, parent)
     lathe("nut", [(0, 3.6), (4.6, 3.6), (5.2, 3.2), (7.4, 3.0), (7.8, 2.5), (7.8, 0.8)], "nickel", base, 6, parent, False)
     lathe("collar", [(0, 5.6), (3.9, 5.6), (4.4, 5.1), (4.4, 3.0)], "nickel", base, 48, parent)
-    o = group("toggle." + name, (base[0], base[1], 2.6), parent)
+    o = group("toggle." + name, (base[0], base[1], base[2] + 2.6), parent)
     lathe("bat", [(1.6, 0), (1.8, 5), (2.9, 13), (3.9, 19), (4.0, 22), (3.3, 24.4), (1.7, 25.5), (0, 25.8)], "nickel",
           (0, 0, 0), 40, o)
     parts["toggle." + name] = o
