@@ -36,11 +36,16 @@ public:
 
     // Forgets the resampled cuts when the window changes size.
     void fit(const Canvas& canvas) {
-        if (canvas == canvas_ && art_) return;
+        if (canvas == canvas_) return;
         canvas_ = canvas;
         sprites_.clear();
+    }
+    // Reads the artwork now rather than at the first cut. Sheets may do so on several threads at once.
+    void load() {
         if (!art_) art_ = load_art(name_);
     }
+    // Lets go of the artwork and keeps the cuts made from it. It is read again for the next new cut.
+    void rest() noexcept { art_.reset(); }
     [[nodiscard]] const Sprite& get(std::size_t slot, const Cut& c) {
         return fetch(slot, {c.u, c.v, c.u + c.w, c.v + c.h}, c.x, c.y);
     }
@@ -59,6 +64,7 @@ private:
         if (sprites_.size() <= slot) sprites_.resize(slot + 1U);
         auto& sprite = sprites_[slot];
         if (!sprite) {
+            load();
             sprite = art_ ? fit_art(*art_, cut, static_cast<float>(x) / shrink, static_cast<float>(y) / shrink,
                                      canvas_.scale * shrink)
                            : Sprite{};
@@ -69,7 +75,7 @@ private:
     }
 
     std::string_view name_;
-    Canvas canvas_{};
+    Canvas canvas_{0.0F, 0, 0};
     std::shared_ptr<const Pixmap> art_{};
     std::vector<std::optional<Sprite>> sprites_{};
 };

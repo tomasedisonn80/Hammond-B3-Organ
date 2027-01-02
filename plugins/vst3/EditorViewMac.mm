@@ -5,6 +5,7 @@
 @public
     hammond::vst3::EditorView* owner_;
     NSTimer* timer_;
+    NSTrackingArea* tracking_;
 }
 - (void)stop;
 @end
@@ -56,6 +57,27 @@
 - (void)viewDidMoveToWindow {
     [super viewDidMoveToWindow];
     [self viewDidChangeBackingProperties];
+}
+
+// Moves without a button, and the pointer leaving.
+- (void)updateTrackingAreas {
+    [super updateTrackingAreas];
+    if (tracking_) [self removeTrackingArea:tracking_];
+    tracking_ = [[NSTrackingArea alloc]
+        initWithRect:NSZeroRect
+             options:NSTrackingMouseMoved | NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect
+               owner:self
+            userInfo:nil];
+    [self addTrackingArea:tracking_];
+}
+
+- (void)mouseMoved:(NSEvent*)event {
+    [self mouseDragged:event];
+}
+
+- (void)mouseExited:(NSEvent*)event {
+    (void)event;
+    if (owner_ && ([NSEvent pressedMouseButtons] & 1U) == 0U) owner_->handle_mouse_leave();
 }
 
 - (void)drawRect:(NSRect)dirtyRect {
@@ -113,7 +135,13 @@
 
 - (void)scrollWheel:(NSEvent*)event {
     if (!owner_) return;
-    owner_->handle_mouse_wheel(static_cast<float>([event scrollingDeltaY]));
+    // A trackpad reports points, about twelve to a notch; a wheel reports each click, however slow.
+    const CGFloat turned = [event scrollingDeltaY];
+    if ([event hasPreciseScrollingDeltas]) {
+        owner_->handle_mouse_wheel(static_cast<float>(turned / 12.0));
+    } else if (turned != 0.0) {
+        owner_->handle_mouse_wheel(turned > 0.0 ? 1.0F : -1.0F);
+    }
 }
 
 @end

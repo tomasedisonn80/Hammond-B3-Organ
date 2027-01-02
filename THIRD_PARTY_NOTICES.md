@@ -386,12 +386,16 @@ authorship, underlying permission and redistribution evidence. Public release
 or broader redistribution of the embedded decoration remains subject to that
 existing clearance gate. SDL2, RtMidi and font licenses do not cover this artwork.
 
-## Routed Gothic lettering
+## Lettering fonts: Routed Gothic and Courier Prime
 
 The interface is lettered in Routed Gothic by Darren Embry, unmodified files of
 which are in `assets/ui/fonts`. The plugin and the Studio app embed a picture of
 its letters (`assets/ui/art/lettering.alpha`), and the rendered artwork shows
-them engraved on the console. The font is used under this license:
+them engraved on the console. The preset ledger is typed in Courier Prime,
+copyright 2015 The Courier Prime Project Authors
+(https://github.com/quoteunquoteapps/CourierPrime); its rendered pages are
+embedded too. Both fonts are used under this license, shown with Routed
+Gothic's copyright line:
 
 ```
 Copyright (c) 2017, Darren Embry (http://webonastick.com/),

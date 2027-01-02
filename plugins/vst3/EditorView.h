@@ -60,11 +60,12 @@ public:
     void render_now();
 
     // Platform hooks invoked by native OS window callbacks (Win32/Cocoa/X11).
-    // Positions are in window units.
+    // Positions are in window units. Moves come with and without a button held.
     void handle_mouse_down(float x, float y);
     void handle_mouse_move(float x, float y);
     void handle_mouse_up(float x, float y);
-    void handle_mouse_wheel(float delta);
+    void handle_mouse_leave();
+    void handle_mouse_wheel(float notches);
     // One animation frame: rotors, meters and keys. Runs about 60 times a second.
     void handle_tick();
     // Screen pixels per window unit (2 on a Retina display).
@@ -82,6 +83,7 @@ private:
     void refresh_user_presets(const std::string& active);
     // Fits the picture to the window; true when the surface changed size.
     bool fit_picture();
+    void repaint();
     void present_all();
     // `area` is in surface pixels.
     void present(const hammond::ui::Rect& area);
@@ -105,7 +107,9 @@ private:
     std::chrono::steady_clock::time_point last_tick_{};
     std::uint32_t last_blocks_{0};
     double stale_seconds_{1.0};
+    float wheel_{0.0F}; // Part of a notch still to be turned.
     bool attached_{false};
+    bool ticking_{false}; // A timer calls handle_tick().
     bool interacting_{false};
 };
 

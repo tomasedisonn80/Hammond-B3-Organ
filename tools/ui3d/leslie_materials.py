@@ -1,6 +1,8 @@
 """Materials for the Leslie, rack and room. Everything carries some age."""
 import bpy
 
+import b3scene as shared
+
 
 class Graph:
     """Terse node building."""
@@ -239,10 +241,10 @@ def glass(name, tint=(1, 1, 1)):
 
 def leslie_set():
     m = {
-        "walnut_v": wood("walnut.v", (0.045, 0.019, 0.009), (0.115, 0.050, 0.022), (0.205, 0.098, 0.045), "Y"),
-        "walnut_h": wood("walnut.h", (0.045, 0.019, 0.009), (0.115, 0.050, 0.022), (0.205, 0.098, 0.045), "X"),
-        "inside_v": wood("inside.v", (0.17, 0.065, 0.032), (0.30, 0.125, 0.060), (0.40, 0.19, 0.095), "X",
-                         (0.55, 0.75), 0.0, 1.5, 0.1),
+        "walnut_v": shared.mat("walnut_y"),
+        "walnut_h": shared.mat("walnut"),
+        "inside_v": wood("inside.v", (0.120, 0.064, 0.036), (0.195, 0.108, 0.062), (0.262, 0.155, 0.092), "X",
+                         (0.55, 0.78), 0.0, 2.6, 0.1),
         "shelf": wood("shelf", (0.19, 0.135, 0.085), (0.30, 0.225, 0.145), (0.38, 0.30, 0.20), "X",
                       (0.6, 0.85), 0.0, 1.3, 0.1),
         "pale_wood": wood("pale", (0.36, 0.25, 0.14), (0.50, 0.37, 0.22), (0.60, 0.46, 0.29), "Z",
@@ -250,9 +252,11 @@ def leslie_set():
         "dowel": wood("dowel", (0.30, 0.16, 0.07), (0.44, 0.25, 0.12), (0.55, 0.33, 0.17), "X", (0.5, 0.7), 0.0, 3.0),
         "black_paint": painted("black.paint", (0.012, 0.012, 0.0125), (0.34, 0.58), 0.8, (0.24, 0.15, 0.08)),
         "cast_black": painted("cast.black", (0.010, 0.0105, 0.011), (0.26, 0.46), 0.5, (0.30, 0.30, 0.29), 0.14),
-        "drum_cloth": cloth("drum.cloth", (0.012, 0.0125, 0.013), 700),
-        "drum_scoop": painted("drum.scoop", (0.030, 0.029, 0.027), (0.55, 0.85), 0.6, (0.22, 0.15, 0.09), 0.12),
-        "drum_board": painted("drum.board", (0.020, 0.0195, 0.019), (0.5, 0.8), 0.8, (0.24, 0.16, 0.09), 0.1),
+        "drum_cloth": wood("drum.cloth", (0.0045, 0.0042, 0.0040), (0.0105, 0.0098, 0.0092), (0.021, 0.0185, 0.0160), "Z",
+                           (0.52, 0.74), 0.0, 2.2, 0.5),
+        "drum_scoop": wood("drum.scoop", (0.016, 0.0135, 0.0115), (0.032, 0.0275, 0.0235), (0.055, 0.047, 0.040), "Y",
+                           (0.60, 0.85), 0.0, 1.8, 0.5),
+        "drum_board": painted("drum.board", (0.034, 0.030, 0.026), (0.5, 0.8), 1.6, (0.30, 0.20, 0.115), 0.1),
         "bakelite": plastic("bakelite", (0.0085, 0.0080, 0.0080)),
         "bakelite_worn": plastic("bakelite.worn", (0.016, 0.014, 0.013), (0.3, 0.5), 0.1),
         "bakelite_brown": plastic("bakelite.brown", (0.060, 0.022, 0.011)),

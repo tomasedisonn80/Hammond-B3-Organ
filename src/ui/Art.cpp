@@ -46,11 +46,16 @@ bool decode_alpha(std::span<const std::uint8_t> file, int& width, int& height,
 std::shared_ptr<const Pixmap> load_art(std::string_view name) {
     static std::mutex mutex;
     static std::map<std::string, std::weak_ptr<const Pixmap>, std::less<>> cache;
-    const std::lock_guard<std::mutex> lock(mutex);
     std::string key(name);
-    if (const auto found = cache.find(key); found != cache.end()) {
-        if (auto alive = found->second.lock()) return alive;
+    const auto kept = [&]() -> std::shared_ptr<const Pixmap> {
+        const auto found = cache.find(key);
+        return found != cache.end() ? found->second.lock() : nullptr;
+    };
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        if (auto alive = kept()) return alive;
     }
+    // Decoded outside the lock, so several files can be read at once.
     auto art = std::make_shared<Pixmap>();
     if (!detail::decode_jpeg(detail::art_file(key + ".jpg"), *art)) return nullptr;
     if (const auto mask = detail::art_file(key + ".alpha"); !mask.empty()) {
@@ -68,6 +73,8 @@ std::shared_ptr<const Pixmap> load_art(std::string_view name) {
             px[3] = static_cast<std::uint8_t>(a);
         }
     }
+    const std::lock_guard<std::mutex> lock(mutex);
+    if (auto alive = kept()) return alive; // Another editor was quicker.
     cache[key] = art;
     return art;
 }

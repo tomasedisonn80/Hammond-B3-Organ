@@ -14,8 +14,8 @@ W, D, H = 0.737, 0.521, 1.041
 WALL = 0.019
 BASE = 0.048                 # top of the plinth board
 LOWER_SHELF = 0.352          # top face of the woofer shelf
-UPPER_SHELF = 0.822          # top face of the horn shelf
-HORN = (0.075, 0.262)        # rotor axes, x and y
+UPPER_SHELF = 0.778          # top face of the horn shelf
+HORN = (0.040, 0.262)        # rotor axes, x and y
 DRUM = (0.105, 0.262)
 DRUM_R, DRUM_H = 0.222, 0.246
 
@@ -36,7 +36,7 @@ def _panel_with_slots(name, width, z0, z1, slots, slot_h, margin, mat, parent, p
 def cabinet(m, root):
     half = W / 2
     lower = [0.098 + 0.052 * i for i in range(5)]
-    upper = [0.868, 0.910, 0.952]
+    upper = [0.826, 0.868, 0.910, 0.952]
     slots = lower + upper
 
     def side(sign):
@@ -98,7 +98,7 @@ def cabinet(m, root):
             geo.box("cleat", (c, 0.022, hi - lo), (x, 0.016, (lo + hi) / 2), m["pale_wood"], root, 0.0012)
     for z in (LOWER_SHELF - WALL / 2, UPPER_SHELF - WALL / 2):
         geo.box("rail", (inner, 0.024, 0.034), (0, 0.013, z), m["black_paint"], root, 0.0014)
-    geo.box("rail.top", (inner, 0.020, 0.028), (0, 0.014, H - WALL - 0.014), m["pale_wood"], root, 0.0012)
+    geo.box("rail.top", (inner, 0.020, 0.018), (0, 0.014, H - WALL - 0.009), m["pale_wood"], root, 0.0012)
     geo.box("rail.base", (inner, 0.020, 0.020), (0, 0.012, BASE + 0.010), m["black_paint"], root, 0.0012)
     # Wing-nut studs left where the panels were.
     for z in (LOWER_SHELF - WALL / 2, UPPER_SHELF - WALL / 2):
@@ -162,9 +162,10 @@ def horn_rotor(m, root):
         seam = [(p[0], 0, p[2] + r * 1.002) for p, r in zip(path, radii)]
         wire = geo.wire("horn.seam", seam[2:-1:4] + [seam[-2]], 0.0005, b, pivot, 6)
         wire.rotation_euler = (0, 0, math.pi * side)
-    # Balance weight screwed to one side only; it makes a full turn readable.
-    geo.box("horn.weight", (0.020, 0.010, 0.006), (0.0, -0.052, z0 + 0.0495), m["zinc"], pivot, 0.001)
-    geo.screw("horn.weight.screw", (0.0, -0.052, z0 + 0.0525), m["brass"], pivot, 0.0034)
+    # Balance weights. The rotor is the same after half a turn, so half a turn is drawn.
+    for side in (-1, 1):
+        geo.box("horn.weight", (0.020, 0.010, 0.006), (0.0, side * 0.052, z0 + 0.0495), m["zinc"], pivot, 0.001)
+        geo.screw("horn.weight.screw", (0.0, side * 0.052, z0 + 0.0525), m["brass"], pivot, 0.0034)
     return pivot
 
 
@@ -312,13 +313,29 @@ def drum_rotor(m, root):
     mesh.from_pydata(verts, [], faces)
     geo.link(mesh, "drum.skin", skin, pivot, 40)
 
+    # The cloth is lapped and stapled where its ends meet, with the maker's slip beside it.
+    for i, a in enumerate((math.radians(78), math.radians(104))):
+        strip = geo.box("drum.lap", (0.030, 0.0012, h - 0.022), (R * math.cos(a), R * math.sin(a), z0 + h / 2),
+                        m["drum_board"] if i else skin, pivot, 0.0004, (0, 0, a - math.pi / 2))
+        for k in range(7):
+            z = z0 + 0.026 + k * (h - 0.050) / 6
+            for off in (-0.010, 0.010):
+                geo.box("drum.staple", (0.0012, 0.0010, 0.010), (off, 0.0010, z - (z0 + h / 2)), m["zinc"], strip, 0.0)
+    a = math.radians(41)
+    geo.box("drum.slip", (0.072, 0.0006, 0.046), ((R + 0.0006) * math.cos(a), (R + 0.0006) * math.sin(a), z0 + h * 0.62),
+            m["paper_old"], pivot, 0.0, (0, 0, a - math.pi / 2))
+
     # Cheeks run back from each edge of the opening; the scoop curves between them.
     ex = R * math.cos(first)
     ey = R * math.sin(first)
     back = R * 0.80
+    bx = R * 0.52                    # the throat narrows to clear the drum wall
+    run = math.hypot(ex - bx, back - ey)
+    lean = math.atan2(ex - bx, back - ey)
     for sign in (-1, 1):
-        geo.box("drum.cheek", (0.009, back - ey, h - 0.020),
-                (sign * (ex - 0.0045), (ey + back) / 2, z0 + h / 2), m["drum_scoop"], pivot, 0.0008)
+        geo.box("drum.cheek", (0.009, run, h - 0.020),
+                (sign * ((ex + bx) / 2 - 0.0045), (ey + back) / 2, z0 + h / 2), m["drum_scoop"], pivot, 0.0008,
+                (0, 0, sign * lean))
         geo.box("drum.edge", (0.013, 0.006, h - 0.020), (sign * (ex - 0.005), ey + 0.001, z0 + h / 2),
                 m["drum_board"], pivot, 0.001)
     # Scoop profile: vertical under the throat at the back, level at the opening.
@@ -328,7 +345,8 @@ def drum_rotor(m, root):
         a = math.pi / 2 * i / steps
         y = ey - 0.006 + (back - ey) * (math.sin(a) ** 0.92)
         z = z0 + 0.012 + (h - 0.030) * (1 - math.cos(a)) ** 1.05
-        for x in (-ex + 0.006, ex - 0.006):
+        half = ex + (bx - ex) * (y - ey) / (back - ey) - 0.006
+        for x in (-half, half):
             verts.append((x, y, z))
     for i in range(steps):
         a = i * 2

@@ -1,158 +1,332 @@
 #include "RotaryView.h"
 
+#include "hammond/ProductionParams.h"
+
 #include <algorithm>
-#include <array>
+#include <chrono>
 #include <cmath>
-#include <cstdio>
-#include <numbers>
+#include <future>
 #include <string>
 #include <utility>
 
 namespace hammond::ui {
+namespace {
 
-void RotaryView::layout(SoftwareSurface* s, Rect area) {
-    const float gap = 10.0F;
-    const float left_w = area.w * 0.56F;
-    const float right_w = area.w - left_w - gap;
-    const Rect leslie_panel{area.x, area.y, left_w, area.h};
-    const Rect fx_panel{area.x + left_w + gap, area.y, right_w, area.h};
+#include "RotaryArt.inc"
 
-    if (s) {
-        s->gradient_v(leslie_panel, kPanelTop, kPanelBot);
-        s->outline_rounded_rect(leslie_panel, 6.0F, kPanelBorder);
-        s->draw_text("LESLIE 122 / 147 ROTARY CABINET", leslie_panel.x + 14.0F, leslie_panel.y + 10.0F, 15.0F, kBrass, FontFace::Serif);
-    }
+constexpr std::uint32_t id(ExtendedParamId p) noexcept { return static_cast<std::uint32_t>(p); }
 
-    // Live animated Horn & Drum rotor dials!
-    const float dial_y = leslie_panel.y + 42.0F;
-    const float dial_h = leslie_panel.h * 0.34F;
-    const float dial_r = std::min(leslie_panel.w * 0.16F, dial_h * 0.42F);
-    const float horn_cx = leslie_panel.x + leslie_panel.w * 0.28F;
-    const float drum_cx = leslie_panel.x + leslie_panel.w * 0.72F;
-    const float dial_cy = dial_y + dial_h * 0.46F;
+// Where tools/ui3d/rotary.py put the microphones for each setting.
+constexpr float kFocal = 2176.0F;
+constexpr float kMicMiddle = 302.0F;     // Logical x between the two stands.
+constexpr float kMicRise = 0.425F;       // Camera height above the swivel, metres.
+constexpr float kAxis = -41.0F;          // Logical y of the camera's axis.
+constexpr float kMicDepth = 2.5F;        // Camera distance the pictures were taken at.
+constexpr float kMicDensity = 2.4F;      // Their pixels per logical pixel.
+constexpr Rect kRoom{0.0F, kHeaderHeight, 592.0F, static_cast<float>(kCanvasHeight) - kHeaderHeight}; // Left of the rack.
+constexpr float spread_offset(float spread) noexcept { return 46.0F + 164.0F * spread; }
+constexpr float distance_depth(float distance) noexcept { return 2.95F - 0.80F * distance; }
 
-    if (s) {
-        auto draw_rotor_dial = [&](float cx, float cy, float r, double turns, double hz, std::string_view title, Color accent) {
-            s->fill_circle(cx, cy, r, {18, 19, 18, 255});
-            s->outline_circle(cx, cy, r, kBrass, 2.0F);
-            const float ang = static_cast<float>(turns * 2.0 * std::numbers::pi);
-            const float dx = std::cos(ang) * (r * 0.82F);
-            const float dy = std::sin(ang) * (r * 0.82F);
-            s->line(cx - dx, cy - dy, cx + dx, cy + dy, accent, 5.0F);
-            s->fill_circle(cx + dx, cy + dy, 5.5F, kIvory);
-            s->fill_circle(cx, cy, 6.0F, kBrass);
-            char hz_buf[32];
-            std::snprintf(hz_buf, sizeof(hz_buf), "%.2f Hz (%.0f RPM)", hz, hz * 60.0);
-            s->draw_text_centered(title, {cx - r - 20.0F, cy - r - 22.0F, (r + 20.0F) * 2.0F, 18.0F}, 12.0F, kBrass);
-            s->draw_text_centered(hz_buf, {cx - r - 30.0F, cy + r + 6.0F, (r + 30.0F) * 2.0F, 18.0F}, 11.5F, kIvory);
-        };
-        draw_rotor_dial(horn_cx, dial_cy, dial_r, model_.live.rotor.horn_angle_turns, model_.live.rotor.horn_hz, "TREBLE HORN ROTOR", kAmber);
-        draw_rotor_dial(drum_cx, dial_cy, dial_r, model_.live.rotor.drum_angle_turns, model_.live.rotor.drum_hz, "BASS DRUM ROTOR", kCyan);
-    }
+// The horn looks the same after half a turn, the drum only after a whole one.
+constexpr double kHornFramesPerTurn = 2.0 * kHorn.frames;
+constexpr double kDrumFramesPerTurn = kDrum.frames;
 
-    // Leslie toggles & speed selector
-    const float ctrl_y = dial_y + dial_h + 18.0F;
-    const float pad = 14.0F;
-    const float col3 = (leslie_panel.w - pad * 2.0F - 16.0F) / 3.0F;
-    draw_toggle(s, {leslie_panel.x + pad, ctrl_y, col3, 36.0F},
-                model_.controls.extended.leslie_enabled ? "CABINET: ON" : "CABINET: BYPASS",
-                static_cast<std::uint32_t>(ExtendedParamId::LeslieEnabled), model_.controls.extended.leslie_enabled);
-    draw_selector(s, {leslie_panel.x + pad + col3 + 8.0F, ctrl_y, col3, 36.0F}, "MODEL",
-                  static_cast<std::uint32_t>(ExtendedParamId::LeslieModel), 1,
-                  model_.norm(static_cast<std::uint32_t>(ExtendedParamId::LeslieModel)),
-                  model_.controls.extended.leslie_model == LeslieModel::Model122 ? "Leslie 122" : "Leslie 147");
-    draw_selector(s, {leslie_panel.x + pad + (col3 + 8.0F) * 2.0F, ctrl_y, col3, 36.0F}, "SPEED",
-                  static_cast<std::uint32_t>(ExtendedParamId::LeslieSpeed), 2,
-                  model_.norm(static_cast<std::uint32_t>(ExtendedParamId::LeslieSpeed)),
-                  format_extended_parameter(static_cast<std::uint32_t>(ExtendedParamId::LeslieSpeed),
-                                            model_.norm(static_cast<std::uint32_t>(ExtendedParamId::LeslieSpeed))));
+// The engine counts both angles from the front of the cabinet towards the left
+// microphone, which seen from above is clockwise; the pictures were taken turning
+// the other way. At their zero the horns lie across the cabinet and the drum
+// opens to the front. The engine's drum angle runs backwards.
+[[nodiscard]] double horn_turns(const RotorTelemetry& heard) noexcept { return -0.25 - heard.horn_angle_turns; }
+[[nodiscard]] double drum_turns(const RotorTelemetry& heard) noexcept { return -heard.drum_angle_turns; }
 
-    // 6 Leslie Knobs in 2x3 grid
-    const std::array<std::pair<std::string_view, ExtendedParamId>, 6> kLeslieKnobs{{
-        {"6550 DRIVE", ExtendedParamId::LeslieAmpDrive},
-        {"HORN / DRUM", ExtendedParamId::LeslieHornDrumBalance},
-        {"RISE INERTIA", ExtendedParamId::LeslieRiseTime},
-        {"FALL INERTIA", ExtendedParamId::LeslieFallTime},
-        {"MIC DISTANCE", ExtendedParamId::LeslieMicDistance},
-        {"MIC SPREAD", ExtendedParamId::LeslieMicSpread},
-    }};
-    const float grid_y = ctrl_y + 48.0F;
-    const float row_h = (leslie_panel.y + leslie_panel.h - grid_y - 14.0F) * 0.5F;
-    for (std::size_t i = 0; i < 6; ++i) {
-        const float col = static_cast<float>(i % 3);
-        const float row = static_cast<float>(i / 3);
-        const auto pid = static_cast<std::uint32_t>(kLeslieKnobs[i].second);
-        const double norm = model_.norm(pid);
-        draw_knob(s, {leslie_panel.x + pad + col * (col3 + 8.0F), grid_y + row * row_h, col3, row_h - 6.0F},
-                  kLeslieKnobs[i].first, pid, norm, format_extended_parameter(pid, norm));
-    }
+// 0 VU stands for -9 dBFS peaks; the scale ends 3 dB above it.
+constexpr float kNeedlePerPeak = 1.995F;
+constexpr float kNeedleEnd = 1.06F;
+constexpr float kNeedleRate = 13.5F;    // Radians per second.
+constexpr float kNeedleDamping = 0.81F;
 
-    // Right panel: Spring Reverb + Studio Room + 3-Band EQ + Output & Limiter
-    if (s) {
-        s->gradient_v(fx_panel, kPanelTop, kPanelBot);
-        s->outline_rounded_rect(fx_panel, 6.0F, kPanelBorder);
-        s->draw_text("REVERB, MASTER EQ & OUTPUT", fx_panel.x + 14.0F, fx_panel.y + 10.0F, 15.0F, kBrass, FontFace::Serif);
-    }
+constexpr std::array<const Layer*, 2> kNeedles{&kNeedleVuLeft, &kNeedleVuRight};
 
-    float fy = fx_panel.y + 40.0F;
-    const float fw = fx_panel.w - 28.0F;
-    const float fcol3 = (fw - 16.0F) / 3.0F;
-    const float frow_h = (fx_panel.h - 64.0F) / 4.0F;
+[[nodiscard]] int needle_frame(float at) noexcept {
+    const int last = kNeedleVuLeft.frames - 1;
+    return std::clamp(static_cast<int>(std::lround(at / kNeedleEnd * static_cast<float>(last))), 0, last);
+}
 
-    auto draw_fx_row = [&](std::string_view tog_lbl, ExtendedParamId tog_id, bool tog_val,
-                           std::string_view k1_lbl, ExtendedParamId k1_id,
-                           std::string_view k2_lbl, ExtendedParamId k2_id) {
-        draw_toggle(s, {fx_panel.x + 14.0F, fy + frow_h * 0.25F, fcol3, 36.0F},
-                    tog_lbl, static_cast<std::uint32_t>(tog_id), tog_val);
-        const auto id1 = static_cast<std::uint32_t>(k1_id);
-        const auto id2 = static_cast<std::uint32_t>(k2_id);
-        draw_knob(s, {fx_panel.x + 14.0F + fcol3 + 8.0F, fy, fcol3, frow_h - 6.0F},
-                  k1_lbl, id1, model_.norm(id1), format_extended_parameter(id1, model_.norm(id1)));
-        draw_knob(s, {fx_panel.x + 14.0F + (fcol3 + 8.0F) * 2.0F, fy, fcol3, frow_h - 6.0F},
-                  k2_lbl, id2, model_.norm(id2), format_extended_parameter(id2, model_.norm(id2)));
-        fy += frow_h;
+} // namespace
+
+RotaryView::RotaryView(EditorModel& model, Lettering& lettering)
+    : PartsScreen(model, lettering, "rotary.plate",
+                  {{id(ExtendedParamId::OutputGainDb), "rotary.knob.gain", kKnobGain, Grip::Dial},
+                   {id(ExtendedParamId::EqLowDb), "rotary.knob.eq_low", kKnobEqLow, Grip::Dial},
+                   {id(ExtendedParamId::EqMidDb), "rotary.knob.eq_mid", kKnobEqMid, Grip::Dial},
+                   {id(ExtendedParamId::EqHighDb), "rotary.knob.eq_high", kKnobEqHigh, Grip::Dial},
+                   {id(ExtendedParamId::SpringReverbMix), "rotary.knob.spring_mix", kKnobSpringMix, Grip::Dial},
+                   {id(ExtendedParamId::SpringReverbDecay), "rotary.knob.spring_decay", kKnobSpringDecay, Grip::Dial},
+                   {id(ExtendedParamId::RoomReverbMix), "rotary.knob.room_mix", kKnobRoomMix, Grip::Dial},
+                   {id(ExtendedParamId::RoomReverbSize), "rotary.knob.room_size", kKnobRoomSize, Grip::Dial},
+                   {id(ExtendedParamId::LeslieMicDistance), "rotary.knob.mic_distance", kKnobMicDistance, Grip::Dial},
+                   {id(ExtendedParamId::LeslieMicSpread), "rotary.knob.mic_spread", kKnobMicSpread, Grip::Dial},
+                   {id(ExtendedParamId::LeslieAmpDrive), "rotary.knob.drive", kKnobDrive, Grip::Dial},
+                   {id(ExtendedParamId::LeslieHornDrumBalance), "rotary.knob.balance", kKnobBalance, Grip::Dial},
+                   {id(ExtendedParamId::LeslieRiseTime), "rotary.knob.rise", kKnobRise, Grip::Dial},
+                   {id(ExtendedParamId::LeslieFallTime), "rotary.knob.fall", kKnobFall, Grip::Dial},
+                   {id(ExtendedParamId::LimiterEnabled), "rotary.toggle.limiter", kToggleLimiter, Grip::Switch, 10.0F},
+                   {id(ExtendedParamId::EqEnabled), "rotary.toggle.eq", kToggleEq, Grip::Switch, 10.0F},
+                   {id(ExtendedParamId::SpringReverbEnabled), "rotary.toggle.spring", kToggleSpring, Grip::Switch, 10.0F},
+                   {id(ExtendedParamId::RoomReverbEnabled), "rotary.toggle.room", kToggleRoom, Grip::Switch, 10.0F},
+                   {id(ExtendedParamId::LeslieEnabled), "rotary.toggle.cabinet", kToggleCabinet, Grip::Switch, 10.0F},
+                   {id(ExtendedParamId::LeslieModel), "rotary.toggle.model", kToggleModel, Grip::Switch, 10.0F},
+                   {id(ExtendedParamId::LeslieSpeed), "rotary.lever", kLever, Grip::Throw, 33.0F}}) {}
+
+std::unique_ptr<RotaryView::Reels> RotaryView::read_reels(Canvas canvas) {
+    auto reels = std::make_unique<Reels>();
+    reels->canvas = canvas;
+    const auto read = [&](std::size_t r, std::string_view name, const Layer& layer) {
+        if (const auto art = load_art(name)) reels->rotors[r].fit(*art, layer, canvas);
     };
+    auto drum = std::async(std::launch::async, [&] { read(1, "rotary.drum", kDrum); });
+    read(0, "rotary.horn", kHorn);
+    drum.get();
+    return reels;
+}
 
-    draw_fx_row(model_.controls.extended.spring_reverb_enabled ? "SPRING: ON" : "SPRING: OFF",
-                ExtendedParamId::SpringReverbEnabled, model_.controls.extended.spring_reverb_enabled,
-                "SPRING MIX", ExtendedParamId::SpringReverbMix,
-                "SPRING DECAY", ExtendedParamId::SpringReverbDecay);
-    draw_fx_row(model_.controls.extended.room_reverb_enabled ? "ROOM: ON" : "ROOM: OFF",
-                ExtendedParamId::RoomReverbEnabled, model_.controls.extended.room_reverb_enabled,
-                "ROOM MIX", ExtendedParamId::RoomReverbMix,
-                "ROOM SIZE", ExtendedParamId::RoomReverbSize);
-
-    // EQ row (4 cols: EQ On, Low, Mid, High)
-    const float fcol4 = (fw - 18.0F) / 4.0F;
-    draw_toggle(s, {fx_panel.x + 14.0F, fy + frow_h * 0.25F, fcol4, 36.0F},
-                model_.controls.extended.eq_enabled ? "EQ: ON" : "EQ: OFF",
-                static_cast<std::uint32_t>(ExtendedParamId::EqEnabled), model_.controls.extended.eq_enabled);
-    for (int b = 0; b < 3; ++b) {
-        const auto pid = static_cast<std::uint32_t>(ExtendedParamId::EqLowDb) + static_cast<std::uint32_t>(b);
-        const std::array<std::string_view, 3> lbls{"EQ LOW", "EQ MID", "EQ HIGH"};
-        draw_knob(s, {fx_panel.x + 14.0F + static_cast<float>(b + 1) * (fcol4 + 6.0F), fy, fcol4, frow_h - 6.0F},
-                  lbls[static_cast<std::size_t>(b)], pid, model_.norm(pid), format_extended_parameter(pid, model_.norm(pid)));
+void RotaryView::prepare() {
+    for (Sheet& sheet : meters_) sheet.fit(canvas_);
+    if (canvas_ != placed_canvas_) placed_spread_ = -1.0F;
+    if (reels_ && reels_->canvas == canvas_) return;
+    // The first time the page waits for its rotors. While a window is dragged to
+    // size they stand still, as on the plate, until the new ones have been read.
+    if (!reels_) {
+        reels_ = read_reels(canvas_);
+    } else if (!coming_.valid()) {
+        coming_ = std::async(std::launch::async, read_reels, canvas_);
+    } else if (coming_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        reels_ = coming_.get();
+        for (Rotor& rotor : rotors_) rotor.fresh = true;
     }
-    fy += frow_h;
+}
 
-    // Output row: Limiter, Output Gain, L/R Stereo Meters
-    draw_toggle(s, {fx_panel.x + 14.0F, fy + frow_h * 0.25F, fcol3, 36.0F},
-                model_.controls.extended.limiter_enabled ? "LIMITER: ON" : "LIMITER: OFF",
-                static_cast<std::uint32_t>(ExtendedParamId::LimiterEnabled), model_.controls.extended.limiter_enabled);
-    const auto out_id = static_cast<std::uint32_t>(ExtendedParamId::OutputGainDb);
-    draw_knob(s, {fx_panel.x + 14.0F + fcol3 + 8.0F, fy, fcol3, frow_h - 6.0F},
-              "OUTPUT GAIN", out_id, model_.norm(out_id), format_extended_parameter(out_id, model_.norm(out_id)));
-    if (s) {
-        const Rect mr{fx_panel.x + 14.0F + (fcol3 + 8.0F) * 2.0F, fy + 16.0F, fcol3, frow_h - 32.0F};
-        s->fill_rounded_rect(mr, 4.0F, {16, 16, 15, 255});
-        s->outline_rounded_rect(mr, 4.0F, kPanelBorder);
-        const float bh = (mr.h - 14.0F) * 0.5F;
-        const float lw = std::clamp(model_.live.rotor.peak_left, 0.0F, 1.0F) * (mr.w - 12.0F);
-        const float rw = std::clamp(model_.live.rotor.peak_right, 0.0F, 1.0F) * (mr.w - 12.0F);
-        s->fill_rect({mr.x + 6.0F, mr.y + 5.0F, lw, bh}, model_.live.rotor.peak_left > 0.92F ? kRed : kGreen);
-        s->fill_rect({mr.x + 6.0F, mr.y + 9.0F + bh, rw, bh}, model_.live.rotor.peak_right > 0.92F ? kRed : kGreen);
-        s->draw_text_centered("STEREO PEAK", {mr.x, fy, mr.w, 16.0F}, 10.5F, kMuted);
+void RotaryView::settle() {
+    const auto& heard = model_.live.rotor;
+    for (std::size_t r = 0; r < 2; ++r) {
+        Rotor& rotor = rotors_[r];
+        rotor.turns = r == 0 ? horn_turns(heard) : drum_turns(heard);
+        rotor.hz = 0.0;
+        rotor.to = rotor.turns * (r == 0 ? kHornFramesPerTurn : kDrumFramesPerTurn);
+        rotor.from = rotor.to;
+        needles_[r].at = std::clamp((r == 0 ? heard.peak_left : heard.peak_right) * kNeedlePerPeak, 0.0F, kNeedleEnd);
+        needles_[r].speed = 0.0F;
+        needle_frames_[r] = needle_frame(needles_[r].at);
     }
+    spread_ = static_cast<float>(model_.norm(id(ExtendedParamId::LeslieMicSpread)));
+    distance_ = static_cast<float>(model_.norm(id(ExtendedParamId::LeslieMicDistance)));
+    place_mics();
+}
+
+// --------------------------------------------------------------------- motion
+bool RotaryView::turn(Rotor& rotor, double target_hz, double heard_turns, bool heard, double frames_per_turn, double seconds) {
+    if (heard) {
+        rotor.hz = target_hz;
+    } else { // No motor, only the drag of the belt and the air.
+        rotor.hz *= std::exp(-seconds / 1.5);
+        if (std::fabs(rotor.hz) < 0.03) rotor.hz = 0.0;
+    }
+    double swept = rotor.hz * seconds;
+    if (heard) { // Lean towards the angle in the sound, too gently to be seen as a jump.
+        double behind = heard_turns - (rotor.turns + swept);
+        behind -= std::round(behind);
+        const double slack = std::fabs(rotor.hz) * seconds * 0.5;
+        swept += std::clamp(behind * 0.1, -slack, slack);
+    }
+    if (swept == 0.0 && rotor.from == rotor.to) return std::exchange(rotor.fresh, false);
+    rotor.turns += swept;
+    rotor.turns -= std::floor(rotor.turns);
+    // The shutter stays open from one picture to the next. Creeping, it is held
+    // open for a whole frame so one melts into the next.
+    const double arc = swept * frames_per_turn;
+    const double shutter = std::max(std::fabs(arc), std::min(1.0, std::fabs(arc) * 8.0));
+    rotor.to = rotor.turns * frames_per_turn;
+    rotor.from = rotor.to - std::copysign(shutter, arc);
+    return true;
+}
+
+void RotaryView::advance(float seconds, Patches& dirty) {
+    const LiveTelemetry& live = model_.live;
+    const bool news = live.blocks != last_blocks_ || live.rotor.horn_angle_turns != last_angle_;
+    last_blocks_ = live.blocks;
+    last_angle_ = live.rotor.horn_angle_turns;
+    silence_ = news ? 0.0F : silence_ + seconds;
+    const bool sounding = silence_ < 0.2F;
+    const bool heard = sounding && live.rotor.leslie_active; // Switched out, the motors lose their supply.
+    if (turn(rotors_[0], -live.rotor.horn_hz, horn_turns(live.rotor), heard, kHornFramesPerTurn, seconds)) dirty.add(art_box(kHorn.region));
+    if (turn(rotors_[1], live.rotor.drum_hz, drum_turns(live.rotor), heard, kDrumFramesPerTurn, seconds)) dirty.add(art_box(kDrum.region));
+
+    for (std::size_t m = 0; m < 2; ++m) {
+        Needle& needle = needles_[m];
+        const float peak = sounding ? (m == 0 ? live.rotor.peak_left : live.rotor.peak_right) : 0.0F;
+        const float pull = std::min(peak * kNeedlePerPeak, kNeedleEnd);
+        for (float left = seconds; left > 0.0F;) {
+            const float step = std::min(left, 0.004F);
+            left -= step;
+            needle.speed += ((pull - needle.at) * kNeedleRate - 2.0F * kNeedleDamping * needle.speed) * kNeedleRate * step;
+            needle.at += needle.speed * step;
+            if (needle.at < 0.0F || needle.at > kNeedleEnd) { // Against a stop.
+                needle.at = std::clamp(needle.at, 0.0F, kNeedleEnd);
+                needle.speed = 0.0F;
+            }
+        }
+        const int frame = needle_frame(needle.at);
+        if (frame != needle_frames_[m]) dirty.add(art_box(kNeedles[m]->region));
+        needle_frames_[m] = frame;
+    }
+
+    const auto spread = static_cast<float>(model_.norm(id(ExtendedParamId::LeslieMicSpread)));
+    const auto distance = static_cast<float>(model_.norm(id(ExtendedParamId::LeslieMicDistance)));
+    const float step = held_extra() != kNone ? 1.0F : 4.0F * seconds;
+    approach(spread_, spread, step);
+    approach(distance_, distance, step);
+    if (spread_ != placed_spread_ || distance_ != placed_distance_) {
+        for (std::size_t side = 0; side < 2; ++side) dirty.add(mic_box(side));
+        place_mics();
+        for (std::size_t side = 0; side < 2; ++side) dirty.add(mic_box(side));
+    }
+    if (held_extra() != kNone && dragged_ != 0U) tag_mic(static_cast<std::size_t>(held_extra()), dragged_);
+    if (pointed_ != kNone) { // Linger over a rotor and it tells its speed.
+        pointed_for_ += seconds;
+        if (pointed_for_ > 0.35F) {
+            const Rotor& rotor = rotors_[static_cast<std::size_t>(pointed_)];
+            const int rpm = static_cast<int>(std::lround(std::fabs(rotor.hz) * 60.0));
+            show_tag(std::to_string(rpm) + " RPM", pointed_ == 0 ? kHorn.region : kDrum.region, 0.2F);
+        }
+    }
+}
+
+// Hung over the microphone it is about.
+void RotaryView::tag_mic(std::size_t side, std::uint32_t parameter) {
+    const Box b = mics_[side].body.box();
+    const auto art = [this](int v, int origin) {
+        return static_cast<int>(std::lround(static_cast<float>(v - origin) / canvas_.scale * kArtScale));
+    };
+    show_tag(reading(parameter, model_.norm(parameter)),
+             {art(b.x0, canvas_.x), art(b.y0, canvas_.y), art(b.x1, canvas_.x), art(b.y1, canvas_.y)});
+}
+
+// ---------------------------------------------------------------- composition
+void RotaryView::place_mics() {
+    placed_spread_ = spread_;
+    placed_distance_ = distance_;
+    placed_canvas_ = canvas_;
+    if (!mic_art_) mic_art_ = load_art("rotary.mics");
+    if (!mic_art_) return;
+    const float depth = distance_depth(distance_);
+    // Nearer the camera than in its picture, a microphone is larger by this much.
+    const float scale = canvas_.scale * kArtScale * kMicDepth / (depth * kMicDensity);
+    const float y = kAxis + kFocal * kMicRise / depth;
+    const auto turned = static_cast<std::size_t>(std::lround(spread_ * static_cast<float>(kMics[0].size() - 1)));
+    for (std::size_t side = 0; side < 2; ++side) {
+        Mic& mic = mics_[side];
+        mic.x = kMicMiddle + (side == 0 ? -1.0F : 1.0F) * spread_offset(spread_);
+        mic.y = y;
+        const auto fit = [&](const Cut& c) {
+            const float to_art = kArtScale / scale;
+            Sprite s = fit_art(*mic_art_, {c.u, c.v, c.u + c.w, c.v + c.h}, mic.x * canvas_.scale * to_art + static_cast<float>(c.x),
+                               mic.y * canvas_.scale * to_art + static_cast<float>(c.y), scale);
+            s.x += canvas_.x;
+            s.y += canvas_.y;
+            return s;
+        };
+        mic.body = fit(kMics[side][turned]);
+        mic.pole = fit(kPoles[side][0]);
+    }
+}
+
+Box RotaryView::mic_box(std::size_t side) const noexcept {
+    return mics_[side].body.box().joined(mics_[side].pole.box()).clipped(canvas_.box(kRoom));
+}
+
+void RotaryView::draw_under(SoftwareSurface& surface, Box clip) {
+    for (std::size_t r = 0; r < 2 && reels_->canvas == canvas_; ++r) {
+        reels_->rotors[r].draw(surface, clip, rotors_[r].from, rotors_[r].to);
+    }
+    for (std::size_t m = 0; m < 2; ++m) {
+        const Layer& needle = *kNeedles[m];
+        if (art_box(needle.region).clipped(clip).empty()) continue;
+        const int f = needle_frames_[m];
+        draw_sprite(surface, meters_[m].get(static_cast<std::size_t>(f), needle, f, needle.region), clip);
+    }
+}
+
+void RotaryView::draw_over(SoftwareSurface& surface, Box clip) {
+    clip = clip.clipped(canvas_.box(kRoom));
+    for (const Mic& mic : mics_) {
+        draw_sprite(surface, mic.pole, clip);
+        draw_sprite(surface, mic.body, clip);
+    }
+}
+
+// -------------------------------------------------------------------- playing
+int RotaryView::find_extra(float x, float y) {
+    if (x >= kRoom.w) return kNone;
+    const int sx = canvas_.x + static_cast<int>(x * canvas_.scale);
+    const int sy = canvas_.y + static_cast<int>(y * canvas_.scale);
+    const int reach = std::max(1, static_cast<int>(4.0F * canvas_.scale)); // Thin clips and stands are hard to hit.
+    for (const std::size_t side : {std::size_t{1}, std::size_t{0}}) {
+        for (const Sprite* s : {&mics_[side].body, &mics_[side].pole}) {
+            for (int dx = -reach; dx <= reach; dx += reach) {
+                const int px = sx + dx - s->x;
+                const int py = sy - s->y;
+                if (!s->empty() && px >= 0 && py >= 0 && px < s->image.width && py < s->image.height && s->image.at(px, py)[3] > 127) {
+                    return static_cast<int>(side);
+                }
+            }
+        }
+    }
+    return kNone;
+}
+
+void RotaryView::grab_extra(int extra, float x, float y) {
+    const Mic& mic = mics_[static_cast<std::size_t>(extra)];
+    dragged_ = 0;
+    grab_x_ = x;
+    grab_y_ = y;
+    grab_dx_ = mic.x - x;
+    grab_dy_ = mic.y - y;
+}
+
+void RotaryView::drag_extra(int extra, float x, float y) {
+    if (dragged_ == 0U) { // The first few pixels say which way the stand is being moved.
+        if (std::hypot(x - grab_x_, y - grab_y_) < 3.0F) return;
+        dragged_ = std::fabs(x - grab_x_) >= std::fabs(y - grab_y_) ? id(ExtendedParamId::LeslieMicSpread)
+                                                                     : id(ExtendedParamId::LeslieMicDistance);
+        model_.begin(dragged_);
+    }
+    if (dragged_ == id(ExtendedParamId::LeslieMicSpread)) {
+        const float out = (x + grab_dx_ - kMicMiddle) * (extra == LeftMic ? -1.0F : 1.0F);
+        model_.change(dragged_, static_cast<double>((out - spread_offset(0.0F)) / (spread_offset(1.0F) - spread_offset(0.0F))));
+    } else {
+        const float depth = kFocal * kMicRise / std::max(1.0F, y + grab_dy_ - kAxis);
+        model_.change(dragged_, static_cast<double>((distance_depth(0.0F) - depth) / (distance_depth(0.0F) - distance_depth(1.0F))));
+    }
+}
+
+void RotaryView::drop_extra(int) {
+    if (dragged_ != 0U) model_.end(dragged_);
+    dragged_ = 0;
+}
+
+void RotaryView::roll_extra(int extra, int by) {
+    const std::uint32_t p = id(ExtendedParamId::LeslieMicDistance);
+    model_.set(p, model_.norm(p) + by * 0.04);
+    tag_mic(static_cast<std::size_t>(extra), p);
+}
+
+void RotaryView::hover(float x, float y) {
+    const auto inside = [&](const Box& b) {
+        return x * kArtScale >= static_cast<float>(b.x0) && x * kArtScale < static_cast<float>(b.x1) &&
+               y * kArtScale >= static_cast<float>(b.y0) && y * kArtScale < static_cast<float>(b.y1);
+    };
+    const int over = inside(kHorn.region) ? 0 : inside(kDrum.region) ? 1 : kNone;
+    if (over != pointed_) pointed_for_ = 0.0F;
+    pointed_ = over;
 }
 
 } // namespace hammond::ui
