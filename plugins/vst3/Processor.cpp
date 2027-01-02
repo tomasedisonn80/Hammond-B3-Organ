@@ -780,8 +780,7 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
                 offset, on ? PedalNoteKind::On : PedalNoteKind::Off, 0, native_channel,
                 PedalId{static_cast<std::uint8_t>(pitch - 35)}, native_velocity, note_id};
         } else {
-            // Optional single-keyboard split: notes below split point on Upper bus route to Lower.
-            std::uint8_t target_bus = static_cast<std::uint8_t>(division);
+            // Bus stays the physical input; channel and split only pick the manual.
             // The split settings in force at this note's own sample.
             ExtendedSettings split = extended_;
             for (std::size_t i = 0; i < lane_count_; ++i) {
@@ -795,14 +794,18 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
                     (void)apply_extended_parameter(split, lane.id, lane.left_value);
                 }
             }
-            if (split.midi_split_enabled && target_bus == 0 &&
-                pitch < static_cast<int32>(split.midi_split_note)) {
-                target_bus = 1;
-            }
             musical_[musical_count++] = HostNoteEvent{
                 offset, on ? HostNoteKind::On : HostNoteKind::Off,
-                target_bus, native_channel,
-                static_cast<std::uint8_t>(pitch), native_velocity, note_id};
+                static_cast<std::uint8_t>(event.busIndex), native_channel,
+                static_cast<std::uint8_t>(pitch), native_velocity, note_id,
+                midi_note_route(split, static_cast<std::uint8_t>(division),
+                                static_cast<std::uint8_t>(pitch))};
+            musical_[musical_count++] = HostNoteEvent{
+                offset, on ? HostNoteKind::On : HostNoteKind::Off,
+                static_cast<std::uint8_t>(event.busIndex), native_channel,
+                static_cast<std::uint8_t>(pitch), native_velocity, note_id,
+                midi_note_route(extended_, static_cast<std::uint8_t>(division),
+                                static_cast<std::uint8_t>(pitch))};
         }
     }
     report.translated_notes = static_cast<std::uint32_t>(musical_count);

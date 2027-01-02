@@ -1,6 +1,7 @@
 #include "NativeHarness.h"
 #include "NativePresetOracle.h"
 
+#include "hammond/ProductionParams.h"
 #include "hammond/ConsoleModel.h"
 #include "hammond/Engine.h"
 #include "hammond/Profile.h"
@@ -293,6 +294,30 @@ void musical_ownership(const std::string& bundle, const RuntimeProfile& profile,
     (void)session.process(1024, nullptr, {}, nullptr, "complete release travel");
     check(session.engine.active_key_count() == 0 && session.engine.active_pedal_count() == 0,
           "reference fixture did not release every target");
+}
+
+// The split changes while each key is held: the release must still reach the
+// manual the press played, with and without a host note identity.
+void split_change_releases(const std::string& bundle, const RuntimeProfile& profile, double rate) {
+    for (const int32 identity : {-1, 7}) {
+        for (const bool enable : {true, false}) {
+            ReferenceSession session(bundle, profile, rate);
+            const auto split = static_cast<sv::ParamID>(ExtendedParamId::MidiSplitEnabled);
+            ParameterChanges before;
+            before.add_queue(split).points = {{0, enable ? 0.0 : 1.0}};
+            EventList press;
+            press.events = {note_on(0, 48, 0, 0, identity)};
+            const auto manual = enable ? Manual::Upper : Manual::Lower;
+            const std::array<Event, 1> down{{key(0, manual, 48, true)}};
+            (void)session.process(512, &press, down, &before, "press before split change");
+            ParameterChanges after;
+            after.add_queue(split).points = {{0, enable ? 1.0 : 0.0}};
+            EventList release;
+            release.events = {note_off(0, 48, 0, 0, identity)};
+            const std::array<Event, 1> up{{key(0, manual, 48, false)}};
+            (void)session.process(1024, &release, up, &after, "release after split change");
+        }
+    }
 }
 
 void output_and_lifecycle(const std::string& bundle, const RuntimeProfile& profile, double rate) {
@@ -952,6 +977,7 @@ int main(int argc, char* argv[]) {
         for (const double rate : {44100.0, 48000.0, 96000.0}) {
             isolated_divisions(bundle, profile, rate);
             musical_ownership(bundle, profile, rate);
+            split_change_releases(bundle, profile, rate);
             output_and_lifecycle(bundle, profile, rate);
             boundary_automation(bundle, profile, rate);
             partition_curves(bundle, profile, rate);
