@@ -250,6 +250,11 @@ target_link_libraries(hammond_reference_render PRIVATE hammond_core)
 hammond_configure_target(hammond_reference_render)
 add_dependencies(hammond_reference_render hammond_profile)
 
+add_executable(hammond_preset_levels tools/preset_levels.cpp)
+target_link_libraries(hammond_preset_levels PRIVATE hammond_core)
+hammond_configure_target(hammond_preset_levels)
+add_dependencies(hammond_preset_levels hammond_profile)
+
 # All offline tools receive lossless Windows argv through wmain. Keep this
 # executable-only startup option away from the core, tests and optional plugin.
 if(MINGW)
@@ -344,6 +349,12 @@ if(BUILD_TESTING)
             target_link_options(${test_name} PRIVATE /STACK:8388608)
         endif()
         add_test(NAME ${test_name} COMMAND ${test_name})
+        if(test_name STREQUAL "test_preset_headroom")
+            target_compile_definitions(${test_name} PRIVATE
+                HAMMOND_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples/reference")
+            # Renders every preset through the whole engine.
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500)
+        endif()
         if(HAMMOND_ENABLE_SANITIZERS AND test_name MATCHES "^test_(audio_render|leslie_circuit|leslie_rotors)$")
             # The Leslie circuit solve is many times slower under the sanitizers.
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500)
