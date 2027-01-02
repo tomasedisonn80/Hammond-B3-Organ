@@ -66,10 +66,40 @@ add_library(hammond_core STATIC ${HAMMOND_CORE_SOURCES})
 target_include_directories(hammond_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 hammond_configure_target(hammond_core)
 
-add_library(hammond_ui STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/SoftwareSurface.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/ConsoleEditor.cpp")
-target_link_libraries(hammond_ui PUBLIC hammond_core)
+# Interface artwork: every file in assets/ui/art becomes one generated source,
+# so the plugin needs no files beside it. tools/ui3d renders the artwork.
+set(HAMMOND_UI_EMBED "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_ui_art.py")
+set(HAMMOND_UI_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/ui")
+file(GLOB HAMMOND_UI_ART CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/ui/art/*.jpg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/ui/art/*.alpha")
+set(HAMMOND_UI_ART_NAMES "")
+set(HAMMOND_UI_ART_SOURCES "")
+foreach(art IN LISTS HAMMOND_UI_ART)
+    get_filename_component(art_name "${art}" NAME)
+    set(art_source "${HAMMOND_UI_GENERATED_DIR}/${art_name}.cpp")
+    add_custom_command(
+        OUTPUT "${art_source}"
+        COMMAND "${Python3_EXECUTABLE}" "${HAMMOND_UI_EMBED}" --file "${art}" --output "${art_source}"
+        DEPENDS "${HAMMOND_UI_EMBED}" "${art}"
+        COMMENT "Embedding ${art_name}"
+        VERBATIM)
+    list(APPEND HAMMOND_UI_ART_NAMES "${art_name}")
+    list(APPEND HAMMOND_UI_ART_SOURCES "${art_source}")
+endforeach()
+set(HAMMOND_UI_INDEX "${HAMMOND_UI_GENERATED_DIR}/ArtIndex.cpp")
+# Rewritten when the list of files changes: the list is part of the command.
+add_custom_command(
+    OUTPUT "${HAMMOND_UI_INDEX}"
+    COMMAND "${Python3_EXECUTABLE}" "${HAMMOND_UI_EMBED}" --index "${HAMMOND_UI_INDEX}" ${HAMMOND_UI_ART_NAMES}
+    DEPENDS "${HAMMOND_UI_EMBED}"
+    COMMENT "Indexing interface artwork"
+    VERBATIM)
+
+file(GLOB HAMMOND_UI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/*.cpp")
+add_library(hammond_ui STATIC ${HAMMOND_UI_SOURCES} "${HAMMOND_UI_INDEX}" ${HAMMOND_UI_ART_SOURCES})
+find_package(Threads REQUIRED) # Pages read their artwork on several threads.
+target_link_libraries(hammond_ui PUBLIC hammond_core PRIVATE Threads::Threads)
 target_include_directories(hammond_ui
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/apps/standalone")

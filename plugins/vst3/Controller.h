@@ -2,6 +2,7 @@
 
 #include "hammond/ControlState.h"
 #include "hammond/FactoryPresets.h"
+#include "hammond/LiveTelemetry.h"
 #include "hammond/ParameterBridge.h"
 #include "hammond/ProductionParams.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
@@ -66,6 +67,11 @@ public:
     void send_editor_note(Manual manual, std::uint8_t midi_note, bool pressed);
     void send_editor_pedal(std::uint8_t midi_note, bool pressed); // MIDI 36..60
     [[nodiscard]] std::size_t current_program() const noexcept;
+    // Asks the processor for the rotors, meters and held keys; the answer lands
+    // in live_telemetry(), usually before this returns.
+    void request_live_telemetry();
+    [[nodiscard]] const LiveTelemetry& live_telemetry() const noexcept { return live_; }
+    Steinberg::tresult PLUGIN_API notify(Steinberg::Vst::IMessage* message) override;
     // Open editors, refreshed when the host changes a parameter (UI thread).
     void add_view(EditorView* view);
     void remove_view(EditorView* view) noexcept;
@@ -76,6 +82,7 @@ private:
     void send_note_message(unsigned division, std::uint8_t midi_note, bool pressed);
 
     std::vector<EditorView*> views_{};
+    LiveTelemetry live_{};
     bool initialized_{false};
     std::array<double, kTotalProductionParameterCount> values_{};
     ControlSnapshot cached_console_{};

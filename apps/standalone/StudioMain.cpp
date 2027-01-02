@@ -37,7 +37,7 @@ struct AudioBridge {
     ProductionControls controls{};
     bool controls_dirty{false};
     std::atomic<bool> audio_running{false};
-    RotorTelemetry telemetry{};
+    LiveTelemetry live{};
     std::array<float, kHardMaxBlockFrames> left{};
     std::array<float, kHardMaxBlockFrames> right{};
 
@@ -64,9 +64,9 @@ struct AudioBridge {
         controls_dirty = true;
     }
 
-    RotorTelemetry read_telemetry() {
+    LiveTelemetry read_live() {
         std::lock_guard<std::mutex> lock(mutex);
-        return telemetry;
+        return live;
     }
 };
 
@@ -127,7 +127,9 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
             out[i * 2U + 1U] = bridge->right[i];
         }
         if (std::unique_lock<std::mutex> lock(bridge->mutex, std::try_to_lock); lock.owns_lock()) {
-            bridge->telemetry = bridge->engine.telemetry();
+            bridge->live.rotor = bridge->engine.telemetry();
+            bridge->live.keys = held_keys(bridge->engine.dry_engine());
+            ++bridge->live.blocks;
         }
     } else {
         std::fill_n(out, static_cast<std::size_t>(frames) * 2U, 0.0F);
@@ -169,7 +171,8 @@ int keycode_to_midi(SDL_Keycode key) noexcept {
 
 int main(int argc, char** argv) {
     int width = 1280;
-    int height = 820;
+    int height = 800;
+    EditorTab screen = EditorTab::Play;
     std::size_t initial_preset = 0;
     std::string screenshot_path;
     bool headless_smoke = false;
@@ -203,6 +206,13 @@ int main(int argc, char** argv) {
             initial_preset = static_cast<std::size_t>(std::strtoul(argv[++i], nullptr, 10));
         } else if (arg == "--screenshot" && i + 1 < argc) {
             screenshot_path = argv[++i];
+        } else if (arg == "--screen" && i + 1 < argc) { // With --screenshot: which page.
+            const std::string_view page(argv[++i]);
+            screen = page == "leslie" ? EditorTab::RotaryFx : page == "setup" ? EditorTab::SetupMidi
+                   : page == "presets" ? EditorTab::Presets : EditorTab::Play;
+        } else if (arg == "--retina") { // Twice the pixels, as on a high-density display.
+            width = 2560;
+            height = 1600;
         } else if (arg == "--headless-smoke") {
             headless_smoke = true;
         }
@@ -251,6 +261,7 @@ int main(int argc, char** argv) {
     if (headless_smoke || !screenshot_path.empty()) {
         SoftwareSurface surface{};
         surface.resize(width, height);
+        editor.set_tab(screen);
         editor.render(surface);
         if (!screenshot_path.empty()) {
             std::string err;
@@ -358,10 +369,30 @@ int main(int argc, char** argv) {
     };
     editor.set_callbacks(std::move(cb));
 
+    // The picture is drawn at the display's own resolution, up to the artwork's.
     SoftwareSurface surface{};
-    surface.resize(width, height);
-    SDL_Texture* tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
-                                         SDL_TEXTUREACCESS_STREAMING, width, height);
+    SDL_Texture* tex = nullptr;
+    float pixels_per_point = 1.0F;
+    const auto fit_window = [&]() {
+        SDL_GetWindowSize(window, &width, &height);
+        int pixel_w = width;
+        int pixel_h = height;
+        (void)SDL_GetRendererOutputSize(renderer, &pixel_w, &pixel_h);
+        const float shrink = std::min({1.0F, 2560.0F / static_cast<float>(pixel_w), 1600.0F / static_cast<float>(pixel_h)});
+        surface.resize(std::max(1, static_cast<int>(static_cast<float>(pixel_w) * shrink)),
+                       std::max(1, static_cast<int>(static_cast<float>(pixel_h) * shrink)));
+        pixels_per_point = static_cast<float>(surface.width()) / static_cast<float>(std::max(1, width));
+        if (tex) SDL_DestroyTexture(tex);
+        tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
+                                surface.width(), surface.height());
+    };
+    SDL_SetWindowMinimumSize(window, 800, 500);
+    fit_window();
+    const auto pointer = [&](auto action, int x, int y) {
+        (editor.*action)(static_cast<float>(x) * pixels_per_point, static_cast<float>(y) * pixels_per_point,
+                         surface.width(), surface.height());
+    };
+    std::uint64_t last_frame = SDL_GetPerformanceCounter();
 
     bool running = true;
     while (running) {
@@ -370,18 +401,15 @@ int main(int argc, char** argv) {
             if (ev.type == SDL_QUIT) {
                 running = false;
             } else if (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
-                width = std::clamp(ev.window.data1, 960, 2560);
-                height = std::clamp(ev.window.data2, 640, 1600);
-                surface.resize(width, height);
-                if (tex) SDL_DestroyTexture(tex);
-                tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
-                                        SDL_TEXTUREACCESS_STREAMING, width, height);
+                fit_window();
+            } else if (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_LEAVE) {
+                editor.mouse_leave();
             } else if (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT) {
-                editor.mouse_down(static_cast<float>(ev.button.x), static_cast<float>(ev.button.y), width, height);
-            } else if (ev.type == SDL_MOUSEMOTION && (ev.motion.state & SDL_BUTTON_LMASK)) {
-                editor.mouse_move(static_cast<float>(ev.motion.x), static_cast<float>(ev.motion.y), width, height);
+                pointer(&ConsoleEditor::mouse_down, ev.button.x, ev.button.y);
+            } else if (ev.type == SDL_MOUSEMOTION) {
+                pointer(&ConsoleEditor::mouse_move, ev.motion.x, ev.motion.y);
             } else if (ev.type == SDL_MOUSEBUTTONUP && ev.button.button == SDL_BUTTON_LEFT) {
-                editor.mouse_up(static_cast<float>(ev.button.x), static_cast<float>(ev.button.y), width, height);
+                pointer(&ConsoleEditor::mouse_up, ev.button.x, ev.button.y);
             } else if (ev.type == SDL_MOUSEWHEEL) {
                 editor.mouse_wheel(static_cast<float>(ev.wheel.y));
             } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat) {
@@ -461,14 +489,23 @@ int main(int argc, char** argv) {
             }
         }
 
-        editor.set_state(controls, bridge.read_telemetry());
-        editor.render(surface);
-        if (tex) {
-            SDL_UpdateTexture(tex, nullptr, surface.rgba_data(), width * 4);
-            SDL_RenderCopy(renderer, tex, nullptr, nullptr);
+        const std::uint64_t now = SDL_GetPerformanceCounter();
+        const double seconds = static_cast<double>(now - last_frame) / static_cast<double>(SDL_GetPerformanceFrequency());
+        last_frame = now;
+        const LiveTelemetry live = bridge.read_live();
+        editor.set_state(controls, live.rotor);
+        editor.set_live(live);
+        const Rect moved = editor.animate(surface, seconds);
+        if (tex && moved.w > 0.0F && moved.h > 0.0F) {
+            const SDL_Rect area{static_cast<int>(moved.x), static_cast<int>(moved.y),
+                                static_cast<int>(moved.w), static_cast<int>(moved.h)};
+            SDL_UpdateTexture(tex, &area, surface.rgba_data() + (area.y * surface.width() + area.x) * 4,
+                              surface.width() * 4);
         }
-        SDL_RenderPresent(renderer);
-        SDL_Delay(16);
+        if (tex) SDL_RenderCopy(renderer, tex, nullptr, nullptr);
+        SDL_RenderPresent(renderer); // Waits for the display where it can.
+        const auto spent = (SDL_GetPerformanceCounter() - now) * 1000U / SDL_GetPerformanceFrequency();
+        if (spent < 15U) SDL_Delay(static_cast<Uint32>(15U - spent));
     }
 
     if (audio_dev != 0) SDL_CloseAudioDevice(audio_dev);

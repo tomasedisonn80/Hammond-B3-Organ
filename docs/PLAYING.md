@@ -22,13 +22,14 @@ wire). In the plugin the factory presets are also the host's preset list, and th
 bypass button silences the organ. Turning the plugin off and on releases all held notes and
 clears the reverb and Leslie tails.
 
-The play screen has the two pedal drawbars and a 25-note pedalboard under the manuals.
+The console page has the two pedal drawbars and the 25-note pedalboard under the manuals.
 
 ## Studio app (`hammond_b3_studio`)
 A MIDI keyboard is picked up automatically when built with `HAMMOND_ENABLE_MIDI=ON`.
 `--list-devices`, `--midi-port NAME` and `--audio-device NAME` choose hardware.
+`--screenshot FILE.bmp` saves a picture and exits; add `--screen console|leslie|setup|presets` and `--retina` for twice the size.
 F9 starts MIDI learn: move an on-screen control, then a hardware control.
-F5 or "Save current" in the preset browser saves a user preset. The last sound is restored at start.
+F5, or the Save key on the Presets page, saves a user preset. The last sound is restored at start.
 
 User presets are `.b3preset` files in the `HammondB3Organ/presets` folder of your
 configuration directory (`HAMMOND_B3_DATA_DIR` overrides it). The studio app and the plugin share them.

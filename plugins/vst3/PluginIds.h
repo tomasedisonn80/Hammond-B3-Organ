@@ -24,6 +24,11 @@ inline constexpr char kPluginUrl[] =
 inline constexpr const char* kEditorNoteMessageId = "hammond.editor.note";
 inline constexpr const char* kEditorNoteAttribute = "note";
 
+// An open editor asks for the moving parts; the processor answers with the same
+// message holding one LiveTelemetry. Both ends run off the audio thread.
+inline constexpr const char* kLiveTelemetryMessageId = "hammond.editor.live";
+inline constexpr const char* kLiveTelemetryAttribute = "live";
+
 // Discrete VST3 step for the factory preset parameter.
 [[nodiscard]] constexpr std::size_t program_index(double normalized) noexcept {
     if (!(normalized > 0.0)) return 0;

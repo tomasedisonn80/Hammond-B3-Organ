@@ -1,14 +1,19 @@
 // Player controls through the real bundle: Leslie switch, program change, host
 // presets, bypass, pedals and reset on deactivation.
 #include "NativeHarness.h"
+#include "../PluginIds.h"
 #include "hammond/FactoryPresets.h"
+#include "hammond/LiveTelemetry.h"
 #include "hammond/Playability.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/vst/ivstunits.h"
+#include "public.sdk/source/vst/hosting/hostclasses.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -153,14 +158,89 @@ void bypass_and_reset(NativePlugin& plugin) {
     require(run_blocks(plugin, 40) > 0.01F, "the organ plays again after reset");
 }
 
+// Stands in for the editor's side of the connection and keeps the last answer.
+class EditorEnd final : public sv::IConnectionPoint {
+public:
+    LiveTelemetry live{};
+    int answers{0};
+
+    Steinberg::tresult PLUGIN_API connect(sv::IConnectionPoint*) override { return Steinberg::kResultOk; }
+    Steinberg::tresult PLUGIN_API disconnect(sv::IConnectionPoint*) override { return Steinberg::kResultOk; }
+    Steinberg::tresult PLUGIN_API notify(sv::IMessage* message) override {
+        const void* bytes = nullptr;
+        Steinberg::uint32 size = 0;
+        if (std::strcmp(message->getMessageID(), vst3::kLiveTelemetryMessageId) != 0 ||
+            message->getAttributes()->getBinary(vst3::kLiveTelemetryAttribute, bytes, size) !=
+                Steinberg::kResultOk ||
+            size != sizeof live) {
+            return Steinberg::kResultFalse;
+        }
+        std::memcpy(&live, bytes, sizeof live);
+        ++answers;
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API queryInterface(const Steinberg::TUID, void** object) override {
+        *object = nullptr;
+        return Steinberg::kNoInterface;
+    }
+    Steinberg::uint32 PLUGIN_API addRef() override { return 1; }
+    Steinberg::uint32 PLUGIN_API release() override { return 1; }
+};
+
+// The moving parts an open editor draws: rotors, meters and held keys.
+void live_telemetry(NativePlugin& plugin, EditorEnd& editor) {
+    Steinberg::FUnknownPtr<sv::IConnectionPoint> component(plugin.component);
+    require(component != nullptr, "the component takes messages");
+    require_ok(component->connect(&editor), "connect");
+    auto request = Steinberg::owned(new sv::HostMessage);
+    request->setMessageID(vst3::kLiveTelemetryMessageId);
+    const auto ask = [&] {
+        const int before = editor.answers;
+        require_ok(component->notify(request), "telemetry request");
+        require(editor.answers == before + 1, "one answer per request");
+        return editor.live;
+    };
+
+    set(plugin, kProgramParamId, 0.0); // The harness starts with the effects bypassed.
+    set(plugin, kLeslieSwitchParamId, 0.0);
+    (void)ask();
+    EventList notes;
+    notes.events = {note_on(0, 36), note_on(0, 96), note_on(1, 60), note_on(2, 37)};
+    (void)run(plugin, &notes);
+    const float loudest = run_blocks(plugin, 4);
+    const auto slow = ask();
+    require(slow.keys.upper == (1ULL | (1ULL << 60)), "upper keys held");
+    require(slow.keys.lower == (1ULL << 24), "lower key held");
+    require(slow.keys.pedals == 2U, "pedal held");
+    require(slow.rotor.leslie_active && slow.rotor.peak_left > 0.0F, "meters move");
+    require(std::max(slow.rotor.peak_left, slow.rotor.peak_right) >= loudest, "peak covers the block");
+    const auto quiet = ask();
+    require(quiet.blocks == slow.blocks && quiet.rotor.peak_left == 0.0F,
+            "a stopped host shows as a stopped count and no level");
+
+    set(plugin, kLeslieSwitchParamId, 1.0);
+    (void)run_blocks(plugin, 400);
+    const auto fast = ask();
+    require(fast.blocks != slow.blocks, "the block count advances");
+    require(fast.rotor.horn_hz > slow.rotor.horn_hz + 3.0, "the horn speeds up");
+
+    notes.events = {note_off(0, 36), note_off(0, 96), note_off(1, 60), note_off(2, 37)};
+    (void)run(plugin, &notes);
+    require(ask().keys == HeldKeys{}, "released keys clear");
+    set(plugin, kLeslieSwitchParamId, 0.0);
+    require_ok(component->disconnect(&editor), "disconnect");
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
     if (argc < 2) return EXIT_FAILURE;
+    EditorEnd editor; // Outlives the plugin that may still point at it.
     try {
         NativePlugin plugin(argv[1]);
         plugin.start(48000.0, kFrames);
         controller_surface(plugin);
+        live_telemetry(plugin, editor);
         leslie_switch(plugin);
         program_change(plugin);
         set(plugin, kProgramParamId, 0.0);

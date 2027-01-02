@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hammond/HostTimeline.h"
+#include "hammond/LiveTelemetry.h"
 #include "hammond/ProductionEngine.h"
 #include "hammond/ProductionParams.h"
 #include "hammond/StateExchange.h"
@@ -175,6 +176,8 @@ private:
     std::array<std::uint32_t, 64> editor_notes_{};
     std::atomic<std::uint32_t> note_write_{0};
     std::atomic<std::uint32_t> note_read_{0};
+    // What the editor shows moving, published once per block.
+    LiveTelemetryMailbox live_{};
     [[nodiscard]] Steinberg::tresult reset_processing_state() noexcept;
 
     ControlSnapshot program_console_{};
