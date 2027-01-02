@@ -53,6 +53,8 @@ private:
     };
 
     void prepare(const Canvas& canvas);
+    // Cuts a few more poses for this window size, and lets the artwork go after the last.
+    void cut_ahead();
     [[nodiscard]] Pose target() const;
     [[nodiscard]] bool approach(const Pose& goal, float seconds);
     void paint(SoftwareSurface& surface, Box clip);
@@ -72,6 +74,8 @@ private:
     [[nodiscard]] Box tag_box() const noexcept;
     void draw_tag(SoftwareSurface& surface, Box clip);
 
+    [[nodiscard]] std::array<Sheet*, 14> sheets() noexcept;
+
     Sheet plate_, shade_, bars_, pedals_, swell_, tag_;
     std::array<Sheet, 2> keys_;
     Sheet tabs_left_, tabs_right_, knob_, toggles_, lever_, pots_;
@@ -80,7 +84,8 @@ private:
     std::array<std::uint32_t, 2> preset_ids_{};
     std::uint32_t swell_id_{0};
 
-    Canvas canvas_{};
+    Canvas canvas_{0.0F, 0, 0};
+    std::size_t ahead_{0}; // Poses cut so far.
     Pose pose_{};
     Part held_{};
     bool moved_{false};

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <future>
 #include <numbers>
 
 namespace hammond::ui {
@@ -98,12 +99,55 @@ PlayView::PlayView(EditorModel& model, Lettering& lettering)
     swell_id_ = console_param_id(EventType::Expression, Manual::Upper, 0);
 }
 
+std::array<Sheet*, 14> PlayView::sheets() noexcept {
+    return {&keys_[0], &keys_[1], &bars_, &plate_, &pedals_, &shade_, &swell_, &pots_,
+            &tabs_left_, &tabs_right_, &knob_, &toggles_, &lever_, &tag_};
+}
+
 void PlayView::prepare(const Canvas& canvas) {
+    if (canvas == canvas_) return;
     canvas_ = canvas;
-    for (Sheet* sheet : {&plate_, &shade_, &bars_, &pedals_, &swell_, &tag_, &keys_[0], &keys_[1], &tabs_left_,
-                         &tabs_right_, &knob_, &toggles_, &lever_, &pots_}) {
-        sheet->fit(canvas);
+    ahead_ = 0;
+    const auto all = sheets();
+    for (Sheet* sheet : all) sheet->fit(canvas);
+    std::array<std::future<void>, 4> reading; // Decoding is most of the time it takes to open.
+    for (std::size_t hand = 0; hand < reading.size(); ++hand) {
+        reading[hand] = std::async(std::launch::async, [&all, hand] {
+            for (std::size_t i = hand; i < all.size(); i += 4U) all[i]->load();
+        });
     }
+    for (auto& hand : reading) hand.get();
+}
+
+void PlayView::cut_ahead() {
+    // Keys, then drawbars with their shadows, pedals, swell and knobs; the switches are few enough to wait.
+    constexpr std::size_t kKeyCuts = 2U * kKeys * kKeyFrames;
+    constexpr std::size_t kBarPoses = kBarCount * kBarFrames;
+    constexpr std::size_t kPedalCuts = kPedals * 3U;
+    constexpr std::size_t kSwellPoses = kSwellCuts[0].size();
+    constexpr auto kPotPoses = static_cast<std::size_t>(kPots.frames);
+    constexpr std::size_t kAll = kKeyCuts + kBarPoses + kPedalCuts + kSwellPoses + 2U * kPotPoses;
+    if (ahead_ > kAll) return;
+    for (int n = 0; n < 10 && ahead_ < kAll; ++n) {
+        std::size_t at = ahead_++;
+        if (at < kKeyCuts) {
+            (void)key_sprite(at / (kKeys * kKeyFrames), at / kKeyFrames % kKeys, static_cast<int>(at % kKeyFrames));
+        } else if ((at -= kKeyCuts) < kBarPoses) {
+            (void)bar_sprite(at / kBarFrames, static_cast<int>(at % kBarFrames));
+            (void)bar_shade(at / kBarFrames, static_cast<int>(at % kBarFrames));
+        } else if ((at -= kBarPoses) < kPedalCuts) {
+            (void)pedal_sprite(at / 3U, static_cast<int>(at % 3U));
+        } else if ((at -= kPedalCuts) < kSwellPoses) {
+            (void)swell_sprite(static_cast<int>(at));
+        } else {
+            at -= kSwellPoses;
+            const int frame = static_cast<int>(at % kPotPoses);
+            (void)pots_.get(at, kPots, frame, kPotCuts[at / kPotPoses]);
+        }
+    }
+    if (ahead_ < kAll) return;
+    ++ahead_;
+    for (Sheet* sheet : sheets()) sheet->rest();
 }
 
 // ------------------------------------------------------------------- motion
@@ -273,6 +317,7 @@ void PlayView::render(SoftwareSurface& surface, const Canvas& canvas, bool settl
 
 Box PlayView::animate(SoftwareSurface& surface, const Canvas& canvas, double seconds) {
     prepare(canvas);
+    cut_ahead();
     const Pose before = pose_;
     const std::string text_before = tag_text_;
     const Box tag_before = tag_box();
