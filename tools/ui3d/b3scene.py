@@ -58,30 +58,31 @@ def reset(samples=256, scale=1.0, size=MASTER):
     return s
 
 
+def area(name, loc, target, size, power, kelvin_rgb, spread=180):
+    d = bpy.data.lights.new(name, "AREA")
+    d.shape = "RECTANGLE"
+    d.size, d.size_y = size
+    d.energy = power
+    d.color = kelvin_rgb
+    d.spread = math.radians(spread)
+    o = bpy.data.objects.new(name, d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    o.rotation_euler = (mathutils.Vector(target) - mathutils.Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    o.visible_camera = False
+    return o
+
+
 def lights(strength=1.0):
     """The room: a large warm soft source above and behind, a dim cool fill."""
-    def area(name, loc, target, size, power, kelvin_rgb, spread=180):
-        d = bpy.data.lights.new(name, "AREA")
-        d.shape = "RECTANGLE"
-        d.size, d.size_y = size
-        d.energy = power * strength
-        d.color = kelvin_rgb
-        d.spread = math.radians(spread)
-        o = bpy.data.objects.new(name, d)
-        bpy.context.scene.collection.objects.link(o)
-        o.location = loc
-        o.rotation_euler = (mathutils.Vector(target) - mathutils.Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-        o.visible_camera = False
-        return o
-
     warm, neutral, cool = (1.0, 0.80, 0.58), (1.0, 0.91, 0.79), (0.72, 0.84, 1.0)
     # Low and behind, just under the angle that flat lacquer mirrors to the player:
     # edges and curves catch it, black parts stay black.
-    area("key", (-0.45, 1.75, 0.88), (0.0, 0.10, 0.0), (1.7, 0.40), 30, warm)
+    area("key", (-0.45, 1.75, 0.88), (0.0, 0.10, 0.0), (1.7, 0.40), 30 * strength, warm)
     # Shape: raking light from the upper left that draws the shadows of keys and drawbars.
-    area("rake", (-1.5, 0.10, 1.45), (0.05, 0.1, 0.0), (0.45, 0.45), 34, neutral, 120)
+    area("rake", (-1.5, 0.10, 1.45), (0.05, 0.1, 0.0), (0.45, 0.45), 34 * strength, neutral, 120)
     # Fill from the player's right shoulder.
-    area("fill", (1.3, -1.6, 1.5), (0.0, -0.1, -0.1), (1.4, 1.0), 13, cool)
+    area("fill", (1.3, -1.6, 1.5), (0.0, -0.1, -0.1), (1.4, 1.0), 13 * strength, cool)
     w = bpy.data.worlds.new("room")
     bpy.context.scene.world = w
     w.use_nodes = True
@@ -121,8 +122,9 @@ def render(path, region=None):
     r.use_crop_to_border = region is not None
     if region:
         x0, y0, x1, y1 = region
-        r.border_min_x, r.border_max_x = x0 / r.resolution_x, x1 / r.resolution_x
-        r.border_min_y, r.border_max_y = 1 - y1 / r.resolution_y, 1 - y0 / r.resolution_y
+        # Blender truncates to whole pixels, so aim inside the pixel, not at its edge.
+        r.border_min_x, r.border_max_x = (x0 + 0.25) / r.resolution_x, (x1 + 0.25) / r.resolution_x
+        r.border_min_y, r.border_max_y = 1 - (y1 - 0.25) / r.resolution_y, 1 - (y0 - 0.25) / r.resolution_y
     r.filepath = path
     bpy.ops.render.render(write_still=True)
 
@@ -334,7 +336,7 @@ def mat(name):
         "walnut_z": lambda: wood("walnut_z", axis="Z"),
         "maple": lambda: wood("maple", axis="Y", dark=(0.19, 0.090, 0.034), mid=(0.36, 0.20, 0.085),
                               light=(0.50, 0.31, 0.15), gloss=0.30, coat=0.55, wear=0.0, pore=0.35),
-        "ivory": lambda: plastic("ivory", (0.760, 0.675, 0.500), 0.17, grime=0.13, sss=0.18, mottling=0.03, vary=0.10),
+        "ivory": lambda: plastic("ivory", (0.760, 0.675, 0.500), 0.17, grime=0.20, sss=0.18, mottling=0.03, vary=0.10),
         "tablet": lambda: plastic("tablet", (0.775, 0.700, 0.535), 0.21, grime=0.14, sss=0.15, mottling=0.03, vary=0.06),
         "bakelite": lambda: plastic("bakelite", (0.0060, 0.0056, 0.0054), 0.13, scratch=0.9, edge_light=0.10),
         "brown": lambda: plastic("brown", (0.034, 0.0115, 0.0065), 0.19, scratch=0.8, edge_light=0.12),

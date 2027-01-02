@@ -353,7 +353,7 @@ int main(int argc, char** argv) {
     editor.set_active_preset(0);
     editor.set_state(jazz.controls, RotorTelemetry{0.15, 0.42, 6.67, 5.70, 0.72F, 0.68F, true});
     SoftwareSurface surf{};
-    surf.resize(1280, 820);
+    surf.resize(1280, 800);
 
     const std::array<std::pair<EditorTab, const char*>, 4> views{{
         {EditorTab::Play, "ui_play.bmp"},
