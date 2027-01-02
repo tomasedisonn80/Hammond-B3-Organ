@@ -47,8 +47,10 @@ function(hammond_configure_target target)
         message(WARNING "No strict warning configuration is defined for ${CMAKE_CXX_COMPILER_ID}.")
     endif()
     if(HAMMOND_ENABLE_SANITIZERS)
+        # -O1 keeps every check; unoptimized, the full-engine render tests do
+        # not finish inside their time limits.
         target_compile_options(${target} PRIVATE
-            -fsanitize=address,undefined -fno-omit-frame-pointer)
+            -fsanitize=address,undefined -fno-omit-frame-pointer -O1)
         # A static core's consumers also need the sanitizer runtime at link time.
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endif()
@@ -354,6 +356,9 @@ if(BUILD_TESTING)
                 HAMMOND_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples/reference")
             # Renders every preset through the whole engine.
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500)
+            if(HAMMOND_ENABLE_SANITIZERS)
+                set_tests_properties(${test_name} PROPERTIES TIMEOUT 2100)
+            endif()
         endif()
         if(HAMMOND_ENABLE_SANITIZERS AND test_name MATCHES "^test_(audio_render|leslie_circuit|leslie_rotors)$")
             # The Leslie circuit solve is many times slower under the sanitizers.

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -111,7 +112,9 @@ inline Measurement render(const RuntimeProfile& profile, ProductionControls cont
     controls.console.expression = scenario.kind == Kind::DenseHeel ? 0.0 : 1.0;
     if (scenario.kind == Kind::DenseFast) controls.extended.leslie_speed = LeslieSpeed::Fast;
     Measurement m{};
-    ProductionEngine engine;
+    // On the heap: callers may render from threads with small stacks.
+    const auto owner = std::make_unique<ProductionEngine>();
+    ProductionEngine& engine = *owner;
     if (engine.prepare(profile, {kRate, kBlock, 9, 0}) != Status::Ok ||
         !engine.restore_production_controls(controls)) {
         m.finite = false;

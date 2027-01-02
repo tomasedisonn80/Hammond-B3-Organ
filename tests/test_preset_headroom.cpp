@@ -3,11 +3,14 @@
 #include "../tools/PresetLevelMeter.h"
 #include "hammond/Playability.h"
 
+#include <atomic>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
+#include <vector>
 
 namespace {
 int failures = 0;
@@ -35,12 +38,19 @@ int main() {
                                                  {"dense_fast", Kind::DenseFast},
                                                  {"stabs", Kind::Stabs},
                                                  {"gliss", Kind::Gliss}}};
+    // The renders are independent, so they share the machine's cores. Without
+    // that the sanitizer build takes longer than its time limit.
+    struct Job {
+        std::string name;
+        ProductionControls controls;
+        Scenario scenario;
+        double ceiling_db;
+        Measurement result{};
+    };
+    std::vector<Job> jobs;
     for (const auto& preset : factory_presets()) {
         for (const auto& scenario : scenarios) {
-            const auto m = render(profile, preset.controls, scenario, false);
-            check(m.finite && m.true_peak_db < 0.0 && m.peak_db > -40.0,
-                  std::string(preset.name) + " " + scenario.name + " true peak " +
-                      std::to_string(m.true_peak_db));
+            jobs.push_back({std::string(preset.name), preset.controls, scenario, 0.0});
         }
     }
 
@@ -57,13 +67,25 @@ int main() {
         check(!e.spring_reverb_enabled && !e.room_reverb_enabled && !e.eq_enabled &&
                   !e.limiter_enabled,
               name + " has no added processing");
-        for (const auto& scenario : scenarios) {
-            const auto m = render(profile, c, scenario, false);
-            check(m.finite && m.true_peak_db < -1.0 && m.peak_db > -40.0,
-                  name + " " + scenario.name + " true peak " + std::to_string(m.true_peak_db));
-        }
+        for (const auto& scenario : scenarios) jobs.push_back({name, c, scenario, -1.0});
     }
     check(files == 7, "seven reference setups");
+
+    std::atomic<std::size_t> next{0};
+    const auto work = [&] {
+        for (std::size_t i = next++; i < jobs.size(); i = next++) {
+            jobs[i].result = render(profile, jobs[i].controls, jobs[i].scenario, false);
+        }
+    };
+    std::vector<std::thread> workers;
+    for (unsigned i = 1; i < std::thread::hardware_concurrency(); ++i) workers.emplace_back(work);
+    work();
+    for (auto& worker : workers) worker.join();
+    for (const auto& job : jobs) {
+        const auto& m = job.result;
+        check(m.finite && m.true_peak_db < job.ceiling_db && m.peak_db > -40.0,
+              job.name + " " + job.scenario.name + " true peak " + std::to_string(m.true_peak_db));
+    }
 
     // Walk through all presets while a chord is held.
     ProductionEngine engine;
