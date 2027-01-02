@@ -800,12 +800,6 @@ bool Processor::admit_input(sv::ProcessData& data, NativeProcessDiagnostics& rep
                 static_cast<std::uint8_t>(pitch), native_velocity, note_id,
                 midi_note_route(split, static_cast<std::uint8_t>(division),
                                 static_cast<std::uint8_t>(pitch))};
-            musical_[musical_count++] = HostNoteEvent{
-                offset, on ? HostNoteKind::On : HostNoteKind::Off,
-                static_cast<std::uint8_t>(event.busIndex), native_channel,
-                static_cast<std::uint8_t>(pitch), native_velocity, note_id,
-                midi_note_route(extended_, static_cast<std::uint8_t>(division),
-                                static_cast<std::uint8_t>(pitch))};
         }
     }
     report.translated_notes = static_cast<std::uint32_t>(musical_count);
