@@ -128,7 +128,7 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
         }
         if (std::unique_lock<std::mutex> lock(bridge->mutex, std::try_to_lock); lock.owns_lock()) {
             bridge->live.rotor = bridge->engine.telemetry();
-            bridge->live.keys = held_keys(bridge->engine);
+            bridge->live.keys = held_keys(bridge->engine.dry_engine());
             ++bridge->live.blocks;
         }
     } else {
