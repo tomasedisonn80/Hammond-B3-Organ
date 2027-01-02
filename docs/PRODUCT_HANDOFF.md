@@ -131,7 +131,7 @@ the [storage review](reviews/STREAMING_STORAGE_RECOVERY_REVIEW.md).
 | Qualified probe and renderer | `../build-native/hammond_causal_contact_grid_probe` and `../build-native/hammond_render`; exact hashes, 505-input inventory and compressed original configure/build/CTest logs are in the [coherent receipt](development/2026-11-15-streaming-continuation/reports/coherent-qualification.json). |
 | Preserved local resources | `../baseline/` contains genuine prior binaries, painter, profile and dry WAV. `../resource-work/` contains this session's optional diagnostic instrumentation. Preserve original bytes and receipts before any owner-approved removal of reproducible intermediates. |
 
-**Normal desktop setup:** follow [README's current clean-checkout commands](../README.md#build-and-launch-the-native-application)
+**Normal desktop setup:** follow [README's current clean-checkout commands](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 and the [platform/MIDI guide](MIDI_EXPRESSION_GUIDE.md#build-the-native-application).
 Use C++20/C, CMake 3.21+, Python 3.10+, Git and the platform desktop/audio
 development packages. Acquire locked SDL explicitly; acquire locked RtMidi

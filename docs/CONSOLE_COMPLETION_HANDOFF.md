@@ -161,7 +161,7 @@ do not establish a proven basis. Follow the exact
 **Literal whole-interface 1:1 remains unmet and unwaived.** Compare the unchanged
 [atlas reference](design/atlas-cover-reference.jpg) with the
 [actual combined application](design/native-gallery-console-combined/images/play-reference-1672x941.png)
-and README's [remaining reference work](../README.md#remaining-reference-and-usability-work).
+and README's [remaining reference work](DEVELOPMENT_NOTES.md#remaining-reference-and-usability-work).
 Residuals include functional header/rotary composition, manual and preset key
 geometry/density, caps/relief/shadows, wood joins and title/control lighting.
 Regional material passes cannot prove complete visual equality. Keep truthful

@@ -51,7 +51,7 @@ ctest --test-dir ../build-native --output-on-failure --no-tests=error --parallel
 
 The original baseline passed 210/210. Wave 3 rebuilt all affected targets and passed 212/213; its sole archived-relative-link failure was repaired without modifying the archived bytes, and the focused integrity rerun passed. Five repaired converter suites then passed. These are distinct source-bound results. The current coherent run is 218/219 with the isolated historical product-label expectation described above; its repair needs fresh compilation and focused qualification.
 
-For an ordinary desktop, use [README setup](../README.md#build-and-launch-the-native-application) in a distinct native-backend configuration. Launch 1672×941 for the wide interface; default 1280×900 is compact. Dummy captures do not qualify physical display/DPI, MIDI, audio device callbacks or semantic accessibility.
+For an ordinary desktop, use [README setup](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application) in a distinct native-backend configuration. Launch 1672×941 for the wide interface; default 1280×900 is compact. Dummy captures do not qualify physical display/DPI, MIDI, audio device callbacks or semantic accessibility.
 
 ## Publication and recovery
 

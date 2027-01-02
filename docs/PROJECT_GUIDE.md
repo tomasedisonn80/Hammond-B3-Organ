@@ -111,7 +111,7 @@ Read all [AGENTS](../AGENTS.md) and [PLAN](PLAN.md), then the
 [heading delivery handoff](HEADING_TITLE_HEADER_HANDOFF.md),
 [latest integration checkpoint](development/2026-11-16-heading-title-continuation/CHECKPOINT.md), [actual heading ledger](development/2026-11-16-heading-title-continuation/assignments.json)
 and independent [console owner record](development/2026-11-16-console-completion/CHECKPOINT.md).
-Normal operation belongs to [README](../README.md#getting-started) and the
+Normal operation belongs to [README](DEVELOPMENT_NOTES.md#getting-started) and the
 [console setup guide](CONSOLE_SETUP_AND_HANDOFF.md); local headless recovery
 is recorded separately in the handoff.
 
@@ -201,7 +201,7 @@ and three identical complete Linux streams keep their original source.
 | How do I reproduce the earlier offline contact study? | [Operating guide](CONTACT_SWITCHING_GUIDE.md), [executed results](CONTACT_SWITCHING_RESULTS.md) and [ContactReferenceTools installation](CONTACT_REFERENCE_INSTALL.md). The acausal binary64-input reference and its original 36×4 results remain separate from causal-grid acceptance. |
 | How do I build and play with MIDI/calibration? | [MIDI_EXPRESSION_GUIDE.md](MIDI_EXPRESSION_GUIDE.md), [INTERFACE_RUNBOOK.md](INTERFACE_RUNBOOK.md) and [PRESET_RUNBOOK.md](PRESET_RUNBOOK.md): platform prerequisites, exact options, eleven modal stops, applied-state observations, recovery and Save/Load. |
 | How do I build or install the crossover tools? | [Developer guide](CROSSOVER_DEVELOPER_GUIDE.md), [explicit CrossoverTools installation](CROSSOVER_INSTALL.md), [contract](LESLIE_CROSSOVER_CONTRACT.md) and [same-Hz characterization](LESLIE_CROSSOVER_CHARACTERIZATION.md). The component is separate from Engine and the standalone. |
-| Where is current UI evidence? | [README](../README.md#current-native-interface), the [combined gallery](design/native-gallery-console-combined/manifest.json), [capture provenance](design/native-gallery-console-combined/provenance.json) and [all-frame admission](reviews/CONSOLE_COMBINED_GALLERY_ADMISSION.md). Captured app `3bb46f2f…` retains its original time/binary; the test-only integration preserves its 150 production inputs. Whole-interface 1:1 remains unmet. |
+| Where is current UI evidence? | [README](DEVELOPMENT_NOTES.md#current-native-interface), the [combined gallery](design/native-gallery-console-combined/manifest.json), [capture provenance](design/native-gallery-console-combined/provenance.json) and [all-frame admission](reviews/CONSOLE_COMBINED_GALLERY_ADMISSION.md). Captured app `3bb46f2f…` retains its original time/binary; the test-only integration preserves its 150 production inputs. Whole-interface 1:1 remains unmet. |
 | Who owns the other active tracks? | [Current ownership map](PLAN.md#current-ownership-and-source): execution/contact/composition, audio/leakage, playable/harmonic sources, scanner/library, fidelity/crossover/native retirement and waveform/R4 keep distinct recovery authorities. |
 | Who owns R4? | The separate [waveform session](development/2026-11-14-waveform-continuation/README.md) and its [checkpoint](development/2026-11-14-waveform-continuation/CHECKPOINT.md). R5 audible policy and R6 runtime/Engine integration have distinct gates. |
 | What prevents a physical or release claim? | [Acquisition sequence](CALIBRATION_NEXT_ACQUISITION.md), [release readiness](RELEASE_READINESS.md), [rights inventory](DEPENDENCIES_AND_RIGHTS.md) and current milestone rows in STATUS/PLAN. |

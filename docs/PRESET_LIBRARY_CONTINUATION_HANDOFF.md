@@ -97,7 +97,7 @@ Use [guide sections 2–4](REGISTRATION_GUIDE.md#2-inspect-and-import-selected-r
 for exact list/import/materialize/render commands, score precedence and output
 paths; sections 5–6 document migrations, exits and failures. Windows and
 multi-configuration builds require the documented executable location adjustment.
-The [normal native setup](../README.md#build-and-launch-the-native-application)
+The [normal native setup](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 retains real desktop/audio backends; it differs from dummy-SDL recovery here.
 
 [Installation](REGISTRATION_GUIDE.md#7-install-explicitly-and-relocate) explicitly

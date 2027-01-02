@@ -172,8 +172,8 @@ write authority over another owner's workspace.
 
 ### 2. Continue the requested whole-interface reference work
 
-Use the [current combined frames](../README.md#current-native-interface) and
-[remaining visual differences](../README.md#remaining-reference-and-usability-work).
+Use the [current combined frames](DEVELOPMENT_NOTES.md#current-native-interface) and
+[remaining visual differences](DEVELOPMENT_NOTES.md#remaining-reference-and-usability-work).
 Recover manual/rim/cap and semantic/native-browser owners before overlap.
 Freeze one bounded surface with reference regions, genuine before executable,
 support mask, numerical criteria and independent visual admission. Retain
@@ -514,7 +514,7 @@ The 210-test result already qualifies its frozen inputs. Regenerate CMake before
 building if test discovery or configuration changes; never test changed headers
 against stale objects. Do not broaden testing without a concrete remaining risk.
 For ordinary physical desktop use, follow the separate
-[normal build-and-launch recipe](../README.md#build-and-launch-the-native-application)
+[normal build-and-launch recipe](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 and [platform/MIDI setup](MIDI_EXPRESSION_GUIDE.md#build-the-native-application),
 with native backends enabled in a distinct clean configuration. Launch at
 1672×941 for wide Dimensional Play; the default 1280×900 is compact. Dummy-SDL
