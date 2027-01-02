@@ -271,7 +271,41 @@ def _motors(m, root, at, z, up):
     return label
 
 
-def drum_rotor(m, root):
+def makers_slip(m, pivot, angle, radius, z, font):
+    """A printed slip glued round the drum, brown with age."""
+    def lay(mesh, lift):
+        # Flat x runs round the drum, flat y up it.
+        for v in mesh.vertices:
+            r, t = radius + lift + v.co.z, angle + v.co.x / radius
+            v.co = (r * math.cos(t), r * math.sin(t), z + v.co.y)
+
+    w, h, n = 0.074, 0.047, 24
+    edge = lambda i, k: 0.00014 * math.sin(i * 2.3 + k * 1.7) * math.sin(i * 0.9 + k)  # Not quite true.
+    verts = [(w * (i / n - 0.5), h * (k - 0.5) + edge(i, k), 0.0) for i in range(n + 1) for k in (0, 1)]
+    faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]
+    paper = bpy.data.meshes.new("drum.slip")
+    paper.from_pydata(verts, [], faces)
+    lay(paper, 0.0006)
+    geo.link(paper, "drum.slip", m["paper_brown"], pivot, 60)
+    if font is None:
+        return
+    for body, size, y in (("ELECTRO MUSIC", 0.0092, 0.0130), ("PASADENA, CALIFORNIA", 0.0050, 0.0042),
+                          ("BASS ROTOR", 0.0062, -0.0085), ("INSPECTED 14", 0.0046, -0.0162)):
+        flat = geo.text("print", body, size, (0, y, 0), mat=None, font=font, spacing=1.08)
+        bpy.context.view_layer.update()
+        mesh = bpy.data.meshes.new_from_object(flat.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        for v in mesh.vertices:
+            v.co.y += y
+        bpy.data.objects.remove(flat)
+        lay(mesh, 0.0008)
+        geo.link(mesh, "drum.print", m["ink_faded"], pivot)
+    rule = bpy.data.meshes.new("drum.rule")
+    rule.from_pydata([(w * 0.8 * (i / n - 0.5), -0.0022 + k * 0.0004, 0.0) for i in range(n + 1) for k in (0, 1)], [], faces)
+    lay(rule, 0.0008)
+    geo.link(rule, "drum.rule", m["ink_faded"], pivot)
+
+
+def drum_rotor(m, root, font=None):
     """Wooden bass rotor: a closed half and a curved scoop that throws sound out."""
     pivot = geo.empty("drum.pivot", (DRUM[0], DRUM[1], 0), parent=root)
     z0 = BASE + 0.022
@@ -321,9 +355,7 @@ def drum_rotor(m, root):
             z = z0 + 0.026 + k * (h - 0.050) / 6
             for off in (-0.010, 0.010):
                 geo.box("drum.staple", (0.0012, 0.0010, 0.010), (off, 0.0010, z - (z0 + h / 2)), m["zinc"], strip, 0.0)
-    a = math.radians(41)
-    geo.box("drum.slip", (0.072, 0.0006, 0.046), ((R + 0.0006) * math.cos(a), (R + 0.0006) * math.sin(a), z0 + h * 0.62),
-            m["paper_old"], pivot, 0.0, (0, 0, a - math.pi / 2))
+    makers_slip(m, pivot, math.radians(41), R, z0 + h * 0.62, font)
 
     # Cheeks run back from each edge of the opening; the scoop curves between them.
     ex = R * math.cos(first)
@@ -533,7 +565,7 @@ def build(m, font=None, parent=None):
     cabinet(m, root)
     horn = horn_rotor(m, root)
     horn_fixed(m, root)
-    drum = drum_rotor(m, root)
+    drum = drum_rotor(m, root, font)
     bass_fixed(m, root)
     amplifier(m, root, font)
     wiring(m, root)

@@ -239,6 +239,15 @@ def glass(name, tint=(1, 1, 1)):
     return g.mat
 
 
+def aged_paper(name, dark, light):
+    g = Graph(name)
+    stain = g.noise(g.coords((18, 18, 18)), 1.0, 8.0, 0.65, 0.4)
+    g.colour(g.mix(g.grey(stain, 0.34, 0.66, 0.0, 1.0), dark, light))
+    g.set(Roughness=0.85)
+    g.bump(g.noise(g.coords((420, 420, 420)), 1.0, 3.0, 0.6), "Fac", 0.12, 0.0003)
+    return g.mat
+
+
 def leslie_set():
     m = {
         "walnut_v": shared.mat("walnut_y"),
@@ -282,6 +291,8 @@ def leslie_set():
         "tube_shield": metal("tube.shield", (0.66, 0.66, 0.65), (0.25, 0.45), "Z"),
         "label_black": flat("label.black", (0.012, 0.012, 0.012), 0.5),
         "ink_white": flat("ink.white", (0.70, 0.68, 0.60), 0.6),
+        "paper_brown": aged_paper("paper.brown", (0.090, 0.058, 0.028), (0.190, 0.134, 0.072)),
+        "ink_faded": flat("ink.faded", (0.012, 0.009, 0.007), 0.8),
         "paper_old": flat("paper.old", (0.62, 0.53, 0.37), 0.8),
         "wire_cloth": cloth("wire.cloth", (0.46, 0.40, 0.29), 1500),
         "wire_green": cloth("wire.green", (0.030, 0.090, 0.040), 1500),

@@ -78,7 +78,8 @@ def strips(page, raw, base, boxes, names):
     """One file and one line of layout for every part that has poses."""
     lines, total = [], 0
     for n in names:
-        stack = settle(frames(os.path.join(raw, n)), under(base, boxes[n]), 6)
+        # A switch's reflection in the panel reaches past its picture, so it is faded out early.
+        stack = settle(frames(os.path.join(raw, n)), under(base, boxes[n]), 18 if n.startswith("toggle") else 6)
         total += artfile.save(f"{page}.{n}", column(stack), 90)
         lines.append(layer(constant(n), boxes[n], len(stack)))
     print(page, "parts", len(names), total)
