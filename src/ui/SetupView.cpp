@@ -15,7 +15,6 @@ constexpr std::uint32_t id(ExtendedParamId p) noexcept { return static_cast<std:
 constexpr std::array<const Layer*, 3> kWheels{&kDigit0, &kDigit1, &kDigit2};
 constexpr std::array<int, 3> kPlace{100, 10, 1};
 constexpr int kLastSerial = 127;
-constexpr int kFirstNote = 36;
 constexpr float kLoopsPerSecond = 3.2F;  // Of the generator at speed.
 constexpr Box kScale{1060, 1244, 1900, 1440}; // The key scale and the slot above it, on the artwork.
 
