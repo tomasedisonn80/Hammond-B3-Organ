@@ -77,23 +77,23 @@ struct PolyphaseStage12 {
     }
 };
 
-struct PolyphaseStage6 {
-    // Wide-transition 6-coefficient HIIR halfband for outer 4x stage (>105 dB above 0.25*4fs).
-    static constexpr std::array<double, 3> kEvenCoeffs{
-        0.0457281,
-        0.3712046,
-        0.8229771,
+struct PolyphaseStage4 {
+    // Outer 2x -> 4x stage. By now the signal only reaches 1/8 of the 4x rate, so
+    // 4 coefficients suffice: flat to 0.125, over 110 dB down above 0.375
+    // (HIIR design, transition 0.25 of the 4x rate).
+    static constexpr std::array<double, 2> kEvenCoeffs{
+        0.042454709865267570,
+        0.393319890326231930,
     };
-    static constexpr std::array<double, 3> kOddCoeffs{
-        0.1710725,
-        0.6061398,
-        0.9502759,
+    static constexpr std::array<double, 2> kOddCoeffs{
+        0.170739850497490620,
+        0.745713588720213900,
     };
 
-    PolyphaseBranch<3> up_even{kEvenCoeffs, {}, {}};
-    PolyphaseBranch<3> up_odd{kOddCoeffs, {}, {}};
-    PolyphaseBranch<3> dn_even{kEvenCoeffs, {}, {}};
-    PolyphaseBranch<3> dn_odd{kOddCoeffs, {}, {}};
+    PolyphaseBranch<2> up_even{kEvenCoeffs, {}, {}};
+    PolyphaseBranch<2> up_odd{kOddCoeffs, {}, {}};
+    PolyphaseBranch<2> dn_even{kEvenCoeffs, {}, {}};
+    PolyphaseBranch<2> dn_odd{kOddCoeffs, {}, {}};
 
     void reset() noexcept {
         up_even.reset();
@@ -126,15 +126,23 @@ struct PolyphaseStage6 {
 
 struct PolyphaseOversampler {
     PolyphaseStage12 stage2x{};
-    PolyphaseStage6 stage4x{};
+    PolyphaseStage4 stage4x{};
+    OversamplingFactor last_factor{OversamplingFactor::X1};
 
     void reset() noexcept {
         stage2x.reset();
         stage4x.reset();
+        last_factor = OversamplingFactor::X1;
     }
 
     template <typename Fn>
     [[nodiscard]] double process(double x, OversamplingFactor factor, Fn&& nonlinear) noexcept {
+        if (factor != last_factor) {
+            // A stage that has been idle holds old audio; do not replay it.
+            if (last_factor == OversamplingFactor::X1) stage2x.reset();
+            if (factor == OversamplingFactor::X4) stage4x.reset();
+            last_factor = factor;
+        }
         if (factor == OversamplingFactor::X1) {
             return nonlinear(x);
         }
