@@ -1073,3 +1073,8 @@ The unchanged [research atlas](Hammond_B3_Leslie_Research_Atlas_500pp.pdf) conta
 The nominal generator uses 12-TET, ideal shared sine sources, proposed phases and normalized amplitude. Two independent direct-image factory-table transcriptions corroborate the retained routing in the [factory comparison](docs/FACTORY_REFERENCE.md). They do not calibrate tuning, pickup levels, contact timing, circuits, rotors or acoustics. Historical G-G service readings are not oscillator amplitudes.
 
 The [dependency and rights inventory](docs/DEPENDENCIES_AND_RIGHTS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) retain provenance and unresolved permissions. **No project-wide license has been selected.** Future work follows [AGENTS.md](AGENTS.md): recover the whole plan, preserve concurrent work, continue a dependency-ready phase, retain actual verification, update setup/status/next steps/log and current UI captures, then commit and publish authorized completed work with a verified revision.
+
+## Measuring and comparing the sound
+
+[Reference renders, measurement and blind listening](docs/REALISM_VALIDATION.md) and
+[recording a real instrument](docs/HARDWARE_REFERENCE_ACQUISITION.md).

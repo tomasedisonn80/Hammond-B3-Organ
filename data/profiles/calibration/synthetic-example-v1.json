@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "profile_id": "synthetic-example-v1",
+  "revision": 1,
+  "source_kind": "synthetic",
+  "instrument": {
+    "organ": "none: software fixture",
+    "ao28_revision": "none: software fixture",
+    "leslie": "none: software fixture",
+    "service_condition": "not applicable",
+    "mains": "not applicable",
+    "warmup_minutes": 0
+  },
+  "datasets": [
+    {
+      "id": "fit",
+      "role": "calibration",
+      "session_id": "synthetic-session-1",
+      "files": [{"name": "fit.wav", "sha256": "1111111111111111111111111111111111111111111111111111111111111111"}]
+    },
+    {
+      "id": "check",
+      "role": "validation",
+      "session_id": "synthetic-session-2",
+      "files": [{"name": "check.wav", "sha256": "2222222222222222222222222222222222222222222222222222222222222222"}]
+    }
+  ],
+  "quantities": [
+    {
+      "name": "wheel.37.level",
+      "value": 1.0,
+      "unit": "relative",
+      "uncertainty": 0.01,
+      "evidence": "provisional_estimate",
+      "datasets": ["fit"]
+    }
+  ]
+}
