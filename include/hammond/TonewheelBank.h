@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hammond/GeneratorCalibration.h"
 #include "hammond/Profile.h"
 
 #include <array>
@@ -56,6 +57,11 @@ public:
     // being heard. Physical follows the motor and gearing, as
     // process_frame_physical does; otherwise as process_frame does.
     void advance_frame(bool physical) noexcept;
+    // Replace built-in level, harmonics and runout with calibrated values; null
+    // returns to the built-in model. Copies what it needs and does not allocate.
+    // Same threading rule as prepare, which also discards the calibration.
+    // Leakage edges are not applied here; see Engine::set_source_leakage.
+    [[nodiscard]] Status set_calibration(const GeneratorCalibration* calibration) noexcept;
 
     // The generator's motor switch (on after prepare). Off lets the drive coast
     // down; on spins it up again and pulls it into step with the mains. Set
@@ -101,6 +107,12 @@ private:
     Wheels cos_inc_{};
     Wheels h2_{}, h3_{}, h5_{}, h7_{};
     Wheels level_{};
+    // Quadrature (cosine) parts of harmonics 2 and 3 behind the LC filters.
+    Wheels q2_{}, q3_{};
+    std::array<WheelCalibration, kToneSourceCount> calibration_{};
+    // Sine and cosine coefficients of calibrated harmonics 2..8.
+    std::array<std::array<double, 2 * kCalibrationHarmonics>, kToneSourceCount> cal_terms_{};
+    bool has_calibrated_harmonics_{false};
     Wheels filter_below_{}, filter_above_{};  // coupling from neighbouring filter coils
     Wheels send_{};  // capacitive coupling weight of each wheel into the others
     // Wheel runout: eccentric mounting modulates each wheel once per shaft turn.
