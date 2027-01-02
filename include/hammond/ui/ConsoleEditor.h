@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hammond/FactoryPresets.h"
+#include "hammond/LiveTelemetry.h"
 #include "hammond/ProductionEngine.h"
 #include "hammond/ProductionParams.h"
 #include "hammond/ui/SoftwareSurface.h"
@@ -40,6 +41,8 @@ public:
 
     void set_callbacks(EditorCallbacks callbacks) { callbacks_ = std::move(callbacks); }
     void set_state(const ProductionControls& controls, const RotorTelemetry& telemetry) noexcept;
+    void set_live(const LiveTelemetry& live) noexcept { telemetry_ = live.rotor; }
+    Rect animate(SoftwareSurface& surface, double seconds) { (void)surface; (void)seconds; return {}; }
     void set_active_preset(std::size_t index) noexcept;
     void set_tab(EditorTab tab) noexcept { tab_ = tab; }
     // Names shown in the "User" preset category; `active` titles the header.

@@ -916,13 +916,17 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
     publish_lanes();
     (void)state_exchange_.audio_commit(batch, timeline_.engine().controls_snapshot());
     (void)production_post_.set_extended_settings(extended_);
+    // Meters show what leaves the plugin, after any bypass fade.
+    auto rotor = production_post_.telemetry();
+    rotor.peak_left = 0.0F;
+    rotor.peak_right = 0.0F;
     report.rendered_silence = true;
     for (std::size_t i = 0; i < frames; ++i) {
-        if (left_buf_[i] != 0.0F || right_buf_[i] != 0.0F) {
-            report.rendered_silence = false;
-            break;
-        }
+        if (left_buf_[i] != 0.0F || right_buf_[i] != 0.0F) report.rendered_silence = false;
+        rotor.peak_left = std::max(rotor.peak_left, std::fabs(left_buf_[i]));
+        rotor.peak_right = std::max(rotor.peak_right, std::fabs(right_buf_[i]));
     }
+    live_.publish(rotor, held_keys(timeline_.engine()));
     report.connected_output = output.write_samples;
     if (output.write_samples) {
         std::copy_n(left_buf_.data(), frames, output.left);
@@ -941,6 +945,15 @@ tresult PLUGIN_API Processor::process(sv::ProcessData& data) {
 tresult PLUGIN_API Processor::notify(sv::IMessage* message) {
     if (message == nullptr) {
         return Steinberg::kInvalidArgument;
+    }
+    if (std::strcmp(message->getMessageID(), kLiveTelemetryMessageId) == 0) {
+        auto reply = Steinberg::owned(allocateMessage());
+        if (!reply) return Steinberg::kResultFalse;
+        const LiveTelemetry live = live_.read();
+        reply->setMessageID(kLiveTelemetryMessageId);
+        reply->getAttributes()->setBinary(kLiveTelemetryAttribute, &live,
+                                          static_cast<Steinberg::uint32>(sizeof live));
+        return sendMessage(reply);
     }
     if (std::strcmp(message->getMessageID(), kEditorNoteMessageId) != 0) {
         return AudioEffect::notify(message);

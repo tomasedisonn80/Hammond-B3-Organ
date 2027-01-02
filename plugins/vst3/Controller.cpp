@@ -19,6 +19,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace hammond::vst3 {
 namespace {
@@ -568,6 +569,29 @@ void Controller::send_note_message(unsigned division, std::uint8_t midi_note, bo
             (static_cast<Steinberg::int64>(division) << 8) |
             (static_cast<Steinberg::int64>(pressed ? 1 : 0) << 16));
     sendMessage(message);
+}
+
+void Controller::request_live_telemetry() {
+    auto message = Steinberg::owned(allocateMessage());
+    if (!message) return;
+    message->setMessageID(kLiveTelemetryMessageId);
+    sendMessage(message);
+}
+
+Steinberg::tresult PLUGIN_API Controller::notify(Steinberg::Vst::IMessage* message) {
+    if (message == nullptr || std::strcmp(message->getMessageID(), kLiveTelemetryMessageId) != 0) {
+        return EditControllerEx1::notify(message);
+    }
+    static_assert(std::is_trivially_copyable_v<LiveTelemetry>);
+    const void* bytes = nullptr;
+    Steinberg::uint32 size = 0;
+    if (message->getAttributes()->getBinary(kLiveTelemetryAttribute, bytes, size) !=
+            Steinberg::kResultOk ||
+        size != sizeof live_) {
+        return Steinberg::kResultFalse;
+    }
+    std::memcpy(&live_, bytes, sizeof live_);
+    return Steinberg::kResultOk;
 }
 
 void Controller::add_view(EditorView* view) { views_.push_back(view); }
