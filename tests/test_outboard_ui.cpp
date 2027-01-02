@@ -243,11 +243,53 @@ void check_setup() {
     check(b.matches_a_full_repaint(), "a stopped generator matches a full repaint");
 }
 
+// Top and bottom of every row of figures in the ledger's drawbar column from x0 to x1, as drawn.
+std::vector<std::pair<int, int>> typed_rows(const SoftwareSurface& surface, int x0, int x1) {
+    std::vector<std::pair<int, int>> rows;
+    int top = -1;
+    for (int y = 150; y < 760; ++y) {
+        const std::uint8_t* px = surface.rgba_data() + (static_cast<std::size_t>(y) * static_cast<std::size_t>(surface.width()) + static_cast<std::size_t>(x0)) * 4U;
+        int low = 255;
+        int high = 0;
+        for (int x = x0; x < x1; ++x, px += 4) {
+            low = std::min<int>(low, px[1]);
+            high = std::max<int>(high, px[1]);
+        }
+        const bool ink = high - low > 45;
+        if (ink && top < 0) top = y;
+        if (!ink && top >= 0) {
+            if (y - top > 4) rows.emplace_back(top, y);
+            top = -1;
+        }
+    }
+    return rows;
+}
+
+// Every line is where it looks to be.
+void check_typed_lines() {
+    Bench b(EditorTab::Presets);
+    b.editor.set_user_presets({"Mine"}, "Mine"); // Sends the line guide to the pad.
+    (void)b.comes_to_rest(120);
+    int index = 0;
+    for (const auto& [x0, x1, count] : {std::tuple{284, 375, 22}, std::tuple{781, 872, 20}}) {
+        const auto rows = typed_rows(b.surface, x0, x1);
+        check(static_cast<int>(rows.size()) == count, "the ledger page shows " + std::to_string(rows.size()) + " lines");
+        for (const auto& [top, bottom] : rows) {
+            for (const int y : {top - 2, (top + bottom) / 2, bottom + 2}) {
+                b.factory = -1;
+                b.click(static_cast<float>(x0 + 20), static_cast<float>(y));
+                check(b.factory == index, "line " + std::to_string(index + 1) + " answers at " + std::to_string(y));
+            }
+            ++index;
+        }
+    }
+}
+
 void check_presets() {
     Bench b(EditorTab::Presets);
     // First and last line of both pages.
-    for (const auto& [x, y, index] : {std::tuple{160.0F, 724.0F, 21}, std::tuple{160.0F, 169.0F, 0},
-                                      std::tuple{680.0F, 169.0F, 22}, std::tuple{680.0F, 713.0F, 41}}) {
+    for (const auto& [x, y, index] : {std::tuple{160.0F, 734.0F, 21}, std::tuple{160.0F, 169.0F, 0},
+                                      std::tuple{680.0F, 169.0F, 22}, std::tuple{680.0F, 723.0F, 41}}) {
         b.factory = -1;
         b.click(x, y);
         check(b.factory == index, "a line of the ledger loads its registration");
@@ -304,6 +346,7 @@ int main() {
     check_ledger();
     check_leslie();
     check_setup();
+    check_typed_lines();
     check_presets();
     std::cout << "test_outboard_ui: failures=" << failures << '\n';
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

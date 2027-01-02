@@ -164,6 +164,35 @@ def soft_shadow(img, floor=0.05, edge=18):
     return out
 
 
+def drawn_lines(base, rows):
+    """Where the typed lines came out. The pages lie above the desk, so they look a little larger than laid out."""
+    grey = base[..., :3].astype(np.float32).mean(-1)
+    for page, (x0, x1) in enumerate(((283, 376), (780, 873))):  # The upper drawbars, all figures of one height.
+        mine = [r for r in rows if r["page"] == page]
+        seen = []
+        for r in mine:
+            top = int((r["y"] - RAIL - 9) * 2)
+            band = grey[top:top + 58, x0 * 2:x1 * 2]
+            ink = np.clip(np.percentile(band, 90, axis=1, keepdims=True) - band - 25, 0, None).sum(1)
+            ys = np.flatnonzero(ink > ink.max() * 0.15)
+            line = next(g for g in np.split(ys, np.flatnonzero(np.diff(ys) > 4) + 1) if len(g) > 8)
+            seen.append((top + (line[0] + line[-1] + 1) / 2) / 2 + RAIL)
+        at = np.array([r["y"] for r in mine])
+        fit = np.polyfit(at, seen, 1)
+        print("page", page, "scale", round(fit[0], 4), "worst", round(float(np.abs(np.polyval(fit, at) - seen).max()), 2))
+        for r in mine:
+            r["y"] = float(np.polyval(fit, r["y"]))
+
+
+def opening(img):
+    """Middle of the gap between a line guide's two bars, in picture rows."""
+    half = img.shape[1] // 2
+    metal = ((img[..., 3] > 200) & (img[..., :3].max(-1) > 45))[:, half - 20:half + 20].mean(1) > 0.5
+    ys = np.flatnonzero(metal)
+    gap = int(np.argmax(np.diff(ys)))
+    return (ys[gap] + 1 + ys[gap + 1]) / 2
+
+
 def constant(name):
     return "k" + "".join(w.capitalize() for w in name.replace(".", "_").split("_"))
 
@@ -180,15 +209,17 @@ def book(raw):
     lines = [layer("kSave", box, len(stack))]
     pictures, where = [], []
     for n in ("left", "right", "pad"):
-        img, dx, dy = trimmed(soft_shadow(load(os.path.join(raw, f"guide.{n}.png"), True)))
+        whole = load(os.path.join(raw, f"guide.{n}.png"), True)
+        img, dx, dy = trimmed(soft_shadow(whole))
         pictures.append(img)
-        where.append((round(layout["guide"][n][0] * 2) + dx, dy - 40))
+        where.append((round(layout["guide"][n][0] * 2) + dx, dy - round(opening(whole))))
     sheet, spots = cutouts(pictures)
     print("guide", sheet.shape, artfile.save("book.guide", sheet, 93))
     lines.append("// Line guides for the left page, the right page and the pad; y from the middle of the line.\n")
     lines.append("constexpr std::array<Cut, 3> kGuides{{" + ", ".join("{" + ", ".join(map(str, (*s, *w))) + "}" for s, w in zip(spots, where)) + "}};\n")
     lines.append("// Page and middle of the line of every factory preset, in logical pixels.\n")
     rows = sorted((l for l in layout["lines"] if l["kind"] == "row"), key=lambda l: l["index"])
+    drawn_lines(base, rows)
     lines.append(f"constexpr std::array<PageLine, {len(rows)}> kLines{{{{\n")
     for i in range(0, len(rows), 7):
         lines.append("    " + ", ".join(f"{{{r['page']}, {r['y']:.2f}F}}" for r in rows[i:i + 7]) + ",\n")
