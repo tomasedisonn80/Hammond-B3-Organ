@@ -95,11 +95,15 @@ std::unique_ptr<RotaryView::Reels> RotaryView::read_reels(Canvas canvas) {
     return reels;
 }
 
-// The reels are read in the background. Until they come, and again while the
-// window is dragged to another size, the rotors stand as they do on the plate.
 void RotaryView::prepare() {
     for (Sheet& sheet : meters_) sheet.fit(canvas_);
     if (canvas_ != placed_canvas_) placed_spread_ = -1.0F;
+}
+
+// The reels are read in the background once the page is up. Until they come, and
+// again while the window is dragged to another size, the rotors stand as they do
+// on the plate.
+void RotaryView::fetch_reels() {
     if (reels_ && reels_->canvas == canvas_) return;
     if (!coming_.valid()) {
         coming_ = std::async(std::launch::async, read_reels, canvas_);
@@ -159,6 +163,7 @@ bool RotaryView::turn(Rotor& rotor, double target_hz, double heard_turns, bool h
 }
 
 void RotaryView::advance(float seconds, Patches& dirty) {
+    fetch_reels();
     const LiveTelemetry& live = model_.live;
     const bool news = live.blocks != last_blocks_ || live.rotor.horn_angle_turns != last_angle_;
     last_blocks_ = live.blocks;

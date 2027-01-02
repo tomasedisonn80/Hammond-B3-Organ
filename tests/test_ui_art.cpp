@@ -1,11 +1,14 @@
+#include "../src/ui/Jpeg.h"
 #include "hammond/ui/Art.h"
 #include "hammond/ui/Lettering.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <iostream>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -48,6 +51,22 @@ int main() {
     for (std::size_t i = 700; i < noisy.size(); i += 97) noisy[i] = static_cast<std::uint8_t>(noisy[i] ^ 0x5AU);
     Pixmap ignored;
     (void)detail::decode_jpeg(noisy, ignored);
+
+    // Strips of frames can be read one frame at a time.
+    const auto needle = detail::art_file("rotary.needle.vu_left.jpg");
+    const auto whole_strip = load_art("rotary.needle.vu_left");
+    detail::Jpeg strip;
+    check(whole_strip && strip.open(needle) && strip.any_row(), "strips have marked rows");
+    if (whole_strip && strip.any_row()) {
+        const auto stride = static_cast<std::size_t>(strip.width()) * 4U;
+        for (const auto& [y0, y1] : {std::pair{0, 9}, std::pair{13, 14}, std::pair{321, 777}, std::pair{strip.height() - 5, strip.height()}}) {
+            std::vector<std::uint8_t> rows(stride * static_cast<std::size_t>(y1 - y0));
+            check(strip.read(y0, y1, rows.data()) && std::equal(rows.begin(), rows.end(), whole_strip->at(0, y0)),
+                  "rows from " + std::to_string(y0) + " match the whole picture");
+        }
+        std::vector<std::uint8_t> short_file(needle.begin(), needle.begin() + static_cast<std::ptrdiff_t>(needle.size() / 2));
+        check(!detail::Jpeg{}.open(short_file), "a strip with rows missing is refused");
+    }
 
     // Coverage masks: runs, literals and the long form.
     std::vector<std::uint8_t> mask{'B', '3', 'A', '1', 100, 0, 2, 0, 0xFF, 100, 0, 0xBF, 98, 0, 1, 7, 9};

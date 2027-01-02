@@ -3,7 +3,8 @@
     save("leslie.cabinet", rgba)           rgba: numpy uint8 (h, w, 3 or 4), straight alpha
 
 Frame strips are one tall image with the frames stacked top to bottom. The JPEG
-is baseline and 4:4:4 because that is all src/ui/Jpeg.cpp reads. Keep one file
+is baseline and 4:4:4 because that is all src/ui/Jpeg.cpp reads, with a restart
+marker after every row of blocks so that one frame can be read alone. Keep one file
 under 12 MB and 65535 pixels on a side.
 """
 import os
@@ -77,7 +78,7 @@ def save(name, pixels, quality=92):
         rgb = bleed(rgb, pixels[..., 3])
         with open(mask, "wb") as f:
             f.write(encode_alpha(pixels[..., 3]))
-    Image.fromarray(rgb).save(jpg, quality=quality, subsampling=0, optimize=True, progressive=False)
+    Image.fromarray(rgb).save(jpg, quality=quality, subsampling=0, optimize=True, progressive=False, restart_marker_rows=1)
     return sum(os.path.getsize(p) for p in (jpg, mask) if os.path.exists(p))
 
 

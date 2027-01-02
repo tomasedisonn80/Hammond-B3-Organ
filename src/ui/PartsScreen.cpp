@@ -6,7 +6,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <future>
 #include <numbers>
 #include <utility>
 
@@ -48,11 +47,7 @@ PartsScreen::PartsScreen(EditorModel& model, Lettering& lettering, std::string_v
 }
 
 void PartsScreen::fit(const Canvas& canvas) {
-    if (canvas != canvas_) {
-        if (idle_ > kIdle || !opened_) read_artwork(); // Every control is about to be cut for the new size.
-        opened_ = true;
-        idle_ = 0.0F;
-    }
+    if (canvas != canvas_) idle_ = 0.0F;
     canvas_ = canvas;
     plate_.fit(canvas);
     tag_.fit(canvas);
@@ -61,18 +56,6 @@ void PartsScreen::fit(const Canvas& canvas) {
         if (const auto art = load_art("console.tag")) tag_size_ = art->box();
     }
     prepare();
-}
-
-void PartsScreen::read_artwork() {
-    constexpr std::size_t kHands = 4;
-    std::array<std::future<void>, kHands> reading;
-    for (std::size_t hand = 0; hand < kHands; ++hand) {
-        reading[hand] = std::async(std::launch::async, [this, hand] {
-            for (std::size_t i = hand; i < sheets_.size(); i += kHands) sheets_[i].load();
-        });
-    }
-    plate_.load();
-    for (auto& hand : reading) hand.get();
 }
 
 Box PartsScreen::art_box(const Box& b) const noexcept {

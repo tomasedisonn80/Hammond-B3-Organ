@@ -1,13 +1,16 @@
 #pragma once
 
+#include "Jpeg.h"
 #include "hammond/ui/Art.h"
 #include "hammond/ui/Screen.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -49,9 +52,14 @@ public:
     [[nodiscard]] const Sprite& get(std::size_t slot, const Cut& c) {
         return fetch(slot, {c.u, c.v, c.u + c.w, c.v + c.h}, c.x, c.y);
     }
-    // `box`, on the artwork, out of one frame of an opaque layer.
+    // `box`, on the artwork, out of one frame of an opaque layer. When the file's rows
+    // can be read apart, only this frame is.
     [[nodiscard]] const Sprite& get(std::size_t slot, const Layer& layer, int frame, const Box& box) {
         const int top = frame * layer.region.height() - layer.region.y0;
+        if (const bool made = slot < sprites_.size() && sprites_[slot]; !made && !art_) {
+            if (!file_) (void)file_.emplace().open(detail::art_file(std::string(name_) + ".jpg"));
+            if (file_->any_row()) return strip(slot, {box.x0 - layer.region.x0, box.y0 + top, box.x1 - layer.region.x0, box.y1 + top}, box.x0, box.y0);
+        }
         return fetch(slot, {box.x0 - layer.region.x0, box.y0 + top, box.x1 - layer.region.x0, box.y1 + top}, box.x0, box.y0);
     }
     // The same for artwork kept at half size; `x`, `y` stay full-size positions.
@@ -60,6 +68,20 @@ public:
     }
 
 private:
+    // Reads just the rows of `cut`.
+    [[nodiscard]] const Sprite& strip(std::size_t slot, Box cut, int x, int y) {
+        if (sprites_.size() <= slot) sprites_.resize(slot + 1U);
+        Sprite& sprite = sprites_[slot].emplace();
+        Pixmap rows;
+        rows.width = file_->width();
+        rows.height = cut.height();
+        rows.rgba.resize(static_cast<std::size_t>(rows.width) * static_cast<std::size_t>(std::max(0, rows.height)) * 4U);
+        if (cut.y1 > file_->height() || !file_->read(cut.y0, cut.y1, rows.rgba.data())) return sprite;
+        sprite = fit_art(rows, {cut.x0, 0, cut.x1, rows.height}, static_cast<float>(x), static_cast<float>(y), canvas_.scale);
+        sprite.x += canvas_.x;
+        sprite.y += canvas_.y;
+        return sprite;
+    }
     [[nodiscard]] const Sprite& fetch(std::size_t slot, Box cut, int x, int y, float shrink = 1.0F) {
         if (sprites_.size() <= slot) sprites_.resize(slot + 1U);
         auto& sprite = sprites_[slot];
@@ -77,6 +99,7 @@ private:
     std::string_view name_;
     Canvas canvas_{0.0F, 0, 0};
     std::shared_ptr<const Pixmap> art_{};
+    std::optional<detail::Jpeg> file_{};
     std::vector<std::optional<Sprite>> sprites_{};
 };
 

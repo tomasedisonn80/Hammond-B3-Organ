@@ -87,7 +87,6 @@ protected:
 private:
     void paint(SoftwareSurface& surface, Box clip);
     void fit(const Canvas& canvas);
-    void read_artwork();
     [[nodiscard]] float goal(std::size_t control) const noexcept;
     [[nodiscard]] int find(float x, float y) const noexcept;
     void tag_control(std::size_t control);
@@ -100,7 +99,6 @@ private:
     std::vector<Sheet> sheets_;
     std::vector<float> poses_;
     float idle_{0.0F}; // Seconds since a control last moved.
-    bool opened_{false};
     int held_{kNone};
     int held_extra_{kNone};
     bool moved_{false};
