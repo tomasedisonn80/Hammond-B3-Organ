@@ -43,7 +43,7 @@ word “semantic” does not itself implement a native accessibility bridge.
 ## 2. Reserve one actual machine and an identified build
 
 Root assigns the build/display owner and freezes the intended source. Use the
-[normal desktop recipe](../../README.md#build-and-launch-the-native-application)
+[normal desktop recipe](../DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 and [platform setup](../MIDI_EXPRESSION_GUIDE.md#build-the-native-application):
 SDL 2.32.10; RtMidi 6.0.0 only if physical MIDI is included. Preserve the
 current coordinated dummy build. Its X11/Wayland and native audio backends are

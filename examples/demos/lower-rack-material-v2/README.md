@@ -29,4 +29,4 @@ SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy \
   --diagnostics ../lower-gallery-replay/play-reference.json
 ```
 
-The environment above selects dummy SDL for reproducible automation. A normal desktop launch uses the [README setup](../../../README.md#build-and-launch-the-native-application) with native backends enabled. This gallery qualifies neither a physical display/DPI journey, audio hardware nor semantic accessibility.
+The environment above selects dummy SDL for reproducible automation. A normal desktop launch uses the [README setup](../../../docs/DEVELOPMENT_NOTES.md#build-and-launch-the-native-application) with native backends enabled. This gallery qualifies neither a physical display/DPI journey, audio hardware nor semantic accessibility.

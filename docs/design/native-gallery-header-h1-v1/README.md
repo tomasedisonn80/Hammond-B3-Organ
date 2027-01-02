@@ -18,7 +18,7 @@ records subsequent integration, installed-workflow, publication and hosted gates
 
 [Unmodified reference](../atlas-cover-reference.jpg) ·
 [Genuine accepted-T3 before](../native-gallery-header-before-v1/images/play-reference-1672x941.png) ·
-[README UI design and residuals](../../../README.md#current-native-interface)
+[README UI design and residuals](../../DEVELOPMENT_NOTES.md#current-native-interface)
 
 ## All fifteen actual views
 
@@ -96,7 +96,7 @@ To make a later gallery, qualify its actual source/build/executable first and
 capture into a new directory. Retain this complete packet and the genuine
 before packet; do not rewrite their provenance to represent a later build.
 Normal desktop build and launch commands are in the
-[repository README](../../../README.md#getting-started). Dummy-SDL capture is a
+[repository README](../../DEVELOPMENT_NOTES.md#getting-started). Dummy-SDL capture is a
 separate software recovery/verification configuration.
 
 ## Remaining differences

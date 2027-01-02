@@ -119,7 +119,7 @@ Read the complete [AGENTS](../AGENTS.md), [PLAN](PLAN.md), this handoff and the
 before editing. Claim bounded paths; preserve other sessions' source, indexes,
 dependencies, builds and original failures. The writable checkout and one
 coordinated build are under `/workspace/scratch/177e78b1ac09/`; borrowed SDL
-2.32.10 is read-only. Normal desktop setup is in the [README](../README.md#build-and-launch-the-native-application);
+2.32.10 is read-only. Normal desktop setup is in the [README](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application);
 the recorded local qualification configuration uses dummy SDL.
 
 At 01:43:02 UTC, the [storage audit](reviews/STREAMING_STORAGE_RECOVERY_REVIEW.md)

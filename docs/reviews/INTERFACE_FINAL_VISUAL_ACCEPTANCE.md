@@ -76,7 +76,7 @@ routing shows “1 targets” for Lower held and Pedals held. `InspectionModel.c
 lines 297–300 supplies constant unit `targets`; `InstrumentView.cpp`
 `inspection_value` appends it. Quantities and evidence meaning remain clear.
 
-The [README native UI/UX section](../../README.md#native-interface-and-uiux-design)
+The [README native UI/UX section](../DEVELOPMENT_NOTES.md#native-interface-and-uiux)
 accurately uses current v2 captures, records dummy-renderer/source limits,
 describes the repairs and preserves the unmet 1:1 gate. Its pending-state feature
 description has separate raster evidence; the final gallery alone does not

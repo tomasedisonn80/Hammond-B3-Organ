@@ -74,7 +74,7 @@ timeout/recovery, fresh final storage authorization, create-only collisions and
 protected paths. The [native integration plan](../../design/LIBRARY_NATIVE_INTEGRATION_NEXT.md)
 and [LibraryModel guide](../../LIBRARY_MODEL_GUIDE.md) define the dependencies.
 
-[Current visual residuals](../../../README.md#remaining-reference-and-usability-work),
+[Current visual residuals](../../DEVELOPMENT_NOTES.md#remaining-reference-and-usability-work),
 [full M0–M9 exits](../../PLAN.md#milestones-and-exit-evidence) and the
 [owner map](../../PLAN.md#current-ownership-and-source) govern subsequent work.
 No additional worker is invented to close a task. Record the actual owner,

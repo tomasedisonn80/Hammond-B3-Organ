@@ -363,7 +363,7 @@ Use `/workspace/scratch/3edffb787db3/Hammond-B3-Organ`, root's coordinated
 `../build-native`, and read-only SDL 2.32.10 at
 `/workspace/scratch/ade21b726509/SDL2`. The qualification configuration is Ninja
 Release, standalone/tests ON, MIDI/VST3 OFF, with dummy SDL and native backends
-disabled. Use the [normal desktop instructions](../README.md#build-and-launch-the-native-application)
+disabled. Use the [normal desktop instructions](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 for real-device work. The distinct authorized
 [SDK-free build](reviews/HEADLESS_REGISTRATION_BUILD_ADMISSION.md) passed 12/12
 focused CTests in 5.50 seconds. The [resource audit](reviews/PRESET_RESOURCE_RECOVERY_ADMISSION.md)
@@ -544,7 +544,7 @@ and relocatable component workflows; the causal probe is not part of that
 48-file package.
 
 For a **normal desktop clean checkout**, use the
-[README build-and-launch commands](../README.md#build-and-launch-the-native-application)
+[README build-and-launch commands](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 and [platform/MIDI prerequisites](MIDI_EXPRESSION_GUIDE.md#build-the-native-application).
 They explicitly acquire locked SDL 2.32.10 and optional RtMidi 6.0.0, use an
 ordinary build with native backends enabled, and launch at **1672×941** to show
@@ -663,7 +663,7 @@ full-window atlas `1e-4` grade follows from this bounded experiment.
 
 Root exclusively coordinates this session's one native build, captures and
 publication. Other checkouts and their source/build/evidence remain preserved.
-The [normal desktop setup](../README.md#build-and-launch-the-native-application)
+The [normal desktop setup](DEVELOPMENT_NOTES.md#build-and-launch-the-native-application)
 and [native operating guide](MIDI_EXPRESSION_GUIDE.md) cover physical backend
 prerequisites; the following paths describe this managed dummy-SDL workspace.
 
