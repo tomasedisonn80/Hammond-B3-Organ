@@ -98,7 +98,8 @@ add_custom_command(
 
 file(GLOB HAMMOND_UI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/*.cpp")
 add_library(hammond_ui STATIC ${HAMMOND_UI_SOURCES} "${HAMMOND_UI_INDEX}" ${HAMMOND_UI_ART_SOURCES})
-target_link_libraries(hammond_ui PUBLIC hammond_core)
+find_package(Threads REQUIRED) # Pages read their artwork on several threads.
+target_link_libraries(hammond_ui PUBLIC hammond_core PRIVATE Threads::Threads)
 target_include_directories(hammond_ui
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/apps/standalone")

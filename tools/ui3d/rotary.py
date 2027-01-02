@@ -238,14 +238,14 @@ def final(raw, jobs):
                 stage.quality(160, 0.5, threshold=0.012)
                 stage.render(path)
         elif job == "horn":
-            strip("horn", HORN_FRAMES, lambda i: turn("horn", 180.0 * i / HORN_FRAMES), 44)
+            strip("horn", HORN_FRAMES, lambda i: turn("horn", 180.0 * i / HORN_FRAMES), 32)
             turn("horn", rest["horn"])
         elif job == "drum":
-            strip("drum", DRUM_FRAMES, lambda i: turn("drum", 360.0 * i / DRUM_FRAMES), 44)
+            strip("drum", DRUM_FRAMES, lambda i: turn("drum", 360.0 * i / DRUM_FRAMES), 32)
             turn("drum", rest["drum"])
         elif job == "knobs":
             for n in rack.KNOBS:
-                strip("knob." + n, KNOB_FRAMES, lambda i: rack.set_knob(parts, n, i / (KNOB_FRAMES - 1)), 48)
+                strip("knob." + n, KNOB_FRAMES, lambda i: rack.set_knob(parts, n, i / (KNOB_FRAMES - 1)), 32)
                 rack.rest(parts)
         elif job == "switches":
             for n in rack.TOGGLES:
@@ -256,7 +256,7 @@ def final(raw, jobs):
         elif job == "needles":
             for n in rack.METERS:
                 strip("needle." + n, NEEDLE_FRAMES,
-                      lambda i: rack.set_needle(parts, n, NEEDLE_MAX * i / (NEEDLE_FRAMES - 1)), 40)
+                      lambda i: rack.set_needle(parts, n, NEEDLE_MAX * i / (NEEDLE_FRAMES - 1)), 32)
                 rack.rest(parts)
         elif job == "mics":
             # Only the microphones are seen; the room still lights and mirrors in them.

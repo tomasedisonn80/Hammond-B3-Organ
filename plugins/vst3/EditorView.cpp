@@ -290,6 +290,16 @@ void EditorView::notify_state_changed() {
     // Our own edits come back through the controller; interact() resyncs after.
     if (interacting_) return;
     sync_from_controller();
+    repaint();
+}
+
+// With a timer running the next frame shows the change; a drag may hold timers
+// back, so it brings that frame itself once one is due.
+void EditorView::repaint() {
+    if (ticking_) {
+        if (std::chrono::steady_clock::now() - last_tick_ > std::chrono::milliseconds(15)) handle_tick();
+        return;
+    }
     render_now();
     present_all();
 }
@@ -358,8 +368,7 @@ template <typename Action> void EditorView::interact(Action&& action) {
     }
     interacting_ = false;
     sync_from_controller();
-    render_now();
-    present_all();
+    repaint();
 }
 
 void EditorView::handle_mouse_down(float x, float y) {
@@ -386,8 +395,17 @@ void EditorView::handle_mouse_up(float x, float y) {
     });
 }
 
+void EditorView::handle_mouse_leave() {
+    interact([&] { editor_.mouse_leave(); });
+}
+
 void EditorView::handle_mouse_wheel(float delta) {
-    interact([&] { editor_.mouse_wheel(delta); });
+    // Smooth wheels and trackpads send parts of a notch.
+    wheel_ += delta;
+    const float notches = std::trunc(wheel_);
+    if (notches == 0.0F) return;
+    wheel_ -= notches;
+    interact([&] { editor_.mouse_wheel(notches); });
 }
 
 #if defined(_WIN32)
@@ -400,10 +418,14 @@ LRESULT CALLBACK hammond_win32_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SetCapture(hwnd);
         view->handle_mouse_down(static_cast<float>(GET_X_LPARAM(lp)), static_cast<float>(GET_Y_LPARAM(lp)));
         return 0;
-    case WM_MOUSEMOVE:
-        if (wp & MK_LBUTTON) {
-            view->handle_mouse_move(static_cast<float>(GET_X_LPARAM(lp)), static_cast<float>(GET_Y_LPARAM(lp)));
-        }
+    case WM_MOUSEMOVE: {
+        TRACKMOUSEEVENT leave{sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0}; // Good for one WM_MOUSELEAVE.
+        TrackMouseEvent(&leave);
+        view->handle_mouse_move(static_cast<float>(GET_X_LPARAM(lp)), static_cast<float>(GET_Y_LPARAM(lp)));
+        return 0;
+    }
+    case WM_MOUSELEAVE:
+        view->handle_mouse_leave();
         return 0;
     case WM_LBUTTONUP:
         ReleaseCapture();
@@ -474,11 +496,12 @@ void EditorView::platform_attach(void* parent) {
         0, 0, width_, height_, static_cast<HWND>(parent), nullptr, wc.hInstance, nullptr);
     if (platform_->hwnd) {
         SetWindowLongPtrW(platform_->hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-        SetTimer(platform_->hwnd, 1, USER_TIMER_MINIMUM, nullptr);
+        ticking_ = SetTimer(platform_->hwnd, 1, USER_TIMER_MINIMUM, nullptr) != 0;
     }
 }
 
 void EditorView::platform_detach() {
+    ticking_ = false;
     if (platform_->hwnd) {
         KillTimer(platform_->hwnd, 1);
         SetWindowLongPtrW(platform_->hwnd, GWLP_USERDATA, 0);
@@ -506,8 +529,10 @@ void EditorView::platform_present(const Rect& area) {
 
 void EditorView::platform_attach(void* parent) {
     platform_->mac_view = mac_attach_editor_view(parent, this, width_, height_);
+    ticking_ = platform_->mac_view != nullptr;
 }
 void EditorView::platform_detach() {
+    ticking_ = false;
     if (platform_->mac_view) {
         mac_detach_editor_view(platform_->mac_view);
         platform_->mac_view = nullptr;
@@ -532,7 +557,7 @@ void EditorView::platform_attach(void* parent) {
         platform_->display, parent_win, 0, 0,
         static_cast<unsigned int>(width_), static_cast<unsigned int>(height_), 0, 0, 0);
     XSelectInput(platform_->display, platform_->window,
-                 ExposureMask | ButtonPressMask | ButtonReleaseMask | Button1MotionMask);
+                 ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | LeaveWindowMask);
     platform_->gc = XCreateGC(platform_->display, platform_->window, 0, nullptr);
     XMapWindow(platform_->display, platform_->window);
     XFlush(platform_->display);
@@ -543,6 +568,7 @@ void EditorView::platform_attach(void* parent) {
         loop != nullptr) {
         if (loop->registerTimer(this, 16) == Steinberg::kResultOk) {
             platform_->run_loop = loop;
+            ticking_ = true;
         } else {
             loop->release();
         }
@@ -563,6 +589,8 @@ void EditorView::onTimer() {
             } else if (ev.xbutton.button == Button5) {
                 handle_mouse_wheel(-1.0F);
             }
+        } else if (ev.type == LeaveNotify) {
+            if (ev.xcrossing.mode == NotifyNormal && (ev.xcrossing.state & Button1Mask) == 0U) handle_mouse_leave();
         } else if (ev.type == MotionNotify) {
             handle_mouse_move(static_cast<float>(ev.xmotion.x), static_cast<float>(ev.xmotion.y));
         } else if (ev.type == ButtonRelease && ev.xbutton.button == Button1) {
@@ -573,6 +601,7 @@ void EditorView::onTimer() {
 }
 
 void EditorView::platform_detach() {
+    ticking_ = false;
     if (platform_->run_loop) {
         platform_->run_loop->unregisterTimer(this);
         platform_->run_loop->release();

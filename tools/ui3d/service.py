@@ -516,7 +516,7 @@ def final(raw, jobs):
                 stage.quality(128, 0.0, threshold=0.014)
                 stage.render(path)
         elif job == "spin":
-            strip("spin", SPIN_FRAMES, lambda i: turn(parts, i / SPIN_FRAMES), 56)
+            strip("spin", SPIN_FRAMES, lambda i: turn(parts, i / SPIN_FRAMES), 40)
         elif job == "valves":
             glow = next(n for n in parts["heaters"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"]
             lit = glow.default_value
@@ -525,7 +525,7 @@ def final(raw, jobs):
             glow.default_value = lit
         elif job == "knobs":
             for n in KNOBS:
-                strip("knob." + n, KNOB_FRAMES, lambda i: rack.set_knob(parts, n, i / (KNOB_FRAMES - 1)), 40)
+                strip("knob." + n, KNOB_FRAMES, lambda i: rack.set_knob(parts, n, i / (KNOB_FRAMES - 1)), 32)
         elif job == "switches":
             for n in SELECTORS:
                 strip("knob." + n, STOP_FRAMES, lambda i: set_selector(parts, n, 2 * i / (STOP_FRAMES - 1)), 64)
