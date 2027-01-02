@@ -542,6 +542,10 @@ def final(raw, jobs):
                 o.visible_camera = o in mine or o in ground
             for o in ground:
                 o.is_shadow_catcher = True
+            # Print lying on the ground would count as shade over all of it.
+            printed = [o for o in everything if o.name.split(".")[0] in ("line", "sharp", "slot", "text")]
+            for o in printed:
+                o.hide_render = True
             x = VX + note_x(parts, 66) * FOCAL / DEPTH
             parts["cursor"].location[0] = note_x(parts, 66) * M
             cam.frame(round(x) - 18, 622, round(x) + 30, 686, 2.0)
@@ -551,6 +555,8 @@ def final(raw, jobs):
                 json.dump({"x": x - (round(x) - 18), "y": 622}, f)
             for o in everything:
                 o.visible_camera = True
+            for o in printed:
+                o.hide_render = False
             for o in ground:
                 o.is_shadow_catcher = False
             rest(parts)

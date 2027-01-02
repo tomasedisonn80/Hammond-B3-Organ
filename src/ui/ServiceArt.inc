@@ -19,7 +19,7 @@ constexpr Layer kDigit0{{622, 940, 670, 1020}, 40};
 constexpr Layer kDigit1{{676, 940, 724, 1020}, 40};
 constexpr Layer kDigit2{{730, 940, 778, 1020}, 40};
 // The split cursor: x from the middle of its key.
-constexpr Cut kCursor{0, 0, 39, 91, -19, 1273};
+constexpr Cut kCursor{0, 0, 96, 128, -36, 1244};
 // Middle of each key on the scale, C2 to C7, in logical pixels.
 constexpr std::array<float, 61> kNotes{{
     545.56F, 551.11F, 556.67F, 562.22F, 567.78F, 578.89F, 584.44F, 590.00F, 595.56F, 601.11F,
