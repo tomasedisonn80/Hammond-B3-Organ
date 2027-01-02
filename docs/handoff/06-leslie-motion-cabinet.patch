@@ -1,0 +1,154 @@
+diff --git a/src/dsp/LeslieCabinet.h b/src/dsp/LeslieCabinet.h
+index 78fc544..72fdff0 100644
+--- a/src/dsp/LeslieCabinet.h
++++ b/src/dsp/LeslieCabinet.h
+@@ -3,6 +3,7 @@
+ #include "Common.h"
+ #include "LeslieDrive.h"
+ #include "LeslieHorn.h"
++#include "LeslieMotion.h"
+ #include "LeslieSpeaker.h"
+ #include "WoodResonance.h"
+ #include "hammond/ProductionParams.h"
+@@ -189,18 +190,21 @@ struct LeslieCabinetAcoustics {
+         const double cos_md = std::cos(half_ang_d), sin_md = std::sin(half_ang_d);
+ 
+         // Angle-addition identities save 4 trig calls per sample!
+-        const double cos_hl = cos_ha * cos_mh + sin_ha * sin_mh;
+-        const double cos_hr = cos_ha * cos_mh - sin_ha * sin_mh;
+         const double cos_dl = cos_da * cos_md + sin_da * sin_md;
+         const double cos_dr = cos_da * cos_md - sin_da * sin_md;
+ 
+         constexpr double kHornR = 0.19;
+         // The woofer is fixed; only the drum's scoop turns, so its Doppler is small.
+         constexpr double kDrumR = 0.07;
+-        const double d2h = dist_m * dist_m + kHornR * kHornR;
++        // Horn paths use the rotor angle at the moment the sound left it.
++        const RotorPhase horn{sin_ha, cos_ha, kTwoPi * horn_hz * (1.0 + horn_ripple)};
++        const Emission em_l = emission(horn, kHornR, {}, dist_m * sin_mh, dist_m * cos_mh);
++        const Emission em_r = emission(horn, kHornR, {}, -dist_m * sin_mh, dist_m * cos_mh);
++        const double cos_hl = em_l.cos_a * cos_mh + em_l.sin_a * sin_mh;
++        const double cos_hr = em_r.cos_a * cos_mh - em_r.sin_a * sin_mh;
+         const double d2d = dist_m * dist_m + kDrumR * kDrumR;
+-        const double dist_hl = std::sqrt(d2h - 2.0 * dist_m * kHornR * cos_hl);
+-        const double dist_hr = std::sqrt(d2h - 2.0 * dist_m * kHornR * cos_hr);
++        const double dist_hl = em_l.distance;
++        const double dist_hr = em_r.distance;
+         const double dist_dl = std::sqrt(d2d - 2.0 * dist_m * kDrumR * cos_dl);
+         const double dist_dr = std::sqrt(d2d - 2.0 * dist_m * kDrumR * cos_dr);
+ 
+@@ -211,8 +215,8 @@ struct LeslieCabinetAcoustics {
+         const double del_dl = (dist_dl - cone) * inv_c_fs_;
+         const double del_dr = (dist_dr - cone) * inv_c_fs_;
+ 
+-        const double att_hl = dist_m / std::max(0.12, dist_hl);
+-        const double att_hr = dist_m / std::max(0.12, dist_hr);
++        const double att_hl = em_l.gain * dist_m / std::max(0.12, dist_hl);
++        const double att_hr = em_r.gain * dist_m / std::max(0.12, dist_hr);
+         const double att_dl = dist_m / std::max(0.12, dist_dl);
+         const double att_dr = dist_m / std::max(0.12, dist_dr);
+ 
+@@ -237,21 +241,19 @@ struct LeslieCabinetAcoustics {
+         constexpr double kHalfWidth = 0.37;
+         constexpr double kBackDepth = 0.28;
+         constexpr double kWallGain = 0.55;
+-        const double px = kHornR * sin_ha;
+-        const double py = kHornR * cos_ha;
+-        const std::array<std::array<double, 4>, 3> images{{
+-            {2.0 * kHalfWidth - px, py, -sin_ha, cos_ha},
+-            {-2.0 * kHalfWidth - px, py, -sin_ha, cos_ha},
+-            {px, -2.0 * kBackDepth - py, sin_ha, -cos_ha},
++        const std::array<SourceImage, 3> images{{
++            {2.0 * kHalfWidth, 0.0, -1.0, 1.0},
++            {-2.0 * kHalfWidth, 0.0, -1.0, 1.0},
++            {0.0, -2.0 * kBackDepth, 1.0, -1.0},
+         }};
+         const auto walls = [&](double mic_x, double mic_y) noexcept {
+             double sum = 0.0;
+-            for (const auto& [x, y, ux, uy] : images) {
+-                const double dx = mic_x - x;
+-                const double dy = mic_y - y;
+-                const double r = std::sqrt(dx * dx + dy * dy);
+-                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / std::max(0.05, r);
+-                sum += horn_wall_delay.read(r * inv_c_fs_) * (0.25 + 0.75 * fwd * fwd)
++            for (const auto& image : images) {
++                const Emission e = emission(horn, kHornR, image, mic_x, mic_y);
++                const double r = e.distance;
++                const double fwd = 0.5 + 0.5 * (image.mx * e.sin_a * e.dx
++                    + image.my * e.cos_a * e.dy) / std::max(0.05, r);
++                sum += e.gain * horn_wall_delay.read(r * inv_c_fs_) * (0.25 + 0.75 * fwd * fwd)
+                      * (dist_m / std::max(dist_m, r));
+             }
+             return sum * kWallGain;
+@@ -265,19 +267,19 @@ struct LeslieCabinetAcoustics {
+         constexpr double kFrontDepth = 0.30;
+         constexpr double kCornerGain = kWallGain * kWallGain;
+         constexpr double kLouvreGain = 0.25 * kWallGain; // mostly open slats
+-        const std::array<std::array<double, 5>, 3> second{{
+-            {2.0 * kHalfWidth - px, -2.0 * kBackDepth - py, -sin_ha, -cos_ha, kCornerGain},
+-            {-2.0 * kHalfWidth - px, -2.0 * kBackDepth - py, -sin_ha, -cos_ha, kCornerGain},
+-            {px, py - 2.0 * (kBackDepth + kFrontDepth), sin_ha, cos_ha, kLouvreGain},
++        const std::array<std::pair<SourceImage, double>, 3> second{{
++            {{2.0 * kHalfWidth, -2.0 * kBackDepth, -1.0, -1.0}, kCornerGain},
++            {{-2.0 * kHalfWidth, -2.0 * kBackDepth, -1.0, -1.0}, kCornerGain},
++            {{0.0, -2.0 * (kBackDepth + kFrontDepth), 1.0, 1.0}, kLouvreGain},
+         }};
+         const auto bounces = [&](double mic_x, double mic_y) noexcept {
+             double sum = 0.0;
+-            for (const auto& [x, y, ux, uy, gain] : second) {
+-                const double dx = mic_x - x;
+-                const double dy = mic_y - y;
+-                const double r = std::sqrt(dx * dx + dy * dy);
+-                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) / r;
+-                sum += tap(horn_wall_delay, r * inv_c_fs_) * gain
++            for (const auto& [image, gain] : second) {
++                const Emission e = emission(horn, kHornR, image, mic_x, mic_y);
++                const double r = e.distance;
++                const double fwd = 0.5 + 0.5 * (image.mx * e.sin_a * e.dx
++                    + image.my * e.cos_a * e.dy) / r;
++                sum += e.gain * tap(horn_wall_delay, r * inv_c_fs_) * gain
+                      * (0.25 + 0.75 * fwd * fwd) * (dist_m / r);
+             }
+             return sum;
+@@ -311,26 +313,26 @@ struct LeslieCabinetAcoustics {
+         // room in, and each horn image turns, so the room swirls too.
+         constexpr double kHornZ = 0.86;
+         constexpr double kDrumZ = 0.30;
+-        // {x, y, z, horn axis x, horn axis y, wall reflectance}
+-        const std::array<std::array<double, 6>, 5> room_images{{
+-            {px, py, -kHornZ, sin_ha, cos_ha, 0.60},                   // floor
+-            {px, -1.82 - py, kHornZ, sin_ha, -cos_ha, 0.60},           // back wall
+-            {4.4 - px, py, kHornZ, -sin_ha, cos_ha, 0.50},             // right wall
+-            {-4.4 - px, py, kHornZ, -sin_ha, cos_ha, 0.50},            // left wall
+-            {px, py, 5.4 - kHornZ, sin_ha, cos_ha, 0.45},              // ceiling
++        const std::array<std::pair<SourceImage, std::array<double, 2>>, 5> room_images{{
++            // {image}, {height, wall reflectance}
++            {{}, {-kHornZ, 0.60}},                             // floor
++            {{0.0, -1.82, 1.0, -1.0}, {kHornZ, 0.60}},         // back wall
++            {{4.4, 0.0, -1.0, 1.0}, {kHornZ, 0.50}},           // right wall
++            {{-4.4, 0.0, -1.0, 1.0}, {kHornZ, 0.50}},          // left wall
++            {{}, {5.4 - kHornZ, 0.45}},                        // ceiling
+         }};
+         const auto room = [&](double mic_x, double mic_y) noexcept {
+             double sum = 0.0;
+-            for (const auto& [x, y, z, ux, uy, reflectance] : room_images) {
+-                const double dx = mic_x - x;
+-                const double dy = mic_y - y;
+-                const double dz = kHornZ - z;
+-                const double r = std::sqrt(dx * dx + dy * dy + dz * dz);
++            for (const auto& [image, surface] : room_images) {
++                const auto [z, reflectance] = surface;
++                const Emission e = emission(horn, kHornR, image, mic_x, mic_y, kHornZ - z);
++                const double r = e.distance;
+                 const double inv_r = 1.0 / r;
+-                const double fwd = 0.5 + 0.5 * (ux * dx + uy * dy) * inv_r;
++                const double fwd = 0.5 + 0.5 * (image.mx * e.sin_a * e.dx
++                    + image.my * e.cos_a * e.dy) * inv_r;
+                 // Cardioids aim at the cabinet.
+-                const double aim = (mic_x * dx + mic_y * dy) / dist_m * inv_r;
+-                sum += tap(horn_wall_delay, r * inv_c_fs_) * reflectance
++                const double aim = (mic_x * e.dx + mic_y * e.dy) / dist_m * inv_r;
++                sum += e.gain * tap(horn_wall_delay, r * inv_c_fs_) * reflectance
+                      * (0.25 + 0.75 * fwd * fwd) * (0.5 + 0.5 * aim)
+                      * std::min(1.0, dist_m * inv_r);
+             }
