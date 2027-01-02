@@ -243,8 +243,8 @@ def final(raw, jobs):
         elif job == "drum":
             strip("drum", DRUM_FRAMES, lambda i: turn("drum", 360.0 * i / DRUM_FRAMES), 32)
             turn("drum", rest["drum"])
-        elif job == "knobs":
-            for n in rack.KNOBS:
+        elif job == "knobs" or job.startswith("knob."):  # One by name lets two machines share them.
+            for n in [job[5:]] if job.startswith("knob.") else rack.KNOBS:
                 strip("knob." + n, KNOB_FRAMES, lambda i: rack.set_knob(parts, n, i / (KNOB_FRAMES - 1)), 32)
                 rack.rest(parts)
         elif job == "switches":
