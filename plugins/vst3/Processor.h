@@ -109,6 +109,7 @@ private:
         std::array<double, kHardMaxBlockFrames> percussion{};
         std::array<double, kHardMaxBlockFrames> key_thump{};
         std::array<double, kHardMaxBlockFrames> pedal_thump{};
+        std::array<double, kHardMaxBlockFrames> expression{};
     };
 
     RuntimeProfile profile_{};

@@ -75,6 +75,9 @@ struct PhysicalSplitOptions {
     // or lifts, for the console's mechanical noise.
     std::span<double> key_thump_output{};
     std::span<double> pedal_thump_output{};
+    // Optional: the expression (swell pedal) position at every sample, with each
+    // event taking effect at its own offset. The stems are pre-expression.
+    std::span<double> expression_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared

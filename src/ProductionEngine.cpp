@@ -48,6 +48,7 @@ struct ProductionEngine::DspStorage {
     std::array<double, kHardMaxBlockFrames> load_scratch{};
     std::array<double, kHardMaxBlockFrames> key_thump_scratch{};
     std::array<double, kHardMaxBlockFrames> pedal_thump_scratch{};
+    std::array<double, kHardMaxBlockFrames> expression_scratch{};
 
     // One object per stage, in signal order. Each lives in src/stages/.
     stages::ConsoleStage console{};
@@ -246,6 +247,7 @@ ProcessResult ProductionEngine::process_stereo(
     const auto percussion = std::span<double>(dsp_->percussion_scratch.data(), frames);
     const auto key_thumps = std::span<double>(dsp_->key_thump_scratch.data(), frames);
     const auto pedal_thumps = std::span<double>(dsp_->pedal_thump_scratch.data(), frames);
+    const auto expression = std::span<double>(dsp_->expression_scratch.data(), frames);
     const PhysicalSplitOptions split_opts{
         to_tonewheel_voicing(extended_.tonewheel_model),
         extended_.leakage_level,
@@ -257,6 +259,7 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.generator_run,
         key_thumps,
         pedal_thumps,
+        expression,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
@@ -273,7 +276,7 @@ ProcessResult ProductionEngine::process_stereo(
     const Status chain_status = process_split_chain(
         frames, upper, lower, pedal, click_u, click_l, busbar_load,
         active_gen.expression(), left_output, right_output, percussion,
-        key_thumps, pedal_thumps);
+        key_thumps, pedal_thumps, expression);
     if (chain_status != Status::Ok) return {chain_status, 0};
     return split_res;
 }
@@ -291,12 +294,14 @@ Status ProductionEngine::process_split_chain(
     std::span<float> right_output,
     std::span<const double> percussion_in,
     std::span<const double> key_thumps,
-    std::span<const double> pedal_thumps) noexcept {
+    std::span<const double> pedal_thumps,
+    std::span<const double> expression_in) noexcept {
     if (!prepared_ || !dsp_) return Status::NotPrepared;
     if (frames > max_block_frames_) return Status::BlockTooLarge;
     if ((!percussion_in.empty() && percussion_in.size() < frames) ||
         (!key_thumps.empty() && key_thumps.size() < frames) ||
         (!pedal_thumps.empty() && pedal_thumps.size() < frames) ||
+        (!expression_in.empty() && expression_in.size() < frames) ||
         (!upper_in.empty() && upper_in.size() < frames) ||
         (!lower_in.empty() && lower_in.size() < frames) ||
         (!pedal_in.empty() && pedal_in.size() < frames) ||
@@ -309,15 +314,18 @@ Status ProductionEngine::process_split_chain(
     }
     if (frames == 0) return Status::Ok;
 
+    const auto expression_at = [&](std::uint32_t i) noexcept {
+        return std::clamp(expression_in.empty() ? expression : expression_in[i], 0.0, 1.0);
+    };
+
     if (extended_.dry_bypass_mode) {
-        const double expr = std::clamp(expression, 0.0, 1.0);
         float peak = 0.0F;
         for (std::uint32_t i = 0; i < frames; ++i) {
             const double u = upper_in.empty() ? 0.0 : upper_in[i];
             const double l = lower_in.empty() ? 0.0 : lower_in[i];
             const double p = pedal_in.empty() ? 0.0 : pedal_in[i];
             const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
-            const auto s = static_cast<float>((u + l + p + perc) * expr);
+            const auto s = static_cast<float>((u + l + p + perc) * expression_at(i));
             if (!left_output.empty()) left_output[i] = s;
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
@@ -329,7 +337,7 @@ Status ProductionEngine::process_split_chain(
     }
 
     auto& d = *dsp_;
-    d.preamp.expression.target = std::clamp(expression, 0.0, 1.0);
+    d.preamp.expression.target = expression_at(0);
     if (d.snap_pending) {
         d.console.snap();
         d.scanner.snap();
@@ -351,6 +359,8 @@ Status ProductionEngine::process_split_chain(
             keyclick_upper.empty() ? 0.0 : keyclick_upper[i],
             keyclick_lower.empty() ? 0.0 : keyclick_lower[i]);
         const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
+        // The preamp stage smooths the pedal; this only moves its target in time.
+        d.preamp.expression.target = expression_at(i);
         auto present = v;
         present.upper += perc;
         const double hum = d.console.hum(present);
