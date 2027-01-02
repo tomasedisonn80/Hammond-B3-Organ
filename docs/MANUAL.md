@@ -57,18 +57,29 @@ triggers once per detached phrase (lift every key to recharge it), silences the
 1' drawbar, lowers the drawbars slightly on Normal, is louder on Fast, and never
 goes through the vibrato.
 
-**Leslie.** The Leslie cabinet (on or bypassed, model 122 or 147, speed,
-horn/drum balance, rise and fall time, microphone distance and spread), spring
-reverb, room reverb, three-band EQ, output gain and the limiter.
+**Leslie.** The cabinet with its back off, and the rack that serves it. The horn
+and drum turn at the speed you hear.
 
-**Setup.** Tonewheel condition (vintage, recapped, aged), keyclick, leakage and
-hum, tap loading, pedal sustain, preamp and swell contour, tube oversampling
-(higher costs more CPU), dry bypass, and keyboard split with its split point.
+- **Microphones.** Drag them sideways to spread them, up or down to move them
+  nearer or further. The Mic knobs do the same.
+- **Lever**: chorale, stop, tremolo. Rise and Fall set how long the rotors take.
+- **Cabinet** switch (in or bypassed), **122/147**, amplifier drive, and the
+  balance between horn and drum.
+- **Spring and room reverb**, **three-band EQ**, **limiter** and **output gain**,
+  each with its own switch where it can be left out.
 
-**Presets.** 42 factory presets by category, plus your own. "Save current" saves
-the sound as a user preset.
+**Setup.** The back of the organ. The generator carries the tonewheel condition
+(vintage, recapped, aged), leakage, ageing, noise floor, organ serial and the
+motor switch. The AO-28 preamp carries its drive, its on/off and swell contour
+switches. Below them are keyclick, tap loading, pedal sustain, tube oversampling
+(higher costs more CPU), dry bypass and the keyboard split: drag the pointer
+along the key scale to set the split note.
 
-**This organ.** Three controls on the Setup tab give the console its age:
+**Presets.** The 42 factory presets are typed in the book by category. Click a
+line to load it. Your own are on the pad beside it, and the Save key adds the
+sound you have now.
+
+**This organ.** Four controls on the Setup page give the console its age:
 
 - **Ageing** (default 25%) spreads the wheel levels, pickup-bus tone, pedal tone
   and hum mix away from factory values. The aged tonewheel condition widens the
