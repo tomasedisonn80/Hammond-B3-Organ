@@ -215,6 +215,24 @@ void TonewheelBank::process_frame(std::array<double, kToneSourceCount>& output) 
         output[index] = source.sample;
         source.phase_turns = wrapped_turns(source.phase_turns + source.increment_turns);
     }
+    // The physical oscillator did not see this frame: relock it on its next one.
+    quad_sync_counter_ = 0;
+}
+
+void TonewheelBank::advance_frame(bool physical) noexcept {
+    if (!prepared_) return;
+    if (physical) {
+        if (runout_counter_ == 0U) {
+            update_motor(voicing_built_ ? voiced_ : TonewheelVoicing::Vintage1958);
+            motor_moved_ = true;
+        }
+        runout_counter_ = (runout_counter_ + 1U) % kRunoutInterval;
+    }
+    for (SourceState& source : sources_) {
+        source.phase_turns = wrapped_turns(source.phase_turns +
+            (physical ? speed_ * source.geared_increment_turns : source.increment_turns));
+    }
+    quad_sync_counter_ = 0;
 }
 
 void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {

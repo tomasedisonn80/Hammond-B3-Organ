@@ -114,6 +114,9 @@ private:
 
     void update_filter_coefficients() noexcept;
     void reset_dsp_state() noexcept;
+    // Production/dry switching: drop stale histories and remove the step.
+    void enter_mode(bool dry) noexcept;
+    void declick(std::span<float> left, std::span<float> right, std::uint32_t frames) noexcept;
 
     Engine engine_{};
     ExtendedSettings extended_{};
@@ -122,6 +125,12 @@ private:
     double sample_rate_{0.0};
     std::uint32_t max_block_frames_{0};
     bool prepared_{false};
+    // Last output and the fade away from it after a mode change.
+    std::array<float, 2> last_out_{};
+    std::array<float, 2> held_out_{};
+    double mode_fade_{1.0};
+    bool dry_active_{false};
+    bool mode_known_{false};
 };
 
 } // namespace hammond

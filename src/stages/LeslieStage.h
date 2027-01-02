@@ -26,6 +26,7 @@ struct LeslieStage {
     double rise{0.5};
     double fall{0.5};
     unsigned tick{0};
+    bool running{false};
 
     [[nodiscard]] Status prepare(double fs) noexcept {
         reset_voicing(fs);
@@ -51,6 +52,7 @@ struct LeslieStage {
         spread.prepare(fs, 0.050);
         oversampling_fade.prepare(fs);
         tick = 0;
+        running = false;
     }
 
     void set(const ExtendedSettings& s) noexcept {
@@ -92,7 +94,23 @@ struct LeslieStage {
             os = requested_os;
             oversampling_fade.start();
         }
-        if (mix <= 0.0) return;
+        if (mix <= 0.0) {
+            // Switched off: empty the cabinet so no old sound comes back later.
+            if (running) {
+                const double horn = cabinet.horn_angle;
+                const double drum = cabinet.drum_angle;
+                amp.reset();
+                cabinet.reset();
+                cabinet.horn_angle = horn;
+                cabinet.drum_angle = drum;
+                cabinet.snap_speed(speed);
+                presence_147.reset();
+                air_147.reset();
+                running = false;
+            }
+            return;
+        }
+        running = true;
 
         auto bands = amp.process(x, d, blend, os);
         if (oversampling_fade.active()) {

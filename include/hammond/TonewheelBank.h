@@ -52,6 +52,11 @@ public:
                                 double leakage_level,
                                 double* ambient_hash = nullptr) noexcept;
 
+    // Advances one frame without producing samples, for a generator that is not
+    // being heard. Physical follows the motor and gearing, as
+    // process_frame_physical does; otherwise as process_frame does.
+    void advance_frame(bool physical) noexcept;
+
     // The generator's motor switch (on after prepare). Off lets the drive coast
     // down; on spins it up again and pulls it into step with the mains. Set
     // before the first physical frame, it takes effect with no transient. Only

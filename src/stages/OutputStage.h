@@ -26,6 +26,8 @@ struct OutputStage {
     Smoothed room_reach{};
     double fs_{48000.0};
     bool eq_on{false};
+    bool ringing{false};
+    bool limiting{false};
 
     void prepare(double fs) noexcept {
         fs_ = fs;
@@ -34,6 +36,7 @@ struct OutputStage {
             for (auto& eq : *bank) eq.reset();
         }
         limiter.prepare(fs);
+        ringing = limiting = false;
         for (Smoothed* s : {&low_db, &mid_db, &high_db, &gain, &limit}) s->prepare(fs);
         // The room's reflections start from silence, so it fades in gently.
         room_mix.prepare(fs, 0.150);
@@ -79,7 +82,14 @@ struct OutputStage {
         const double mix = room_mix.next();
         const double size = room_size.next();
         const double reach = room_reach.next();
-        if (mix > 0.0) room.process(left, right, mix, size, left, right, reach);
+        if (mix > 0.0) {
+            ringing = true;
+            room.process(left, right, mix, size, left, right, reach);
+        } else if (ringing) {
+            // Switched off: empty the room so no old tail comes back later.
+            room.prepare(fs_);
+            ringing = false;
+        }
 
         if (low_db.moving() || mid_db.moving() || high_db.moving()) {
             low_db.next();
@@ -105,6 +115,10 @@ struct OutputStage {
             limiter.process(l, r);
             left += amount * (l - left);
             right += amount * (r - right);
+            limiting = true;
+        } else if (limiting) {
+            limiter.prepare(fs_);
+            limiting = false;
         }
     }
 };

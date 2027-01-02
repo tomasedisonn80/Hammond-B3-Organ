@@ -161,6 +161,13 @@ public:
         std::span<const Event> events,
         const PhysicalSplitOptions& options = {}) noexcept;
 
+    // Keeps an engine that is not being heard in step with one that is: applies
+    // the same already accepted events and advances sources, contacts,
+    // percussion and the clock without rendering. physical_generator selects the
+    // motor-driven, geared generator of process_split (and uses generator_run).
+    void track(std::uint32_t frames, std::span<const Event> events,
+               bool physical_generator, bool generator_run = true) noexcept;
+
     [[nodiscard]] std::uint64_t frame_clock() const noexcept { return frame_clock_; }
     [[nodiscard]] bool prepared() const noexcept { return prepared_; }
     // Installed samples per second, or zero before the first successful prepare.
@@ -226,6 +233,8 @@ private:
     void apply_event(const Event& event) noexcept;
     void apply_event_split(const Event& event, bool velocity_key_travel) noexcept;
     void apply_pedal(PedalId pedal, bool closed) noexcept;
+    // Brings state that only process_split moves to rest at the current keys.
+    void settle_split_state() noexcept;
     void rebuild_coefficients() noexcept;
     void start_bounce(const ContactTransition& transition, double weight,
                       std::size_t tone) noexcept;
