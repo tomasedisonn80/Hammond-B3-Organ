@@ -4,7 +4,7 @@ A physical model of the Hammond B-3 and Leslie speaker, written in C++. It runs 
 
 ![The console page: two manuals, drawbars, pedals, percussion and vibrato tablets](docs/images/console.jpg)
 
-The sound starts with 91 tonewheels that turn all the time, geared like the real generator. Every key closes nine contacts one after another, and that is where the key click comes from. The signal then runs through the scanner vibrato, the percussion, the AO-28 preamp and the swell pedal into a Leslie 122 or 147 with its own tube amplifier, crossover, horn and drum.
+The sound starts with 91 tonewheels that turn all the time, geared like the real generator. Every key closes nine contacts one after another, and that is where the key click comes from. The signal passes the scanner vibrato, picks up the percussion, and goes through the AO-28 preamp and swell pedal into a Leslie 122 or 147 with its own tube amplifier, crossover, horn and drum.
 
 ![The Leslie page: open cabinet, two microphones and the effects rack](docs/images/leslie.jpg)
 
@@ -34,7 +34,7 @@ The [playing guide](docs/PLAYING.md) has the full list and explains MIDI learn.
 
 ## Build
 
-You need CMake 3.25, Python 3.10 and a C++20 compiler.
+You need CMake 3.25 or newer, Python 3.10 or newer and a C++20 compiler.
 
 ```sh
 python3 tools/acquire_vst3_sdk.py --destination ../vst3sdk
