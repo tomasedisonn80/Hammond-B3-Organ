@@ -1,0 +1,77 @@
+#pragma once
+
+#include "hammond/ui/Art.h"
+#include "hammond/ui/Screen.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <vector>
+
+namespace hammond::ui {
+
+// Frames of one opaque region stacked on a sheet, as tools/ui3d/passes.py packs them.
+struct Layer {
+    Box region{}; // On the 2560 x 1600 artwork.
+    int frames{0};
+};
+
+// One trimmed part in one pose: where it is on its sheet and where it goes.
+struct Cut {
+    std::int16_t u{0};
+    std::int16_t v{0};
+    std::int16_t w{0};
+    std::int16_t h{0};
+    std::int16_t x{0};
+    std::int16_t y{0};
+};
+
+// Cuts of one piece of artwork, each resampled for the window on first use.
+class Sheet {
+public:
+    explicit Sheet(std::string_view name) : name_(name) {}
+
+    // Forgets the resampled cuts when the window changes size.
+    void fit(const Canvas& canvas) {
+        if (canvas == canvas_ && art_) return;
+        canvas_ = canvas;
+        sprites_.clear();
+        if (!art_) art_ = load_art(name_);
+    }
+    [[nodiscard]] const Sprite& get(std::size_t slot, const Cut& c) {
+        return fetch(slot, {c.u, c.v, c.u + c.w, c.v + c.h}, c.x, c.y);
+    }
+    // `box`, on the artwork, out of one frame of an opaque layer.
+    [[nodiscard]] const Sprite& get(std::size_t slot, const Layer& layer, int frame, const Box& box) {
+        const int top = frame * layer.region.height() - layer.region.y0;
+        return fetch(slot, {box.x0 - layer.region.x0, box.y0 + top, box.x1 - layer.region.x0, box.y1 + top}, box.x0, box.y0);
+    }
+    // The same for artwork kept at half size; `x`, `y` stay full-size positions.
+    [[nodiscard]] const Sprite& get_half(std::size_t slot, const Box& cut, int x, int y) {
+        return fetch(slot, cut, x, y, 2.0F);
+    }
+
+private:
+    [[nodiscard]] const Sprite& fetch(std::size_t slot, Box cut, int x, int y, float shrink = 1.0F) {
+        if (sprites_.size() <= slot) sprites_.resize(slot + 1U);
+        auto& sprite = sprites_[slot];
+        if (!sprite) {
+            sprite = art_ ? fit_art(*art_, cut, static_cast<float>(x) / shrink, static_cast<float>(y) / shrink,
+                                     canvas_.scale * shrink)
+                           : Sprite{};
+            sprite->x += canvas_.x;
+            sprite->y += canvas_.y;
+        }
+        return *sprite;
+    }
+
+    std::string_view name_;
+    Canvas canvas_{};
+    std::shared_ptr<const Pixmap> art_{};
+    std::vector<std::optional<Sprite>> sprites_{};
+};
+
+} // namespace hammond::ui

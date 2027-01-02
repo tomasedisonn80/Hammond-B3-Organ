@@ -1,7 +1,8 @@
 """The organ console: geometry for the play screen and every pose of its moving parts.
 
-    python console.py --preview out.png            quick look at the resting console
-    python console.py --passes DIR                 every layer pack.py turns into sprites
+    python console.py --preview out.png            quick look at the console being played
+
+passes.py renders every pose from here and packs the result for the editor.
 
 Dimensions are in millimetres, taken from photographs of B-3 and C-3 consoles and
 from a 23 mm key pitch. The pedalboard sits closer to the keys than on the real
@@ -100,13 +101,12 @@ def manual(which, at, parts):
             k = sharp_key(name, x, "ivory" if preset else "bakelite", at, parent,
                           tall=3.0 if preset else 0.0, width=13.2 if preset else 11.4)
             if preset:
-                strip = box("strip", (8.6, 54, 0.5), (0, KEY_LEN - 40 - PIVOT, 14.15), "ink", 0.2, parent=k)
+                box("strip", (9.4, 58, 0.5), (0, KEY_LEN - 40 - PIVOT, 14.15), "bakelite", 0.2, parent=k)
                 label = PRESETS[which][n].replace("\n", " ")
-                text(label, (0, KEY_LEN - 40 - PIVOT, 14.72), 3.7 if len(label) < 14 else 3.3, "whitefill",
-                     "routed-gothic", rot=(0, 0, math.pi / 2), parent=k)
-                text(str([0, 1, 0, 3, 0, 0, 6, 0, 8, 0, 10][n]), (0, KEY_LEN - 74 - PIVOT, 14.6), 3.9, "ink",
-                     rot=(0, 0, math.pi / 2), parent=k)
-                del strip
+                fit_text(label, (0, KEY_LEN - 40 - PIVOT, 14.72), 52, 5.4, "whitefill",
+                         font="routed-gothic-narrow", rot=(0, 0, math.pi / 2), parent=k, weight=0.14)
+                text(str([0, 1, 0, 3, 0, 0, 6, 0, 8, 0, 10][n]), (0, KEY_LEN - 75.5 - PIVOT, 14.6), 5.0, "ink",
+                     rot=(0, 0, math.pi / 2), parent=k, weight=0.16)
         else:
             left = right = 0.0
             edge = x - PITCH / 2
@@ -121,10 +121,10 @@ def manual(which, at, parts):
                           "bakelite" if preset else "ivory", at, parent)
             if preset:
                 label = PRESETS[which][n]
-                text(label, (0, 24.5 - PIVOT, 21.05), 3.7 if "\n" not in label else 3.1, "whitefill",
-                     rot=(0, 0, math.pi / 2), parent=k, line=0.95)
-                text(str([0, 0, 2, 0, 4, 5, 0, 7, 0, 9, 0, 11][n]), (0, 5.2 - PIVOT, 21.05), 3.3, "whitefill",
-                     rot=(0, 0, math.pi / 2), parent=k)
+                fit_text(label, (0, 27.5 - PIVOT, 21.05), 37, 5.6 if "\n" not in label else 5.0, "whitefill",
+                         font="routed-gothic-narrow", rot=(0, 0, math.pi / 2), parent=k, line=0.95, weight=0.14)
+                text(str([0, 0, 2, 0, 4, 5, 0, 7, 0, 9, 0, 11][n]), (0, 4.6 - PIVOT, 21.05), 4.6, "whitefill",
+                     rot=(0, 0, math.pi / 2), parent=k, weight=0.12)
         parts[name] = k
     # Key bed, and the walnut blocks that close the ends of the keyboard.
     y, z = at
@@ -170,12 +170,13 @@ def drawbar(name, x, g, i, panel, parts):
     o["rest"] = (x, PANEL_LEN - 24.0, 0.0)
     box("stalk", (11.2, 76, 4.2), (0, 38 + 9, 3.0), color, 0.7, 2, parent=o)
     # Knob: a flat front carrying the footage and a raised thumb block behind it.
-    box("lip", (14.8, 13.5, 6.0), (0, 0.5, 2.6), color, 1.2, 4, parent=o)
+    box("lip", (14.8, 15.0, 6.0), (0, -0.25, 2.6), color, 1.2, 4, parent=o)
     box("thumb", (14.8, 8.4, 12.4), (0, 9.6, 2.6), color, 1.7, 5, taper=(0.35, 0.9), parent=o)
-    text(foot, (0, -0.1, 8.66), 5.0 if len(foot) < 4 else 4.7, "ink" if dark else "whitefill",
-         "routed-gothic-narrow" if len(foot) > 3 else "routed-gothic", parent=o, weight=0.05)
+    split = len(foot) > 3
+    fit_text(foot, (0, -1.0, 8.66), 13.9 if split else 12.9, 7.6 if split else 6.0, "ink" if dark else "whitefill",
+             font="routed-gothic-narrow" if split else "routed-gothic", parent=o, weight=0.0 if split else 0.16)
     for k in range(1, 9):
-        text(str(k), (0, 15.4 + (k - 0.5) * BAR_STEP, 7.25), 4.3, "ink" if dark else "whitefill", parent=o)
+        text(str(k), (0, 15.4 + (k - 0.5) * BAR_STEP, 7.25), 4.7, "ink" if dark else "whitefill", parent=o, weight=0.13)
     parts[name] = o
 
 
@@ -239,13 +240,13 @@ def toggle(name, at, parent, parts):
     nut = lathe("nut", [(0, 2.4), (3.9, 2.4), (4.4, 2.0), (6.3, 1.9), (6.6, 1.5), (6.6, 0)], "nickel", at, 6, parent, False)
     lathe("collar", [(0, 3.8), (3.3, 3.8), (3.7, 3.4), (3.7, 2.0)], "nickel", at, 40, parent)
     o = group(name, (at[0], at[1], at[2] + 1.5), parent)
-    lathe("bat", [(1.3, 0), (1.45, 4), (2.3, 11), (3.0, 16), (3.05, 18), (2.5, 19.6), (1.3, 20.5), (0, 20.7)], "bakelite", (0, 0, 0), 32, o)
+    lathe("bat", [(1.3, 0), (1.5, 3), (2.2, 7), (2.9, 11), (2.95, 12.6), (2.4, 13.8), (1.3, 14.5), (0, 14.7)], "bakelite", (0, 0, 0), 32, o)
     parts[name] = o
     del nut
 
 
 def throw(parts, name, on):
-    parts[name].rotation_euler[0] = math.radians(-24 if on else 24)
+    parts[name].rotation_euler[0] = math.radians(-19 if on else 19)
 
 
 # -------------------------------------------------------------------- cabinet
@@ -288,7 +289,7 @@ def cabinet():
         y, z = on_strip(0.52)
         screw((x, y, z), 2.9, x * 0.37, normal=nrm)
     y, z = on_strip(0.52, 0.05)
-    text("HAMMOND  B-3", (0, y, z), 8.2, "brassfill", "routed-gothic-wide", rot=(tilt, 0, 0), spacing=1.25)
+    text("HAMMOND  B-3", (0, y, z), 8.4, "brassfill", "routed-gothic-wide", rot=(tilt, 0, 0), spacing=1.25, weight=0.22)
     return inner
 
 
@@ -345,7 +346,9 @@ def top(inner, parts):
     bars = bar_layout()
     for g, i, x in bars:
         drawbar(f"bar.{g}.{i}", x, g, i, panel, parts)
-        box("guide", (12.8, PANEL_LEN - 24, 0.5), (x, PANEL_LEN / 2 - 2, 0), "void", 0.2, 1, parent=panel)
+        for edge in (-0.5, 0.5):
+            if edge < 0 or (g, i) in ((0, 8), (1, 8), (2, 1), (3, 8), (4, 8)):
+                box("rib", (1.5, PANEL_LEN - 10, 2.6), (x + edge * BAR_PITCH, PANEL_LEN / 2 + 1, 0), "bakelite", 0.5, 3, parent=panel)
     yb = 43.0
     lx = bars[0][2] - 8.2
     scanner_knob(lx - 35, yb + 2, panel, parts)
@@ -356,8 +359,8 @@ def top(inner, parts):
              ("perc_decay", "SLOW", "DECAY", "FAST"), ("perc_harmonic", "SECOND", "HARMONIC\nSELECTOR", "THIRD")]
     for k, (n, a, m, c) in enumerate(names):
         tablet("tab." + n, rx + 25 + k * 39, yb, a, m, c, panel, parts)
-    for x in (lx - 104.5, lx - 150, rx + 25 + 19.5, rx + 25 + 97.5, rx + 25 + 146):
-        screw((x, yb - 24 if abs(x) < 480 else yb, 0.0), 2.5, x, parent=panel)
+    for x in (lx - 150, rx + 25 + 146):
+        screw((x, yb, 0.0), 2.7, x, parent=panel)
 
     c, s = math.cos(PANEL_TILT), math.sin(PANEL_TILT)
     yr, zr = PANEL_Y0 + PANEL_LEN * c, PANEL_Z0 + PANEL_LEN * s
@@ -382,14 +385,13 @@ def top(inner, parts):
     extrude("ledge", prof, 2 * half - 3, "walnut", "YZ", 0.5, 2, (-4 - half + 1.5, 0, 0))
     # START / RUN plate on the right.
     px, py = inner - 70, yr + 20
-    plate = box("motorplate", (78, 40, 1.6), (px, py, shelf_z), "enamel", 0.6, 3)
+    plate = box("motorplate", (84, 43, 1.6), (px, py, shelf_z), "enamel", 0.6, 3)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            screw((sx * 34, sy * 15.5, 1.6), 2.0, sx + sy * 0.6, parent=plate)
+            screw((sx * 37, sy * 17, 1.6), 2.0, sx + sy * 0.6, parent=plate)
     for label, x, n in (("START", -14.5, "toggle.start"), ("RUN", 14.5, "toggle.run")):
-        text(label, (x, 13.4, 1.66), 4.9, "brassfill", parent=plate)
-        text("OFF", (x, -14.0, 1.66), 4.0, "brassfill", parent=plate)
-        toggle(n, (x, -0.5, 1.6), plate, parts)
+        text(label, (x, 14.8, 1.66), 5.6, "brassfill", parent=plate, weight=0.12)
+        toggle(n, (x, -7.5, 1.6), plate, parts)
     # The closed lid overhangs the cheeks. Its front board carries the header on every screen;
     # the piano hinge is the line the other screens hang from.
     yl, zl, half_w = yr + 51, shelf_z + 5.0, 760
@@ -459,7 +461,7 @@ def pedals(parts):
     boards = b.wood("floorboards", "Y", (0.010, 0.0055, 0.0035), (0.026, 0.0145, 0.0085), (0.050, 0.029, 0.017), 0.5, 0.25, 0.3)
     for k in range(-16, 17):
         box("board", (84.0, 2600, 10), (k * 85.0, 300, PEDAL_Z - 75), boards, 1.2, 2)
-    box("kneeback", (1400, 10, 460), (0, 330, -520), "void")
+    box("kneeback", (1170, 10, 460), (0, 330, -520), "void")
 
 
 def tread(parts, amount):
@@ -477,14 +479,14 @@ def halfmoon(parts):
     extrude("moonplate", [(x * 0.90, y * 0.90 + 0.6) for x, y in pts], 0.7, "enamel", "XY", 0.25, 2, (0, 0, 0), hub)
     for label, a, w in (("CHORALE", 52, 5.0), ("STOP", 0, 5.0), ("TREMOLO", -52, 5.0)):
         t = math.radians(a)
-        text(label, (-math.sin(t) * 35, -math.cos(t) * 34 + 1, 0.76), w, "whitefill", "routed-gothic", rot=(0, 0, -t), parent=hub, weight=0.06)
+        text(label, (-math.sin(t) * 38.5, -math.cos(t) * 36.5 + 1, 0.76), w, "whitefill", "routed-gothic", rot=(0, 0, -t), parent=hub, weight=0.06)
     for sx in (-1, 1):
         screw((sx * 34, 3.0, 0.7), 2.5, sx, parent=hub)
     lathe("moonnut", [(0, 3), (6, 3), (7, 2.2), (7.4, 0)], "nickel", (0, -2, 0.7), 40, hub)
     o = group("lever", (0, -2, 3.0), hub)
-    extrude("arm", [(-3.0, 4), (-4.6, -6), (-4.2, -20), (-5.4, -27), (-3.2, -32), (3.2, -32), (5.4, -27), (4.2, -20), (4.6, -6), (3.0, 4)],
+    extrude("arm", [(-3.0, 4), (-4.8, -4), (-4.2, -14), (-5.4, -20), (-3.4, -25), (3.4, -25), (5.4, -20), (4.2, -14), (4.8, -4), (3.0, 4)],
             6.5, "bakelite", "XY", 1.7, 5, (0, 0, 0.5), o)
-    extrude("armline", [(-0.5, -29.5), (0.5, -29.5), (0.5, -19), (-0.5, -19)], 0.15, "whitefill", "XY", at=(0, 0, 7.0), parent=o)
+    extrude("armline", [(-0.5, -23.5), (0.5, -23.5), (0.5, -14), (-0.5, -14)], 0.15, "whitefill", "XY", at=(0, 0, 7.0), parent=o)
     parts["lever"] = o
 
 
@@ -524,6 +526,8 @@ def build(samples=256, scale=1.0):
     b._cache.clear()
     b._fonts.clear()
     b.lights()
+    # Light that reaches the floor past the player's knees.
+    b.area("knees", (0.25, -1.45, 0.25), (0.02, -0.05, -0.27), (1.2, 0.25), 5, (1.0, 0.91, 0.79))
     parts = {}
     inner = cabinet()
     manual(1, LOWER, parts)
