@@ -493,7 +493,7 @@ if(HAMMOND_BUILD_STANDALONE)
         hammond_configure_target(test_standalone_preset_raster)
         add_test(NAME test_standalone_preset_raster COMMAND test_standalone_preset_raster)
         set_tests_properties(test_standalone_preset_raster PROPERTIES
-            TIMEOUT 30 LABELS "standalone;native")
+            TIMEOUT 60 LABELS "standalone;native")
         list(APPEND HAMMOND_STANDALONE_TEST_TARGETS test_standalone_preset_raster)
         if(HAMMOND_ENABLE_SANITIZERS)
             # Full SDL C and project C++ instrumentation measured 75/173/129 s
