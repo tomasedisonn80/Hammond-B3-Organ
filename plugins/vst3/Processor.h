@@ -108,6 +108,7 @@ private:
         std::array<double, kHardMaxBlockFrames> click_lower{};
         std::array<double, kHardMaxBlockFrames> busbar_load{};
         std::array<double, kHardMaxBlockFrames> percussion{};
+        std::array<double, kHardMaxBlockFrames> percussion_click{};
         std::array<double, kHardMaxBlockFrames> key_thump{};
         std::array<double, kHardMaxBlockFrames> pedal_thump{};
         std::array<double, kHardMaxBlockFrames> expression{};

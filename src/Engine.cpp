@@ -453,6 +453,8 @@ ProcessResult Engine::process_split(
         (!keyclick_lower.empty() && keyclick_lower.size() < frames) ||
         (!busbar_load.empty() && busbar_load.size() < frames) ||
         (!options.percussion_output.empty() && options.percussion_output.size() < frames) ||
+        (!options.percussion_click_output.empty() &&
+         options.percussion_click_output.size() < frames) ||
         (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
         (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames) ||
         (!options.expression_output.empty() && options.expression_output.size() < frames)) {
@@ -671,12 +673,15 @@ ProcessResult Engine::process_split(
         // connects and the settled routing above, i.e. the signal it chops.
         double click_u = 0.0;
         double click_l = 0.0;
+        double click_p = 0.0;
         for (Bounce& bounce : bounces_) {
             if (!bounce.live) continue;
-            const double chop = bounce.weight * source_samples[bounce.tone] *
+            const double chop = source_samples[bounce.tone] *
                                 (advance_bounce(bounce) - (bounce.closing ? 1.0 : 0.0));
-            (bounce.manual == 0U ? click_u : click_l) += chop;
+            (bounce.manual == 0U ? click_u : click_l) += bounce.weight * chop;
+            click_p += bounce.percussion_weight * chop;
         }
+        if (options.percussion_click_output.empty()) click_u += click_p;
 
         (void)percussion_state_.advance_frame(routed_detector, percussion_settings);
         std::size_t trans_count = 0;
@@ -694,19 +699,20 @@ ProcessResult Engine::process_split(
                 }
                 const auto tone = static_cast<std::size_t>(profile_.manual_map[tr.key_index][tr.contact]) - 1U;
                 double w = profile_.drawbar_gains[positions[tr.contact]];
+                double percussion_w = 0.0;
                 if (m_idx == 0U && percussion_eligible_) {
                     const std::size_t harmonic_contact =
                         controls.percussion.harmonic == PercussionHarmonic::Second ? 3 : 4;
                     w *= percussion_state_.upper_sustain_gain(controls.percussion);
                     if (tr.contact == kDrawbarCount - 1) w = 0.0;
                     if (tr.contact == harmonic_contact) {
-                        w += percussion_state_.gain(controls.percussion) *
-                             percussion_tube_law(percussion_state_.readiness());
+                        percussion_w = percussion_state_.gain(controls.percussion) *
+                                       percussion_tube_law(percussion_state_.readiness());
                     }
                 }
-                w *= busbar::taper_level(
+                const double taper = busbar::taper_level(
                     busbar::wire_ohms(tr.contact, tr.key_index, tone + 1U));
-                start_bounce(tr, w, tone);
+                start_bounce(tr, w * taper, percussion_w * taper, tone);
             }
         }
 
@@ -720,6 +726,9 @@ ProcessResult Engine::process_split(
         if (!pedal_output.empty()) pedal_output[frame] = pedal_voice_out * gain;
         if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
         if (!keyclick_lower.empty()) keyclick_lower[frame] = click_l * gain;
+        if (!options.percussion_click_output.empty()) {
+            options.percussion_click_output[frame] = click_p * gain;
+        }
         if (!busbar_load.empty()) busbar_load[frame] = active_busbar_load_;
         if (!options.key_thump_output.empty()) options.key_thump_output[frame] = pending_key_thump_;
         if (!options.pedal_thump_output.empty()) {
@@ -1128,6 +1137,7 @@ double Engine::advance_bounce(Bounce& bounce) noexcept {
 }
 
 void Engine::start_bounce(const ContactTransition& transition, double weight,
+                          double percussion_weight,
                           std::size_t tone) noexcept {
     const auto manual = static_cast<std::uint8_t>(transition.manual);
     Bounce* slot = &bounces_[0];
@@ -1158,6 +1168,7 @@ void Engine::start_bounce(const ContactTransition& transition, double weight,
     const double fs = spec_.sample_rate;
     Bounce next{};
     next.weight = weight;
+    next.percussion_weight = percussion_weight;
     next.manual = manual;
     next.key = transition.key_index;
     next.contact = transition.contact;

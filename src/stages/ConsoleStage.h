@@ -112,10 +112,12 @@ struct ConsoleStage {
 
     // Per-manual key click and pedalboard voicing. The click inputs are the
     // contact chatter from the tone generator; the default level passes it as is.
-    [[nodiscard]] Voices voices(Voices v, double click_u, double click_l) noexcept {
+    [[nodiscard]] Voices voices(Voices v, double click_u, double click_l,
+                                double click_p, double& percussion) noexcept {
         const double gain = keyclick_level.next() / 0.45 * click_age.next();
         v.upper += click_u * gain;
         v.lower += click_l * gain;
+        percussion += click_p * gain;
         if (v.pedal != 0.0 || pedal_lp.z1 != 0.0) {
             v.pedal = pedal_lp.process(pedal_peak.process(v.pedal)) *
                       (1.0 + pedal_drift.next());
