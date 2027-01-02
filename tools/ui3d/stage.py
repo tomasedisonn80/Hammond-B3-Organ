@@ -125,5 +125,5 @@ def render(path, alpha=False):
 
 def font(name="routed-gothic"):
     here = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(here, "fonts", name + ".ttf")
+    path = os.path.join(here, "..", "..", "assets", "ui", "fonts", name + ".ttf")
     return bpy.data.fonts.load(path, check_existing=True)
