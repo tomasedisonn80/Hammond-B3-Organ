@@ -6,6 +6,8 @@ A C++20 Hammond B-3/AO-28 and Leslie research instrument, guided by the reposito
 
 To install and play it, see the [user manual](docs/MANUAL.md).
 
+The latest sound and engine changes, their limits and how to compare them are in the [sound realism overhaul](docs/SOUND_REALISM_OVERHAUL.md).
+
 In addition to the nominal dry reference core and legacy `hammond_standalone` console, the repository includes the full production DSP, shared native GUI, VST3 plugin, and desktop studio application:
 
 - **Full Vintage B-3 + Leslie 122/147 DSP Chain** ([`ProductionEngine`](include/hammond/ProductionEngine.h)): 91 free-running tonewheels with 9-contact keyclick, crosstalk leakage, and busbar tap-loading → 9-stage LC scanner vibrato/chorus (`V1–V3` / `C1–C3`) → oversampled AO-28 tube preamp & swell contour → Hammond spring reverb → oversampled Leslie 122/147 6550 power amp, 800 Hz passive crossover, independent horn/drum Doppler rotors, and stereo cabinet mics → studio room ambience, 3-band EQ, and soft-limiter. Toggle `dry_bypass_mode` for bit-exact dry engine output.
