@@ -31,6 +31,13 @@ constexpr float distance_depth(float distance) noexcept { return 2.95F - 0.80F *
 constexpr double kHornFramesPerTurn = 2.0 * kHorn.frames;
 constexpr double kDrumFramesPerTurn = kDrum.frames;
 
+// The engine counts both angles from the front of the cabinet towards the left
+// microphone, which seen from above is clockwise; the pictures were taken turning
+// the other way. At their zero the horns lie across the cabinet and the drum
+// opens to the front. The engine's drum angle runs backwards.
+[[nodiscard]] double horn_turns(const RotorTelemetry& heard) noexcept { return -0.25 - heard.horn_angle_turns; }
+[[nodiscard]] double drum_turns(const RotorTelemetry& heard) noexcept { return -heard.drum_angle_turns; }
+
 // 0 VU stands for -9 dBFS peaks; the scale ends 3 dB above it.
 constexpr float kNeedlePerPeak = 1.995F;
 constexpr float kNeedleEnd = 1.06F;
@@ -102,7 +109,7 @@ void RotaryView::settle() {
     const auto& heard = model_.live.rotor;
     for (std::size_t r = 0; r < 2; ++r) {
         Rotor& rotor = rotors_[r];
-        rotor.turns = r == 0 ? heard.horn_angle_turns : -heard.drum_angle_turns;
+        rotor.turns = r == 0 ? horn_turns(heard) : drum_turns(heard);
         rotor.hz = 0.0;
         rotor.to = rotor.turns * (r == 0 ? kHornFramesPerTurn : kDrumFramesPerTurn);
         rotor.from = rotor.to;
@@ -150,9 +157,8 @@ void RotaryView::advance(float seconds, Patches& dirty) {
     silence_ = news ? 0.0F : silence_ + seconds;
     const bool sounding = silence_ < 0.2F;
     const bool heard = sounding && live.rotor.leslie_active; // Switched out, the motors lose their supply.
-    // From above, the horn and the drum turn opposite ways.
-    if (turn(rotors_[0], live.rotor.horn_hz, live.rotor.horn_angle_turns, heard, kHornFramesPerTurn, seconds)) dirty.add(art_box(kHorn.region));
-    if (turn(rotors_[1], -live.rotor.drum_hz, -live.rotor.drum_angle_turns, heard, kDrumFramesPerTurn, seconds)) dirty.add(art_box(kDrum.region));
+    if (turn(rotors_[0], -live.rotor.horn_hz, horn_turns(live.rotor), heard, kHornFramesPerTurn, seconds)) dirty.add(art_box(kHorn.region));
+    if (turn(rotors_[1], live.rotor.drum_hz, drum_turns(live.rotor), heard, kDrumFramesPerTurn, seconds)) dirty.add(art_box(kDrum.region));
 
     for (std::size_t m = 0; m < 2; ++m) {
         Needle& needle = needles_[m];

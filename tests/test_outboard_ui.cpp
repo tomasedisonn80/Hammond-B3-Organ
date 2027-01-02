@@ -188,7 +188,7 @@ void check_leslie() {
     for (int i = 0; i < 40; ++i) {
         ++live.blocks;
         live.rotor.horn_angle_turns = std::fmod(0.2 + i * 6.7 / 60.0, 1.0);
-        live.rotor.drum_angle_turns = std::fmod(0.4 + i * 5.7 / 60.0, 1.0);
+        live.rotor.drum_angle_turns = 1.0 - std::fmod(0.4 + i * 5.7 / 60.0, 1.0);
         r.editor.set_live(live);
         check(r.moves(), "rotors turn while the organ sounds");
     }
