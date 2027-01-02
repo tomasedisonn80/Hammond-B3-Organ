@@ -3,6 +3,7 @@
 #include "hammond/ui/ConsoleEditor.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -10,6 +11,7 @@
 #include <iostream>
 #include <span>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -78,6 +80,14 @@ struct Bench {
     bool comes_to_rest(int ticks) {
         for (int i = 0; i < ticks; ++i) (void)moves();
         return !moves();
+    }
+    // The rotors are read in the background while the page already shows them standing.
+    bool rotors_arrive() {
+        for (int i = 0; i < 3000; ++i) {
+            if (moves()) return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        return false;
     }
     bool matches_a_full_repaint() {
         SoftwareSurface full;
@@ -162,6 +172,7 @@ void check_dials(EditorTab tab, std::span<const Spot> dials, std::span<const Spo
 void check_leslie() {
     check_dials(EditorTab::RotaryFx, kRotaryDials, kRotarySwitches);
     Bench b(EditorTab::RotaryFx);
+    (void)b.rotors_arrive();
     for (const auto& [x, speed] : {std::pair{675.0F, 0.0}, std::pair{780.0F, 1.0}, std::pair{728.0F, 0.5}}) {
         b.click(x, 690.0F);
         check(b.changed == id(ExtendedParamId::LeslieSpeed) && b.value == speed, "half-moon switch throws to its lettering");
@@ -179,6 +190,8 @@ void check_leslie() {
 
     // Rotors: still without sound, turning with it, coasting when the host stops.
     Bench r(EditorTab::RotaryFx);
+    check(r.matches_a_full_repaint(), "the page is whole before its rotors are read");
+    check(r.rotors_arrive(), "the rotors are read");
     check(!r.moves(), "a silent page repaints nothing");
     LiveTelemetry live{};
     live.rotor.leslie_active = true;

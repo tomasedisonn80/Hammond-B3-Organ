@@ -4,7 +4,7 @@
     python bake.py book rawdir
     python bake.py service rawdir
 
-Needs numpy and Pillow only. Writes assets/ui/art/<page>.*.jpg and src/ui/<Page>Art.inc.
+Needs numpy, Pillow and, for the rotors, opencv-python-headless. Writes assets/ui/art/<page>.*.jpg and src/ui/<Page>Art.inc.
 """
 import json
 import os
@@ -119,6 +119,7 @@ def cutouts(items):
 
 # ----------------------------------------------------------------------------- pages
 def rotary(raw):
+    import smear
     with open(os.path.join(raw, "boxes.json")) as f:
         boxes = json.load(f)
     base = plate(raw)
@@ -127,8 +128,9 @@ def rotary(raw):
     for n, const in (("horn", "kHorn"), ("drum", "kDrum")):
         stack = settle(frames(os.path.join(raw, n)), under(base, boxes[n]), 12, (7, 15))
         size = artfile.save("rotary." + n, column(stack), 88)
+        blur = artfile.save(f"rotary.{n}.swept", column(smear.swept(stack)), 80)
         lines.append(layer(const, boxes[n], len(stack)))
-        print(n, stack.shape, size)
+        print(n, stack.shape, size, blur)
     lines += strips("rotary", raw, base, boxes, [n for n in boxes if n not in ("horn", "drum")])
     pictures, where = [], []
     for side in ("left", "right"):
@@ -186,6 +188,7 @@ def book(raw):
 
 
 def service(raw):
+    import smear
     with open(os.path.join(raw, "boxes.json")) as f:
         data = json.load(f)
     boxes = data["boxes"]
@@ -193,7 +196,8 @@ def service(raw):
     artfile.save("service.plate", base, 93)
     lines = []
     spin = settle(frames(os.path.join(raw, "spin")), under(base, boxes["spin"]), 12, (6, 13))
-    print("spin", spin.shape, artfile.save("service.spin", column(spin), 90))
+    print("spin", spin.shape, artfile.save("service.spin", column(spin), 90),
+          artfile.save("service.spin.swept", column(smear.swept(spin)), 86))
     lines.append(layer("kSpin", boxes["spin"], len(spin)))
     cold = settle(frames(os.path.join(raw, "valves")), under(base, boxes["valves"]), 12)
     print("valves", artfile.save("service.valves", column(cold), 92))

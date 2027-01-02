@@ -31,6 +31,9 @@ constexpr float distance_depth(float distance) noexcept { return 2.95F - 0.80F *
 constexpr double kHornFramesPerTurn = 2.0 * kHorn.frames;
 constexpr double kDrumFramesPerTurn = kDrum.frames;
 
+// How the plate shows them, in turns (see rest() in tools/ui3d/rotary.py).
+constexpr std::array<double, 2> kParked{35.0 / 360.0, 20.0 / 360.0};
+
 // The engine counts both angles from the front of the cabinet towards the left
 // microphone, which seen from above is clockwise; the pictures were taken turning
 // the other way. At their zero the horns lie across the cabinet and the drum
@@ -80,39 +83,48 @@ RotaryView::RotaryView(EditorModel& model, Lettering& lettering)
 std::unique_ptr<RotaryView::Reels> RotaryView::read_reels(Canvas canvas) {
     auto reels = std::make_unique<Reels>();
     reels->canvas = canvas;
-    const auto read = [&](std::size_t r, std::string_view name, const Layer& layer) {
-        if (const auto art = load_art(name)) reels->rotors[r].fit(*art, layer, canvas);
+    const auto read = [&](std::size_t r, std::string_view still, std::string_view swept, const Layer& layer) {
+        auto other = std::async(std::launch::async, load_art, swept);
+        const auto sharp = load_art(still);
+        const auto smeared = other.get();
+        if (sharp && smeared) reels->rotors[r].fit(*sharp, *smeared, layer, canvas);
     };
-    auto drum = std::async(std::launch::async, [&] { read(1, "rotary.drum", kDrum); });
-    read(0, "rotary.horn", kHorn);
+    auto drum = std::async(std::launch::async, [&] { read(1, "rotary.drum", "rotary.drum.swept", kDrum); });
+    read(0, "rotary.horn", "rotary.horn.swept", kHorn);
     drum.get();
     return reels;
 }
 
+// The reels are read in the background. Until they come, and again while the
+// window is dragged to another size, the rotors stand as they do on the plate.
 void RotaryView::prepare() {
     for (Sheet& sheet : meters_) sheet.fit(canvas_);
     if (canvas_ != placed_canvas_) placed_spread_ = -1.0F;
     if (reels_ && reels_->canvas == canvas_) return;
-    // The first time the page waits for its rotors. While a window is dragged to
-    // size they stand still, as on the plate, until the new ones have been read.
-    if (!reels_) {
-        reels_ = read_reels(canvas_);
-    } else if (!coming_.valid()) {
+    if (!coming_.valid()) {
         coming_ = std::async(std::launch::async, read_reels, canvas_);
     } else if (coming_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const bool first = !reels_;
         reels_ = coming_.get();
-        for (Rotor& rotor : rotors_) rotor.fresh = true;
+        for (std::size_t r = 0; r < 2; ++r) {
+            rotors_[r].fresh = true;
+            if (first) stand(r, kParked[r]); // They set off from where they were seen to stand.
+        }
     }
+}
+
+void RotaryView::stand(std::size_t r, double turns) {
+    Rotor& rotor = rotors_[r];
+    rotor.turns = turns;
+    rotor.to = turns * (r == 0 ? kHornFramesPerTurn : kDrumFramesPerTurn);
+    rotor.from = rotor.to;
 }
 
 void RotaryView::settle() {
     const auto& heard = model_.live.rotor;
     for (std::size_t r = 0; r < 2; ++r) {
-        Rotor& rotor = rotors_[r];
-        rotor.turns = r == 0 ? horn_turns(heard) : drum_turns(heard);
-        rotor.hz = 0.0;
-        rotor.to = rotor.turns * (r == 0 ? kHornFramesPerTurn : kDrumFramesPerTurn);
-        rotor.from = rotor.to;
+        rotors_[r].hz = 0.0;
+        stand(r, r == 0 ? horn_turns(heard) : drum_turns(heard));
         needles_[r].at = std::clamp((r == 0 ? heard.peak_left : heard.peak_right) * kNeedlePerPeak, 0.0F, kNeedleEnd);
         needles_[r].speed = 0.0F;
         needle_frames_[r] = needle_frame(needles_[r].at);
@@ -140,12 +152,9 @@ bool RotaryView::turn(Rotor& rotor, double target_hz, double heard_turns, bool h
     if (swept == 0.0 && rotor.from == rotor.to) return std::exchange(rotor.fresh, false);
     rotor.turns += swept;
     rotor.turns -= std::floor(rotor.turns);
-    // The shutter stays open from one picture to the next. Creeping, it is held
-    // open for a whole frame so one melts into the next.
-    const double arc = swept * frames_per_turn;
-    const double shutter = std::max(std::fabs(arc), std::min(1.0, std::fabs(arc) * 8.0));
+    // The shutter stays open from one picture to the next.
     rotor.to = rotor.turns * frames_per_turn;
-    rotor.from = rotor.to - std::copysign(shutter, arc);
+    rotor.from = rotor.to - swept * frames_per_turn;
     return true;
 }
 
@@ -244,7 +253,7 @@ Box RotaryView::mic_box(std::size_t side) const noexcept {
 }
 
 void RotaryView::draw_under(SoftwareSurface& surface, Box clip) {
-    for (std::size_t r = 0; r < 2 && reels_->canvas == canvas_; ++r) {
+    for (std::size_t r = 0; r < 2 && reels_ && reels_->canvas == canvas_; ++r) {
         reels_->rotors[r].draw(surface, clip, rotors_[r].from, rotors_[r].to);
     }
     for (std::size_t m = 0; m < 2; ++m) {

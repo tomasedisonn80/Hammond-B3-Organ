@@ -43,7 +43,9 @@ void SetupView::prepare() {
     cursor_.fit(canvas_);
     if (canvas_ == fitted_ && !generator_.empty()) return;
     fitted_ = canvas_;
-    if (const auto art = load_art("service.spin")) generator_.fit(*art, kSpin, canvas_);
+    const auto still = load_art("service.spin");
+    const auto swept = load_art("service.spin.swept");
+    if (still && swept) generator_.fit(*still, *swept, kSpin, canvas_);
 }
 
 void SetupView::rest() {
@@ -90,7 +92,7 @@ void SetupView::advance(float seconds, Patches& dirty) {
     const double swept = static_cast<double>(speed_ * kLoopsPerSecond * seconds) * kSpin.frames;
     if (swept > 0.0 || arc_ > 0.0) {
         turned_ = std::fmod(turned_ + swept, kSpin.frames);
-        arc_ = swept > 0.0 ? std::max(swept, std::min(1.0, swept * 8.0)) : 0.0;
+        arc_ = swept;
         dirty.add(generator_.box());
     }
     const float glow = heat_;

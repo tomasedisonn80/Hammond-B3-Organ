@@ -61,6 +61,7 @@ private:
     [[nodiscard]] static std::unique_ptr<Reels> read_reels(Canvas canvas);
     // True when the picture of it changes.
     [[nodiscard]] static bool turn(Rotor& rotor, double target_hz, double heard_turns, bool heard, double frames_per_turn, double seconds);
+    void stand(std::size_t rotor, double turns);
     void place_mics();
     void tag_mic(std::size_t side, std::uint32_t parameter);
     [[nodiscard]] Box mic_box(std::size_t side) const noexcept;
