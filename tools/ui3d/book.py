@@ -412,8 +412,8 @@ def final(raw):
         show_guides(parts, (n,))
         mine = set(parts["guide." + n].children_recursive)
         catch = parts[{"left": "page0", "right": "page1", "pad": "pad"}[n]]
-        for o in everything:
-            o.visible_camera = o in mine or o is catch
+        for o in everything:  # Left in, the rest of the desk would add its own shade to the guide's.
+            o.hide_render = not (o in mine or o is catch)
         catch.is_shadow_catcher = True
         place_guide(parts, n, GUIDE_Y[n])
         x0, x1 = GUIDE_BOX[n]

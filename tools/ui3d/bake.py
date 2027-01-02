@@ -152,6 +152,18 @@ def rotary(raw):
     write_inc("RotaryArt.inc", lines)
 
 
+def soft_shadow(img, floor=0.05, edge=18):
+    """Let a caught shadow run out before the picture ends. The object itself is left alone."""
+    a = img[..., 3].astype(np.float32) / 255
+    metal = np.clip(img[..., :3].max(-1).astype(np.float32) / 40, 0, 1)
+    y = np.arange(a.shape[0], dtype=np.float32)
+    t = np.clip(np.minimum(y, y[::-1]) / edge, 0, 1)
+    shade = np.clip((a - floor) / (1 - floor), 0, 1) * (t * t * (3 - 2 * t))[:, None]
+    out = img.copy()
+    out[..., 3] = np.clip((a * metal + shade * (1 - metal)) * 255 + 0.5, 0, 255).astype(np.uint8)
+    return out
+
+
 def constant(name):
     return "k" + "".join(w.capitalize() for w in name.replace(".", "_").split("_"))
 
@@ -168,7 +180,7 @@ def book(raw):
     lines = [layer("kSave", box, len(stack))]
     pictures, where = [], []
     for n in ("left", "right", "pad"):
-        img, dx, dy = trimmed(load(os.path.join(raw, f"guide.{n}.png"), True))
+        img, dx, dy = trimmed(soft_shadow(load(os.path.join(raw, f"guide.{n}.png"), True)))
         pictures.append(img)
         where.append((round(layout["guide"][n][0] * 2) + dx, dy - 40))
     sheet, spots = cutouts(pictures)
