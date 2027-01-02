@@ -78,6 +78,9 @@ public:
     // Spring Reverb -> Leslie 122/147 6550 Amp + Crossover + 3D Cabinet Acoustics ->
     // 8-ch Modulated Room FDN -> EQ -> Smooth Limiter).
     // Shared identically by ProductionEngine::process_stereo() and VST3 Processor.
+    // `expression_in` is the per-sample pedal position from
+    // PhysicalSplitOptions::expression_output; `expression` is used only when it
+    // is empty, and then holds for the whole block.
     [[nodiscard]] Status process_split_chain(
         std::uint32_t frames,
         std::span<const double> upper_in,
@@ -91,7 +94,10 @@ public:
         std::span<float> right_output,
         std::span<const double> percussion_in = {},
         std::span<const double> key_thumps = {},
-        std::span<const double> pedal_thumps = {}) noexcept;
+        std::span<const double> pedal_thumps = {},
+        std::span<const double> expression_in = {},
+        std::span<const double> percussion_click = {},
+        std::span<const double> shaft_speed = {}) noexcept;
 
     // Real-time zero-allocation mono post-tonewheel convenience wrapper.
     [[nodiscard]] Status process_post_chain(
@@ -110,6 +116,9 @@ private:
 
     void update_filter_coefficients() noexcept;
     void reset_dsp_state() noexcept;
+    // Production/dry switching: drop stale histories and remove the step.
+    void enter_mode(bool dry) noexcept;
+    void declick(std::span<float> left, std::span<float> right, std::uint32_t frames) noexcept;
 
     Engine engine_{};
     ExtendedSettings extended_{};
@@ -118,6 +127,12 @@ private:
     double sample_rate_{0.0};
     std::uint32_t max_block_frames_{0};
     bool prepared_{false};
+    // Last output and the fade away from it after a mode change.
+    std::array<float, 2> last_out_{};
+    std::array<float, 2> held_out_{};
+    double mode_fade_{1.0};
+    bool dry_active_{false};
+    bool mode_known_{false};
 };
 
 } // namespace hammond

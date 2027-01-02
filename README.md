@@ -6,6 +6,8 @@ A C++20 Hammond B-3/AO-28 and Leslie research instrument, guided by the reposito
 
 To install and play it, see the [user manual](docs/MANUAL.md).
 
+The latest sound and engine changes, their limits and how to compare them are in the [sound realism overhaul](docs/SOUND_REALISM_OVERHAUL.md).
+
 In addition to the nominal dry reference core and legacy `hammond_standalone` console, the repository includes the full production DSP, shared native GUI, VST3 plugin, and desktop studio application:
 
 - **Full Vintage B-3 + Leslie 122/147 DSP Chain** ([`ProductionEngine`](include/hammond/ProductionEngine.h)): 91 free-running tonewheels with 9-contact keyclick, crosstalk leakage, and busbar tap-loading → 9-stage LC scanner vibrato/chorus (`V1–V3` / `C1–C3`) → oversampled AO-28 tube preamp & swell contour → Hammond spring reverb → oversampled Leslie 122/147 6550 power amp, 800 Hz passive crossover, independent horn/drum Doppler rotors, and stereo cabinet mics → studio room ambience, 3-band EQ, and soft-limiter. Toggle `dry_bypass_mode` for bit-exact dry engine output.
@@ -1073,3 +1075,8 @@ The unchanged [research atlas](Hammond_B3_Leslie_Research_Atlas_500pp.pdf) conta
 The nominal generator uses 12-TET, ideal shared sine sources, proposed phases and normalized amplitude. Two independent direct-image factory-table transcriptions corroborate the retained routing in the [factory comparison](docs/FACTORY_REFERENCE.md). They do not calibrate tuning, pickup levels, contact timing, circuits, rotors or acoustics. Historical G-G service readings are not oscillator amplitudes.
 
 The [dependency and rights inventory](docs/DEPENDENCIES_AND_RIGHTS.md) and [third-party notices](THIRD_PARTY_NOTICES.md) retain provenance and unresolved permissions. **No project-wide license has been selected.** Future work follows [AGENTS.md](AGENTS.md): recover the whole plan, preserve concurrent work, continue a dependency-ready phase, retain actual verification, update setup/status/next steps/log and current UI captures, then commit and publish authorized completed work with a verified revision.
+
+## Measuring and comparing the sound
+
+[Reference renders, measurement and blind listening](docs/REALISM_VALIDATION.md) and
+[recording a real instrument](docs/HARDWARE_REFERENCE_ACQUISITION.md).

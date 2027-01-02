@@ -75,6 +75,16 @@ struct PhysicalSplitOptions {
     // or lifts, for the console's mechanical noise.
     std::span<double> key_thump_output{};
     std::span<double> pedal_thump_output{};
+    // Optional: the expression (swell pedal) position at every sample, with each
+    // event taking effect at its own offset. The stems are pre-expression.
+    std::span<double> expression_output{};
+    // Optional: the chatter of the wires that feed the percussion amplifier.
+    // Like the percussion stem it must join after the vibrato scanner. When
+    // empty it stays in keyclick_upper.
+    std::span<double> percussion_click_output{};
+    // Optional: main shaft speed relative to synchronous, per frame. The
+    // vibrato scanner is driven by the same shaft as the tonewheels.
+    std::span<double> shaft_speed_output{};
 };
 
 // Nominal organ: independent contacts, retained manual drawbar banks, one shared
@@ -110,6 +120,13 @@ public:
     // The same rate is an exact no-op. The render clock remains a count of frames,
     // so elapsed seconds across rate changes require an external segment record.
     [[nodiscard]] Status reconfigure_sample_rate(double sample_rate) noexcept;
+
+    // Stopped-thread only. Applies measured wheel values to the physical
+    // generator path (null removes them). prepare() discards them.
+    [[nodiscard]] Status set_generator_calibration(
+        const GeneratorCalibration* calibration) noexcept {
+        return prepared_ ? source_bank_.set_calibration(calibration) : Status::NotPrepared;
+    }
 
     // Stopped/same-thread setup only; neither operation is a callback/live-swap
     // facility. Copies the prepared graph; retains no caller storage. Gain must
@@ -157,6 +174,13 @@ public:
         std::span<double> busbar_load,
         std::span<const Event> events,
         const PhysicalSplitOptions& options = {}) noexcept;
+
+    // Keeps an engine that is not being heard in step with one that is: applies
+    // the same already accepted events and advances sources, contacts,
+    // percussion and the clock without rendering. physical_generator selects the
+    // motor-driven, geared generator of process_split (and uses generator_run).
+    void track(std::uint32_t frames, std::span<const Event> events,
+               bool physical_generator, bool generator_run = true) noexcept;
 
     [[nodiscard]] std::uint64_t frame_clock() const noexcept { return frame_clock_; }
     [[nodiscard]] bool prepared() const noexcept { return prepared_; }
@@ -223,8 +247,11 @@ private:
     void apply_event(const Event& event) noexcept;
     void apply_event_split(const Event& event, bool velocity_key_travel) noexcept;
     void apply_pedal(PedalId pedal, bool closed) noexcept;
+    // Brings state that only process_split moves to rest at the current keys.
+    void settle_split_state() noexcept;
     void rebuild_coefficients() noexcept;
     void start_bounce(const ContactTransition& transition, double weight,
+                      double percussion_weight,
                       std::size_t tone) noexcept;
     void clear_bounces(std::size_t manual) noexcept;
 
@@ -233,7 +260,8 @@ private:
     // with a rough, unsettled conductance. Times are in samples and may be
     // fractional, so the chatter sounds the same at every sample rate.
     struct Bounce {
-        double weight{0.0};
+        double weight{0.0};     // into the drawbar busbar
+        double percussion_weight{0.0};  // into the percussion amplifier
         double until{0.0};      // left in the current segment
         double flight{0.0};     // next open gap; each rebound is shorter
         double rebound{0.0};    // gap ratio from one bounce to the next

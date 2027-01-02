@@ -169,7 +169,20 @@ bool LiveKeys::translate(std::span<const std::uint8_t> message, const ExtendedSe
     if (status == 0xB0U) {
         // All sound off / all notes off.
         if (note != 120 && note != 123) return false;
+        const auto released = held_[division];
         held_[division] = {};
+        if (division != kPedalDivision) {
+            // The event below clears the channel's own manual. Keys the split
+            // sent to the other one are released one at a time.
+            const auto own = division == kLowerDivision ? Manual::Lower : Manual::Upper;
+            for (std::size_t key = 0; key < released.size(); ++key) {
+                if (released[key] == 0) continue;
+                const auto manual = static_cast<Manual>(released[key] - 1U);
+                if (manual != own && !key_held(static_cast<std::uint8_t>(key), manual)) {
+                    pending_[key] = released[key];
+                }
+            }
+        }
         destination = {0,
                        division == kPedalDivision ? EventType::PedalAllNotesOff : EventType::AllNotesOff,
                        division == kUpperDivision ? Manual::Upper : Manual::Lower, 0, 0.0};
@@ -186,16 +199,32 @@ bool LiveKeys::translate(std::span<const std::uint8_t> message, const ExtendedSe
     }
     if (!is_valid_manual_midi_note(note)) return false;
     auto& held = held_[division][note];
-    Manual manual = division == kLowerDivision ? Manual::Lower : Manual::Upper;
-    if (!on && held != 0) {
-        manual = static_cast<Manual>(held - 1U);
-    } else if (division == kUpperDivision && settings.midi_split_enabled &&
-               note < settings.midi_split_note) {
-        manual = Manual::Lower;
-    }
+    // A held key keeps its manual until released, whatever the split says now.
+    const Manual manual =
+        held != 0 ? static_cast<Manual>(held - 1U)
+        : midi_note_route(settings, division, note) == HostNoteRoute::Lower ? Manual::Lower
+                                                                            : Manual::Upper;
     held = on ? static_cast<std::uint8_t>(1U + static_cast<unsigned>(manual)) : std::uint8_t{0};
+    // The engine key stays down while the other channel still holds it.
+    if (!on && key_held(note, manual)) return false;
     destination = {0, on ? EventType::NoteOn : EventType::NoteOff, manual, note, velocity};
     return true;
+}
+
+bool LiveKeys::key_held(std::uint8_t note, Manual manual) const noexcept {
+    const auto value = static_cast<std::uint8_t>(1U + static_cast<unsigned>(manual));
+    return held_[kUpperDivision][note] == value || held_[kLowerDivision][note] == value;
+}
+
+bool LiveKeys::next_release(Event& destination) noexcept {
+    for (std::size_t key = 0; key < pending_.size(); ++key) {
+        if (pending_[key] == 0) continue;
+        destination = {0, EventType::NoteOff, static_cast<Manual>(pending_[key] - 1U),
+                       static_cast<std::uint8_t>(key), 0.0};
+        pending_[key] = 0;
+        return true;
+    }
+    return false;
 }
 
 std::string user_data_directory() {

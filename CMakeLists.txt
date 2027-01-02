@@ -47,8 +47,10 @@ function(hammond_configure_target target)
         message(WARNING "No strict warning configuration is defined for ${CMAKE_CXX_COMPILER_ID}.")
     endif()
     if(HAMMOND_ENABLE_SANITIZERS)
+        # -O1 keeps every check; unoptimized, the full-engine render tests do
+        # not finish inside their time limits.
         target_compile_options(${target} PRIVATE
-            -fsanitize=address,undefined -fno-omit-frame-pointer)
+            -fsanitize=address,undefined -fno-omit-frame-pointer -O1)
         # A static core's consumers also need the sanitizer runtime at link time.
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endif()
@@ -244,6 +246,17 @@ target_link_libraries(hammond_production_verify PRIVATE hammond_core hammond_ui)
 hammond_configure_target(hammond_production_verify)
 add_dependencies(hammond_production_verify hammond_profile)
 
+# Scripted production renderer behind tools/render_suite.py.
+add_executable(hammond_reference_render tools/reference_render.cpp)
+target_link_libraries(hammond_reference_render PRIVATE hammond_core)
+hammond_configure_target(hammond_reference_render)
+add_dependencies(hammond_reference_render hammond_profile)
+
+add_executable(hammond_preset_levels tools/preset_levels.cpp)
+target_link_libraries(hammond_preset_levels PRIVATE hammond_core)
+hammond_configure_target(hammond_preset_levels)
+add_dependencies(hammond_preset_levels hammond_profile)
+
 # All offline tools receive lossless Windows argv through wmain. Keep this
 # executable-only startup option away from the core, tests and optional plugin.
 if(MINGW)
@@ -317,7 +330,7 @@ if(BUILD_TESTING)
         get_filename_component(test_name "${test_source}" NAME_WE)
         add_executable(${test_name} "${test_source}")
         target_link_libraries(${test_name} PRIVATE hammond_core hammond_ui)
-        if(test_name STREQUAL "test_state_exchange")
+        if(test_name MATCHES "^test_(state_exchange|preset_headroom)$")
             target_link_libraries(${test_name} PRIVATE Threads::Threads)
         endif()
         target_include_directories(${test_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -338,6 +351,17 @@ if(BUILD_TESTING)
             target_link_options(${test_name} PRIVATE /STACK:8388608)
         endif()
         add_test(NAME ${test_name} COMMAND ${test_name})
+        if(test_name STREQUAL "test_preset_headroom")
+            target_compile_definitions(${test_name} PRIVATE
+                HAMMOND_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples/reference")
+            # Renders every preset through the whole engine.
+            # RUN_SERIAL: it uses every core, which would starve the threaded
+            # tests running beside it.
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500 RUN_SERIAL TRUE)
+            if(HAMMOND_ENABLE_SANITIZERS)
+                set_tests_properties(${test_name} PROPERTIES TIMEOUT 2100)
+            endif()
+        endif()
         if(HAMMOND_ENABLE_SANITIZERS AND test_name MATCHES "^test_(audio_render|leslie_circuit|leslie_rotors)$")
             # The Leslie circuit solve is many times slower under the sanitizers.
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 1500)

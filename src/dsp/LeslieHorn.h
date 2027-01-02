@@ -10,8 +10,15 @@ namespace hammond::dsp {
 
 // What happens between the amplifier and the horn mouth. It turns with the
 // horn, so none of it depends on the rotor angle.
+//
+// There is deliberately no one-way throat-to-mouth delay (L/c, 1.17 ms). Only
+// its difference from the woofer-to-drum-opening path would be audible, and
+// that path is unmeasured. The bands now add coherently through the crossover;
+// delaying the horn alone by 0.4 m would put a 4 dB hole near 500 Hz, and by
+// 0.1 m a 6 dB hole at 800 Hz (tests/test_leslie_acoustics.cpp).
 struct LeslieHornDriver {
-    // Throat-to-mouth length; a wave reflected at the mouth returns after 2L/c.
+    // Throat-to-mouth length (provisional estimate); a wave reflected at the
+    // mouth returns after 2L/c.
     static constexpr double kHornLengthM = 0.40;
     static constexpr double kMouthReflection = 0.22;
     // Wave steepening in the throat: pressure crests travel faster, so the

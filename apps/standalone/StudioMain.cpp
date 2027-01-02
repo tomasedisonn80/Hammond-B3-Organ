@@ -102,6 +102,9 @@ void SDLCALL sdl_audio_callback(void* userdata, Uint8* stream, int len) {
         Event note{};
         if (!program && bridge->keys.translate(packet.bytes, bridge->engine.extended_settings(), note)) {
             local_events[ev_count++] = note;
+            while (ev_count < local_events.size() && bridge->keys.next_release(note)) {
+                local_events[ev_count++] = note;
+            }
         } else if (program || family == 0xB0U) {
             const auto write = bridge->controller_write.load(std::memory_order_relaxed);
             if (write - bridge->controller_read.load(std::memory_order_acquire) <

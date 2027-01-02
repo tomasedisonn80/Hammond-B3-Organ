@@ -1,6 +1,7 @@
 #include "hammond/Playability.h"
 
 #include <array>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -19,9 +20,75 @@ bool play(LiveKeys& keys, const ExtendedSettings& settings, std::uint8_t status,
     const std::array<std::uint8_t, 3> message{status, data1, data2};
     return keys.translate(message, settings, event);
 }
+
+void check_live_ownership() {
+    LiveKeys keys;
+    ExtendedSettings split{};
+    split.midi_split_enabled = true;
+    ExtendedSettings whole{};
+    Event e{};
+
+    check(play(keys, split, 0x90, 48, 100, e) && play(keys, split, 0xB0, 123, 0, e) &&
+          e.type == EventType::AllNotesOff && e.manual == Manual::Upper, "notes off clears upper");
+    check(keys.next_release(e) && e.type == EventType::NoteOff && e.manual == Manual::Lower &&
+          e.index == 48, "notes off releases the split key on the lower manual");
+    check(!keys.next_release(e), "one release per split key");
+
+    keys.reset();
+    check(play(keys, split, 0x91, 48, 100, e) && play(keys, split, 0x90, 48, 100, e), "shared key");
+    check(!play(keys, split, 0x80, 48, 0, e), "key stays down while the other channel holds it");
+    check(play(keys, split, 0x81, 48, 0, e) && e.type == EventType::NoteOff &&
+          e.manual == Manual::Lower, "last holder releases the key");
+
+    keys.reset();
+    check(play(keys, whole, 0x90, 48, 100, e) && play(keys, split, 0x90, 48, 100, e) &&
+          e.manual == Manual::Upper, "a re-press keeps the held key's manual");
+
+    // Random playing with split changes and notes-off must leave no key down.
+    keys.reset();
+    std::array<std::array<bool, 128>, 2> down{};
+    const auto apply = [&](const Event& event) {
+        auto& manual = down[static_cast<std::size_t>(event.manual)];
+        if (event.type == EventType::AllNotesOff) manual = {};
+        else manual[event.index] = event.type == EventType::NoteOn;
+    };
+    const auto send = [&](const ExtendedSettings& settings, std::uint8_t status,
+                          std::uint8_t data1, std::uint8_t data2) {
+        if (play(keys, settings, status, data1, data2, e)) apply(e);
+        while (keys.next_release(e)) apply(e);
+    };
+    std::uint32_t random = 0x2463534U;
+    const auto next = [&](std::uint32_t bound) {
+        random ^= random << 13U;
+        random ^= random >> 17U;
+        random ^= random << 5U;
+        return random % bound;
+    };
+    for (int round = 0; round < 500; ++round) {
+        for (int step = 0; step < 200; ++step) {
+            const auto& settings = next(2) != 0 ? split : whole;
+            const auto channel = static_cast<std::uint8_t>(next(2));
+            const auto note = static_cast<std::uint8_t>(56 + next(8));
+            const auto kind = next(20);
+            if (kind == 0) send(settings, static_cast<std::uint8_t>(0xB0 | channel), 123, 0);
+            else send(settings, static_cast<std::uint8_t>((kind < 11 ? 0x90 : 0x80) | channel),
+                      note, 100);
+        }
+        for (std::uint8_t channel = 0; channel < 2; ++channel) {
+            for (std::uint8_t note = 56; note < 64; ++note) {
+                send(whole, static_cast<std::uint8_t>(0x80 | channel), note, 0);
+            }
+        }
+        for (const auto& manual : down) {
+            for (const bool held : manual) check(!held, "no key left down after every release");
+        }
+        if (failures != 0) return;
+    }
+}
 } // namespace
 
 int main() {
+    check_live_ownership();
     LiveKeys keys;
     ExtendedSettings settings{};
     Event e{};

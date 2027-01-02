@@ -377,7 +377,59 @@ ProcessResult Engine::process(std::uint32_t frames, std::span<float> mono_output
     }
 
     frame_clock_ += frames;
+    settle_split_state();
     return ProcessResult{Status::Ok, static_cast<std::uint32_t>(events.size())};
+}
+
+void Engine::track(std::uint32_t frames, std::span<const Event> events,
+                   bool physical_generator, bool generator_run) noexcept {
+    if (!prepared_) return;
+    if (physical_generator) source_bank_.set_motor_running(generator_run);
+    const auto apply = [this](Event event) noexcept {
+        // Ideal contacts have no travel: a partly held key counts as held.
+        if (event.type == EventType::KeyPosition && contact_bank_.mode() == ContactMode::Ideal) {
+            event.value = event.value > 0.0 ? 1.0 : 0.0;
+        }
+        apply_event(event);
+    };
+    std::size_t next_event = 0;
+    for (std::uint32_t frame = 0; frame < frames; ++frame) {
+        while (next_event < events.size() && events[next_event].offset == frame) {
+            apply(events[next_event++]);
+        }
+        if (coefficients_dirty_) rebuild_coefficients();
+        bool detector = false;
+        if (percussion_eligible_) {
+            (void)contact_bank_.any_closed(Manual::Upper, kDrawbarCount - 1, detector);
+        }
+        source_bank_.advance_frame(physical_generator);
+        (void)percussion_state_.advance_frame(detector, controls_.percussion_settings());
+        if (contact_bank_.advance_frame()) coefficients_dirty_ = true;
+    }
+    if (frames == 0) {
+        for (const Event& event : events) apply(event);
+        return;
+    }
+    frame_clock_ += frames;
+    settle_split_state();
+}
+
+void Engine::settle_split_state() noexcept {
+    for (std::size_t p = 0; p < kPedalCount; ++p) {
+        if (!pedal_moving_[p]) continue;
+        bool sounding = false;
+        for (auto& contact : pedal_motion_[p]) {
+            if (contact.make_delay != 0) contact.closed = true;
+            if (contact.break_delay != 0) contact.closed = false;
+            contact.make_delay = contact.break_delay = 0;
+            contact.level = contact.closed ? 1.0 : 0.0;
+            sounding = sounding || contact.closed;
+        }
+        pedal_moving_[p] = sounding;
+    }
+    for (Bounce& bounce : bounces_) bounce.live = false;
+    pedal_filter_.fill(0.0);
+    transformers_ = {};
 }
 
 ProcessResult Engine::process_split(
@@ -401,8 +453,12 @@ ProcessResult Engine::process_split(
         (!keyclick_lower.empty() && keyclick_lower.size() < frames) ||
         (!busbar_load.empty() && busbar_load.size() < frames) ||
         (!options.percussion_output.empty() && options.percussion_output.size() < frames) ||
+        (!options.percussion_click_output.empty() &&
+         options.percussion_click_output.size() < frames) ||
         (!options.key_thump_output.empty() && options.key_thump_output.size() < frames) ||
-        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames)) {
+        (!options.pedal_thump_output.empty() && options.pedal_thump_output.size() < frames) ||
+        (!options.expression_output.empty() && options.expression_output.size() < frames) ||
+        (!options.shaft_speed_output.empty() && options.shaft_speed_output.size() < frames)) {
         return ProcessResult{Status::InvalidBuffer, 0};
     }
 
@@ -483,6 +539,9 @@ ProcessResult Engine::process_split(
         if (had_event) {
             controls = controls_.snapshot();
             detector_dirty = true;
+        }
+        if (!options.expression_output.empty()) {
+            options.expression_output[frame] = controls.expression;
         }
         if (coefficients_dirty_) {
             rebuild_coefficients();
@@ -615,12 +674,15 @@ ProcessResult Engine::process_split(
         // connects and the settled routing above, i.e. the signal it chops.
         double click_u = 0.0;
         double click_l = 0.0;
+        double click_p = 0.0;
         for (Bounce& bounce : bounces_) {
             if (!bounce.live) continue;
-            const double chop = bounce.weight * source_samples[bounce.tone] *
+            const double chop = source_samples[bounce.tone] *
                                 (advance_bounce(bounce) - (bounce.closing ? 1.0 : 0.0));
-            (bounce.manual == 0U ? click_u : click_l) += chop;
+            (bounce.manual == 0U ? click_u : click_l) += bounce.weight * chop;
+            click_p += bounce.percussion_weight * chop;
         }
+        if (options.percussion_click_output.empty()) click_u += click_p;
 
         (void)percussion_state_.advance_frame(routed_detector, percussion_settings);
         std::size_t trans_count = 0;
@@ -638,19 +700,20 @@ ProcessResult Engine::process_split(
                 }
                 const auto tone = static_cast<std::size_t>(profile_.manual_map[tr.key_index][tr.contact]) - 1U;
                 double w = profile_.drawbar_gains[positions[tr.contact]];
+                double percussion_w = 0.0;
                 if (m_idx == 0U && percussion_eligible_) {
                     const std::size_t harmonic_contact =
                         controls.percussion.harmonic == PercussionHarmonic::Second ? 3 : 4;
                     w *= percussion_state_.upper_sustain_gain(controls.percussion);
                     if (tr.contact == kDrawbarCount - 1) w = 0.0;
                     if (tr.contact == harmonic_contact) {
-                        w += percussion_state_.gain(controls.percussion) *
-                             percussion_tube_law(percussion_state_.readiness());
+                        percussion_w = percussion_state_.gain(controls.percussion) *
+                                       percussion_tube_law(percussion_state_.readiness());
                     }
                 }
-                w *= busbar::taper_level(
+                const double taper = busbar::taper_level(
                     busbar::wire_ohms(tr.contact, tr.key_index, tone + 1U));
-                start_bounce(tr, w, tone);
+                start_bounce(tr, w * taper, percussion_w * taper, tone);
             }
         }
 
@@ -664,12 +727,18 @@ ProcessResult Engine::process_split(
         if (!pedal_output.empty()) pedal_output[frame] = pedal_voice_out * gain;
         if (!keyclick_upper.empty()) keyclick_upper[frame] = click_u * gain;
         if (!keyclick_lower.empty()) keyclick_lower[frame] = click_l * gain;
+        if (!options.percussion_click_output.empty()) {
+            options.percussion_click_output[frame] = click_p * gain;
+        }
         if (!busbar_load.empty()) busbar_load[frame] = active_busbar_load_;
         if (!options.key_thump_output.empty()) options.key_thump_output[frame] = pending_key_thump_;
         if (!options.pedal_thump_output.empty()) {
             options.pedal_thump_output[frame] = pending_pedal_thump_;
         }
         pending_key_thump_ = pending_pedal_thump_ = 0.0;
+        if (!options.shaft_speed_output.empty()) {
+            options.shaft_speed_output[frame] = source_bank_.motor_speed();
+        }
     }
 
     frame_clock_ += frames;
@@ -1072,6 +1141,7 @@ double Engine::advance_bounce(Bounce& bounce) noexcept {
 }
 
 void Engine::start_bounce(const ContactTransition& transition, double weight,
+                          double percussion_weight,
                           std::size_t tone) noexcept {
     const auto manual = static_cast<std::uint8_t>(transition.manual);
     Bounce* slot = &bounces_[0];
@@ -1102,6 +1172,7 @@ void Engine::start_bounce(const ContactTransition& transition, double weight,
     const double fs = spec_.sample_rate;
     Bounce next{};
     next.weight = weight;
+    next.percussion_weight = percussion_weight;
     next.manual = manual;
     next.key = transition.key_index;
     next.contact = transition.contact;

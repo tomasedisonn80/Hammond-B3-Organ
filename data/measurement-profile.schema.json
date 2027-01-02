@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hammond-b3-organ:measurement-profile:1",
+  "title": "Measurement calibration profile, version 1",
+  "description": "Measured or synthetic values with provenance. tools/validate_measurement_profile.py enforces this structure and the cross-field rules; the engine does not load it yet.",
+  "type": "object",
+  "required": ["schema_version", "profile_id", "revision", "source_kind", "instrument", "datasets", "quantities"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "profile_id": {"type": "string"},
+    "revision": {"type": "integer", "minimum": 1},
+    "source_kind": {"enum": ["hardware", "synthetic"]},
+    "instrument": {"type": "object", "required": ["organ", "ao28_revision", "leslie", "service_condition", "mains", "warmup_minutes"]},
+    "datasets": {"type": "array", "items": {"type": "object", "required": ["id", "role", "session_id", "files"]}},
+    "quantities": {"type": "array", "items": {"type": "object", "required": ["name", "value", "unit", "evidence", "datasets"]}}
+  }
+}

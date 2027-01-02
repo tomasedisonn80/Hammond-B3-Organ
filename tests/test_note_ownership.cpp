@@ -592,7 +592,107 @@ void test_owned_copies() {
 
 } // namespace
 
+namespace {
+
+// A split or channel map chooses the manual at press time. Releases arrive with
+// whatever the controls say later and must still find the original owner.
+void routing_changes_cannot_strand_notes() {
+    using hammond::HostNoteRoute;
+    for (const std::int32_t identity : {-1, 7}) {
+        for (const auto first : {HostNoteRoute::Upper, HostNoteRoute::Lower}) {
+            NoteOwnership ownership;
+            auto press = on(0, 0, 0, 48, identity);
+            press.route = first;
+            auto release = off(0, 0, 0, 48, identity);
+            release.route = first == HostNoteRoute::Upper ? HostNoteRoute::Lower
+                                                          : HostNoteRoute::Upper;
+            const auto manual = first == HostNoteRoute::Lower ? Manual::Lower : Manual::Upper;
+            std::array<Event, 4> output{};
+            auto result = ownership.translate(1, {&press, 1}, output);
+            CHECK(result.ok() && result.output_events == 1 && output[0].manual == manual);
+            result = ownership.translate(1, {&release, 1}, output);
+            CHECK(result.ok() && result.output_events == 1 &&
+                  output[0].type == EventType::NoteOff && output[0].manual == manual);
+            CHECK(ownership.owner_count() == 0);
+        }
+    }
+    NoteOwnership ownership;
+    auto invalid = on(0, 0, 0, 48);
+    invalid.route = static_cast<HostNoteRoute>(3);
+    std::array<Event, 1> output{};
+    CHECK(ownership.translate(1, {&invalid, 1}, output).status == Status::InvalidEvent);
+}
+
+// Deterministic random playing: repeated and overlapping pitches, identified and
+// anonymous notes, both buses, routing changes and channel panics.
+void randomized_playing_releases_every_note() {
+    using hammond::HostNoteRoute;
+    std::uint32_t random = 0x9E3779B9U;
+    const auto next = [&](std::uint32_t bound) {
+        random ^= random << 13U;
+        random ^= random >> 17U;
+        random ^= random << 5U;
+        return random % bound;
+    };
+    for (int round = 0; round < 200; ++round) {
+        NoteOwnership ownership;
+        std::array<std::array<bool, 128>, hammond::kManualCount> down{};
+        std::vector<HostNoteEvent> held;
+        std::array<Event, hammond::kMaxEventsPerBlock> output{};
+        std::int32_t next_id = 0;
+        const auto send = [&](const HostNoteEvent& event) {
+            const auto result = ownership.translate(1, {&event, 1}, output);
+            CHECK(result.ok());
+            for (std::size_t i = 0; i < result.output_events; ++i) {
+                auto& key = down[static_cast<std::size_t>(output[i].manual)][output[i].index];
+                const bool press = output[i].type == EventType::NoteOn;
+                CHECK(key != press); // Never a double press or a stray release.
+                key = press;
+            }
+        };
+        const auto route = [&] { return static_cast<HostNoteRoute>(next(3)); };
+        for (int step = 0; step < 600; ++step) {
+            const auto kind = next(40);
+            const auto bus = static_cast<std::uint8_t>(next(2));
+            const auto channel = static_cast<std::uint8_t>(next(3));
+            if (next(10) == 0) CHECK(ownership.set_bus_route(bus, next(2) ? Manual::Upper
+                                                                          : Manual::Lower));
+            if (kind == 0) {
+                send(channel_release(0, bus, channel));
+                std::erase_if(held, [&](const HostNoteEvent& note) {
+                    return note.bus == bus && note.channel == channel;
+                });
+            } else if (kind < 22 && held.size() < 200) {
+                auto note = on(0, bus, channel, static_cast<std::uint8_t>(56 + next(8)),
+                               next(2) ? next_id++ : -1);
+                note.route = route();
+                send(note);
+                held.push_back(note);
+            } else if (!held.empty()) {
+                const auto index = next(static_cast<std::uint32_t>(held.size()));
+                const auto note = held[index];
+                auto release = off(0, note.bus, note.channel, note.midi_note, note.note_id);
+                release.route = route();
+                send(release);
+                held.erase(held.begin() + index);
+            }
+            CHECK(ownership.owner_count() == held.size());
+        }
+        for (const auto& note : held) {
+            send(off(0, note.bus, note.channel, note.midi_note, note.note_id));
+        }
+        CHECK(ownership.owner_count() == 0);
+        for (const auto& manual : down) {
+            for (const bool key : manual) CHECK(!key);
+        }
+    }
+}
+
+} // namespace
+
 int main() {
+    routing_changes_cannot_strand_notes();
+    randomized_playing_releases_every_note();
     test_defaults_and_checked_routes();
     test_identified_owners_and_reuse();
     test_fifo_and_original_manual();

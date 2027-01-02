@@ -43,11 +43,14 @@ struct ProductionEngine::DspStorage {
     std::array<double, kHardMaxBlockFrames> lower_scratch{};
     std::array<double, kHardMaxBlockFrames> pedal_scratch{};
     std::array<double, kHardMaxBlockFrames> percussion_scratch{};
+    std::array<double, kHardMaxBlockFrames> percussion_click_scratch{};
+    std::array<double, kHardMaxBlockFrames> shaft_speed_scratch{};
     std::array<double, kHardMaxBlockFrames> click_upper_scratch{};
     std::array<double, kHardMaxBlockFrames> click_lower_scratch{};
     std::array<double, kHardMaxBlockFrames> load_scratch{};
     std::array<double, kHardMaxBlockFrames> key_thump_scratch{};
     std::array<double, kHardMaxBlockFrames> pedal_thump_scratch{};
+    std::array<double, kHardMaxBlockFrames> expression_scratch{};
 
     // One object per stage, in signal order. Each lives in src/stages/.
     stages::ConsoleStage console{};
@@ -147,6 +150,54 @@ void ProductionEngine::reset_dsp_state() noexcept {
     dsp_->thumps.prepare(fs);
     dsp_->snap_pending = true;
     telemetry_ = {};
+    mode_known_ = false;
+    mode_fade_ = 1.0;
+    last_out_ = {};
+}
+
+void ProductionEngine::enter_mode(bool dry) noexcept {
+    const bool changed = mode_known_ && dry != dry_active_;
+    mode_known_ = true;
+    dry_active_ = dry;
+    if (!changed) return;
+    held_out_ = last_out_;
+    mode_fade_ = 0.0;
+    if (dry) return;
+    // The chain stood still while bypassed; what it holds is old. The rotors
+    // stay where they were. Nothing here allocates.
+    auto& d = *dsp_;
+    const double fs = sample_rate_;
+    const double horn = d.leslie.cabinet.horn_angle;
+    const double drum = d.leslie.cabinet.drum_angle;
+    d.console.prepare(fs);
+    d.scanner.clear_history();
+    d.preamp.prepare(fs);
+    d.spring.prepare(fs);
+    d.leslie.reset_voicing(fs);
+    d.leslie.cabinet.horn_angle = horn;
+    d.leslie.cabinet.drum_angle = drum;
+    d.output.prepare(fs);
+    d.thumps.prepare(fs);
+    update_filter_coefficients();
+    d.snap_pending = true;
+}
+
+void ProductionEngine::declick(std::span<float> left, std::span<float> right,
+                               std::uint32_t frames) noexcept {
+    const double step = 1.0 / (0.010 * sample_rate_);
+    const std::array<std::span<float>, 2> out{left, right};
+    for (std::uint32_t i = 0; i < frames; ++i) {
+        const bool fading = mode_fade_ < 1.0;
+        if (fading) mode_fade_ = std::min(1.0, mode_fade_ + step);
+        for (std::size_t ch = 0; ch < 2U; ++ch) {
+            if (out[ch].empty()) continue;
+            if (fading) {
+                out[ch][i] = static_cast<float>(
+                    held_out_[ch] + mode_fade_ * (out[ch][i] - held_out_[ch]));
+            }
+            last_out_[ch] = out[ch][i];
+        }
+    }
 }
 
 // Hands the settings to every stage as smoothing targets.
@@ -223,6 +274,11 @@ ProcessResult ProductionEngine::process_stereo(
         const auto mono = std::span<float>(dsp_->mono_scratch.data(), frames);
         const ProcessResult res = engine_.process(frames, mono, events);
         if (res.status != Status::Ok) return res;
+        // The idle production generator follows the same keys and controls.
+        if (dsp_->vintage_engine_prepared) {
+            dsp_->vintage_engine.track(frames, events, true, extended_.generator_run);
+        }
+        if (frames > 0) enter_mode(true);
         float peak = 0.0F;
         for (std::uint32_t i = 0; i < frames; ++i) {
             const float s = mono[i];
@@ -230,6 +286,7 @@ ProcessResult ProductionEngine::process_stereo(
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
         }
+        declick(left_output, right_output, frames);
         telemetry_.peak_left = peak;
         telemetry_.peak_right = peak;
         telemetry_.leslie_active = false;
@@ -246,6 +303,10 @@ ProcessResult ProductionEngine::process_stereo(
     const auto percussion = std::span<double>(dsp_->percussion_scratch.data(), frames);
     const auto key_thumps = std::span<double>(dsp_->key_thump_scratch.data(), frames);
     const auto pedal_thumps = std::span<double>(dsp_->pedal_thump_scratch.data(), frames);
+    const auto expression = std::span<double>(dsp_->expression_scratch.data(), frames);
+    const auto percussion_click =
+        std::span<double>(dsp_->percussion_click_scratch.data(), frames);
+    const auto shaft_speed = std::span<double>(dsp_->shaft_speed_scratch.data(), frames);
     const PhysicalSplitOptions split_opts{
         to_tonewheel_voicing(extended_.tonewheel_model),
         extended_.leakage_level,
@@ -257,23 +318,23 @@ ProcessResult ProductionEngine::process_stereo(
         extended_.generator_run,
         key_thumps,
         pedal_thumps,
+        expression,
+        percussion_click,
+        shaft_speed,
     };
 
     Engine& active_gen = dsp_->vintage_engine_prepared ? dsp_->vintage_engine : engine_;
     const ProcessResult split_res = active_gen.process_split(
         frames, upper, lower, pedal, click_u, click_l, busbar_load, events, split_opts);
     if (split_res.status != Status::Ok) return split_res;
+    // The idle dry engine follows, so a switch finds the same notes held.
+    if (dsp_->vintage_engine_prepared) engine_.track(frames, events, false);
     if (frames == 0) return split_res;
-
-    // Keep legacy engine_ controls synchronized if caller inspects controls_snapshot().
-    if (dsp_->vintage_engine_prepared && engine_.prepared()) {
-        (void)engine_.restore_controls(dsp_->vintage_engine.controls_snapshot());
-    }
 
     const Status chain_status = process_split_chain(
         frames, upper, lower, pedal, click_u, click_l, busbar_load,
         active_gen.expression(), left_output, right_output, percussion,
-        key_thumps, pedal_thumps);
+        key_thumps, pedal_thumps, expression, percussion_click, shaft_speed);
     if (chain_status != Status::Ok) return {chain_status, 0};
     return split_res;
 }
@@ -291,12 +352,18 @@ Status ProductionEngine::process_split_chain(
     std::span<float> right_output,
     std::span<const double> percussion_in,
     std::span<const double> key_thumps,
-    std::span<const double> pedal_thumps) noexcept {
+    std::span<const double> pedal_thumps,
+    std::span<const double> expression_in,
+    std::span<const double> percussion_click,
+    std::span<const double> shaft_speed) noexcept {
     if (!prepared_ || !dsp_) return Status::NotPrepared;
     if (frames > max_block_frames_) return Status::BlockTooLarge;
     if ((!percussion_in.empty() && percussion_in.size() < frames) ||
+        (!percussion_click.empty() && percussion_click.size() < frames) ||
         (!key_thumps.empty() && key_thumps.size() < frames) ||
         (!pedal_thumps.empty() && pedal_thumps.size() < frames) ||
+        (!expression_in.empty() && expression_in.size() < frames) ||
+        (!shaft_speed.empty() && shaft_speed.size() < frames) ||
         (!upper_in.empty() && upper_in.size() < frames) ||
         (!lower_in.empty() && lower_in.size() < frames) ||
         (!pedal_in.empty() && pedal_in.size() < frames) ||
@@ -308,20 +375,25 @@ Status ProductionEngine::process_split_chain(
         return Status::InvalidBuffer;
     }
     if (frames == 0) return Status::Ok;
+    enter_mode(extended_.dry_bypass_mode);
+
+    const auto expression_at = [&](std::uint32_t i) noexcept {
+        return std::clamp(expression_in.empty() ? expression : expression_in[i], 0.0, 1.0);
+    };
 
     if (extended_.dry_bypass_mode) {
-        const double expr = std::clamp(expression, 0.0, 1.0);
         float peak = 0.0F;
         for (std::uint32_t i = 0; i < frames; ++i) {
             const double u = upper_in.empty() ? 0.0 : upper_in[i];
             const double l = lower_in.empty() ? 0.0 : lower_in[i];
             const double p = pedal_in.empty() ? 0.0 : pedal_in[i];
             const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
-            const auto s = static_cast<float>((u + l + p + perc) * expr);
+            const auto s = static_cast<float>((u + l + p + perc) * expression_at(i));
             if (!left_output.empty()) left_output[i] = s;
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
         }
+        declick(left_output, right_output, frames);
         telemetry_.peak_left = peak;
         telemetry_.peak_right = peak;
         telemetry_.leslie_active = false;
@@ -329,7 +401,7 @@ Status ProductionEngine::process_split_chain(
     }
 
     auto& d = *dsp_;
-    d.preamp.expression.target = std::clamp(expression, 0.0, 1.0);
+    d.preamp.expression.target = expression_at(0);
     if (d.snap_pending) {
         d.console.snap();
         d.scanner.snap();
@@ -344,18 +416,22 @@ Status ProductionEngine::process_split_chain(
     float peak_r = 0.0F;
 
     for (std::uint32_t i = 0; i < frames; ++i) {
+        double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
         const auto v = d.console.voices(
             {upper_in.empty() ? 0.0 : upper_in[i],
              lower_in.empty() ? 0.0 : lower_in[i],
              pedal_in.empty() ? 0.0 : pedal_in[i]},
             keyclick_upper.empty() ? 0.0 : keyclick_upper[i],
-            keyclick_lower.empty() ? 0.0 : keyclick_lower[i]);
-        const double perc = percussion_in.empty() ? 0.0 : percussion_in[i];
+            keyclick_lower.empty() ? 0.0 : keyclick_lower[i],
+            percussion_click.empty() ? 0.0 : percussion_click[i], perc);
+        // The preamp stage smooths the pedal; this only moves its target in time.
+        d.preamp.expression.target = expression_at(i);
         auto present = v;
         present.upper += perc;
         const double hum = d.console.hum(present);
         // The AO-28 takes percussion in after the scanner: it never has vibrato.
-        double mono = d.scanner.process(v.upper, v.lower, v.pedal) + perc;
+        double mono = d.scanner.process(v.upper, v.lower, v.pedal,
+            shaft_speed.empty() ? 1.0 : shaft_speed[i]) + perc;
         mono = d.console.rolloff(mono + hum);
         mono = d.preamp.process(mono) + d.console.hiss(present);
         mono = d.spring.process(mono);
@@ -379,6 +455,8 @@ Status ProductionEngine::process_split_chain(
         peak_r = std::max(peak_r, std::fabs(fr));
     }
 
+    declick(left_output, right_output, frames);
+
     telemetry_.horn_angle_turns = dsp_->leslie.cabinet.horn_angle;
     telemetry_.drum_angle_turns = dsp_->leslie.cabinet.drum_angle;
     telemetry_.horn_hz = dsp_->leslie.cabinet.horn_hz;
@@ -401,6 +479,7 @@ Status ProductionEngine::process_post_chain(
     if (frames == 0) return Status::Ok;
 
     if (extended_.dry_bypass_mode) {
+        enter_mode(true);
         float peak = 0.0F;
         for (std::uint32_t i = 0; i < frames; ++i) {
             const float s = mono_dry[i];
@@ -408,6 +487,7 @@ Status ProductionEngine::process_post_chain(
             if (!right_output.empty()) right_output[i] = s;
             peak = std::max(peak, std::fabs(s));
         }
+        declick(left_output, right_output, frames);
         telemetry_.peak_left = peak;
         telemetry_.peak_right = peak;
         telemetry_.leslie_active = false;

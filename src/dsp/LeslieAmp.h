@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GainStructure.h"
 #include "LeslieCircuit.h"
 #include "Oversampler.h"
 
@@ -114,15 +115,10 @@ struct LeslieAmp {
         return out;
     }
 
-    // Published B-3 service check: first four drawbars, one key, swell fully
-    // open, reads at least 2 V RMS across G-G (HammondWiki "Preamp Output
-    // Level"). The preamp here delivers 0.107 units RMS there. At the default
-    // drive 0.3 one unit is 10 V, about 1.1 V for that check: 12 dB more than
-    // before, still short of the published figure. The top stays at 20 V,
-    // the most the oversampled circuit takes without audible aliasing.
+    // See GainStructure.h. At the default drive 0.3 one unit is 10 V, which puts
+    // the published service check at about 1.07 V RMS, short of its 2 V.
     [[nodiscard]] static double console_volts_per_unit(double drive) noexcept {
-        constexpr double kMin = 7.43, kMax = 20.0;
-        return kMin * std::pow(kMax / kMin, drive);
+        return levels::console_volts_per_unit(drive);
     }
 
 private:

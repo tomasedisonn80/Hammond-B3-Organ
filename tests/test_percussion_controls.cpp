@@ -5,6 +5,7 @@
 #include <array>
 #include <bit>
 #include <sstream>
+#include <vector>
 
 namespace {
 using hammond::ControlSnapshot;
@@ -276,6 +277,61 @@ void test_percussion_stem(const hammond::RuntimeProfile& profile) {
     for (const double x : percussion) loaded += x * x;
     CHECK(loaded < open);
 }
+// Renders silence in host-sized blocks, applying the events first.
+void run(Engine& engine, std::uint32_t total, std::span<const Event> events = {}) {
+    std::array<double, 512> out{};
+    while (total != 0U) {
+        const std::uint32_t n = std::min<std::uint32_t>(total, 512U);
+        CHECK(engine.process_split(n, out, {}, {}, {}, {}, {}, events, {}).ok());
+        events = {};
+        total -= n;
+    }
+}
+
+constexpr std::array all_off{Event{0, EventType::AllNotesOff, upper, 0, 0},
+                             Event{0, EventType::AllNotesOff, lower, 0, 0}};
+
+// Wires feeding the percussion amplifier chatter into the percussion path, not
+// into the drawbar bus that runs through the vibrato scanner.
+void test_percussion_click_routing(const hammond::RuntimeProfile& profile) {
+    constexpr std::uint32_t frames = 1024;
+    Engine engine = live_engine(profile);
+    auto controls = engine.controls_snapshot();
+    controls.drawbars[0][1] = {};
+    CHECK(engine.restore_controls(controls));
+    run(engine, 48000, all_off);
+
+    std::array<double, frames> bus{}, drawbar_click{}, stem{}, click{};
+    hammond::PhysicalSplitOptions options;
+    options.percussion_output = stem;
+    options.percussion_click_output = click;
+    const std::array note{Event{0, EventType::NoteOn, upper, 60, 100}};
+    CHECK(engine.process_split(frames, bus, {}, {}, drawbar_click, {}, {}, note, options).ok());
+    double drawbar_energy = 0.0, click_energy = 0.0;
+    for (std::uint32_t i = 0; i < frames; ++i) {
+        drawbar_energy += drawbar_click[i] * drawbar_click[i];
+        click_energy += click[i] * click[i];
+    }
+    CHECK(drawbar_energy == 0.0);
+    CHECK(click_energy > 0.0);
+}
+
+// Single trigger: recovery only while every upper key is up, longer gaps more.
+void test_percussion_retrigger_gaps(const hammond::RuntimeProfile& profile) {
+    const auto readiness_after = [&](std::uint32_t gap_ms) {
+        Engine engine = live_engine(profile);
+        run(engine, 24000);
+        run(engine, gap_ms * 48U + 1U, all_off);
+        return engine.percussion_diagnostics().readiness;
+    };
+    double previous = -1.0;
+    for (const std::uint32_t gap_ms : {0U, 10U, 30U, 60U, 120U, 300U}) {
+        const double q = readiness_after(gap_ms);
+        CHECK(q > previous);
+        previous = q;
+    }
+    CHECK(previous > 0.99);
+}
 } // namespace
 
 int main() {
@@ -285,5 +341,7 @@ int main() {
     test_legacy_restore_keeps_history(profile);
     test_failed_restores_and_parse(profile);
     test_percussion_stem(profile);
+    test_percussion_click_routing(profile);
+    test_percussion_retrigger_gaps(profile);
     std::cout << "Percussion control/history migration tests passed.\n";
 }

@@ -3,6 +3,7 @@
 // Live-playing support shared by the studio app, the VST3 plugin and the editor:
 // MIDI controller mapping, raw MIDI to engine events, and user preset files.
 
+#include "hammond/NoteOwnership.h"
 #include "hammond/ProductionParams.h"
 #include "hammond/Types.h"
 
@@ -22,6 +23,17 @@ inline constexpr std::uint8_t kLowerDivision = 1;
 inline constexpr std::uint8_t kPedalDivision = 2;
 [[nodiscard]] constexpr std::uint8_t midi_division(std::uint8_t channel0) noexcept {
     return channel0 == 1 ? kLowerDivision : channel0 == 2 ? kPedalDivision : kUpperDivision;
+}
+
+// Manual that a new press on a manual division plays: channel 2 is the lower
+// manual, and the keyboard split moves low upper-division keys down to it.
+[[nodiscard]] constexpr HostNoteRoute midi_note_route(const ExtendedSettings& settings,
+                                                      std::uint8_t division,
+                                                      std::uint8_t note) noexcept {
+    return division == kLowerDivision ||
+                   (settings.midi_split_enabled && note < settings.midi_split_note)
+               ? HostNoteRoute::Lower
+               : HostNoteRoute::Upper;
 }
 
 // Performance controls that are not part of the saved sound.
@@ -61,10 +73,19 @@ public:
     // False when the message is not a playable note or a notes-off controller.
     [[nodiscard]] bool translate(std::span<const std::uint8_t> message,
                                  const ExtendedSettings& settings, Event& destination) noexcept;
-    void reset() noexcept { held_ = {}; }
+    // A notes-off on the upper channel can also hold split keys on the lower
+    // manual. Call until false after every translate() that returned true.
+    [[nodiscard]] bool next_release(Event& destination) noexcept;
+    void reset() noexcept {
+        held_ = {};
+        pending_ = {};
+    }
 
 private:
+    [[nodiscard]] bool key_held(std::uint8_t note, Manual manual) const noexcept;
+
     std::array<std::array<std::uint8_t, 128>, 3> held_{}; // 0 = none, else 1 + manual
+    std::array<std::uint8_t, 128> pending_{};             // Same encoding, to release.
 };
 
 // User presets and settings files. UTF-8 names; files hold B3CONTROLS text.

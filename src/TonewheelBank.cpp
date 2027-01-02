@@ -39,6 +39,11 @@ constexpr double kFilterQ = 2.0;
     return 1.0 / std::sqrt(1.0 + d * d);
 }
 
+// Phase of the same filter, radians.
+[[nodiscard]] double filter_phase(double x) noexcept {
+    return -std::atan(kFilterQ * (x - 1.0 / x));
+}
+
 // Runout moves slowly (12..37 Hz), so it is computed every few samples and
 // ramped in between.
 constexpr std::uint32_t kRunoutInterval = 16;
@@ -131,6 +136,7 @@ Status TonewheelBank::prepare(const RuntimeProfile& profile, double sample_rate,
     }
 
     sources_ = candidate;
+    calibration_ = {};
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         constexpr double two_pi = 2.0 * std::numbers::pi_v<double>;
         const double step = two_pi * sources_[index].geared_increment_turns;
@@ -215,6 +221,36 @@ void TonewheelBank::process_frame(std::array<double, kToneSourceCount>& output) 
         output[index] = source.sample;
         source.phase_turns = wrapped_turns(source.phase_turns + source.increment_turns);
     }
+    // The physical oscillator did not see this frame: relock it on its next one.
+    quad_sync_counter_ = 0;
+}
+
+void TonewheelBank::advance_frame(bool physical) noexcept {
+    if (!prepared_) return;
+    if (physical) {
+        if (runout_counter_ == 0U) {
+            update_motor(voicing_built_ ? voiced_ : TonewheelVoicing::Vintage1958);
+            motor_moved_ = true;
+        }
+        runout_counter_ = (runout_counter_ + 1U) % kRunoutInterval;
+    }
+    for (SourceState& source : sources_) {
+        source.phase_turns = wrapped_turns(source.phase_turns +
+            (physical ? speed_ * source.geared_increment_turns : source.increment_turns));
+    }
+    quad_sync_counter_ = 0;
+}
+
+Status TonewheelBank::set_calibration(const GeneratorCalibration* calibration) noexcept {
+    if (!prepared_) return Status::NotPrepared;
+    if (calibration == nullptr) {
+        calibration_ = {};
+    } else {
+        if (!valid_generator_calibration(*calibration)) return Status::InvalidProfile;
+        calibration_ = calibration->wheels;
+    }
+    voicing_built_ = false;
+    return Status::Ok;
 }
 
 void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
@@ -246,6 +282,9 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
                             : (voicing == TonewheelVoicing::RecappedClean) ? 0.025
                             : 0.08;
     std::array<double, kToneSourceCount> tuned{}; // filter tuning, Hz
+    q2_.fill(0.0);
+    q3_.fill(0.0);
+    has_calibrated_harmonics_ = false;
 
     for (std::size_t index = 0; index < sources_.size(); ++index) {
         const SourceState& source = sources_[index];
@@ -294,6 +333,13 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
             // filter tuned exactly to its wheel.
             h2 *= filter_gain(2.0 * x) / (filter * filter_gain(2.0));
             h3 *= filter_gain(3.0 * x) / (filter * filter_gain(3.0));
+            // The filter also delays each harmonic against the fundamental.
+            const double lag2 = filter_phase(2.0 * x) - 2.0 * filter_phase(x);
+            const double lag3 = filter_phase(3.0 * x) - 3.0 * filter_phase(x);
+            q2_[index] = h2 * std::sin(lag2);
+            q3_[index] = h3 * std::sin(lag3);
+            h2 *= std::cos(lag2);
+            h3 *= std::cos(lag3);
         }
 
         // Runout: amplitude and a little phase move once per shaft turn.
@@ -324,6 +370,26 @@ void TonewheelBank::build_voicing(TonewheelVoicing voicing) noexcept {
         } else if (index > 70U) {
             const double hi_pos = static_cast<double>(index - 70U) / 20.0;
             cal *= 1.0 - top_rolloff * hi_pos * hi_pos;
+        }
+
+        const WheelCalibration& measured = calibration_[index];
+        if (measured.has_level) cal *= std::pow(10.0, measured.level_db / 20.0);
+        if (measured.has_runout) {
+            am_depth_[index] = measured.am_depth;
+            pm_depth_[index] = measured.pm_depth;
+            oval_sin_[index] = oval_cos_[index] = 0.0;
+        }
+        cal_terms_[index] = {};
+        if (measured.has_harmonics) {
+            h2 = h3 = h5 = h7 = 0.0;
+            q2_[index] = q3_[index] = 0.0;
+            for (std::size_t n = 0; n < kCalibrationHarmonics; ++n) {
+                const double amount = below(static_cast<double>(n + 2), measured.amplitude[n]);
+                const double angle = 2.0 * std::numbers::pi_v<double> * measured.phase_turns[n];
+                cal_terms_[index][2 * n] = amount * std::cos(angle);
+                cal_terms_[index][2 * n + 1] = amount * std::sin(angle);
+            }
+            has_calibrated_harmonics_ = true;
         }
 
         h2_[index] = h2;
@@ -495,6 +561,27 @@ void TonewheelBank::process_frame_physical(std::array<double, kToneSourceCount>&
         raw[i] = level_[i] * (s + h2_[i] * s2 + h3_[i] * s3);
     }
     for (std::size_t i = 76U; i < kToneSourceCount; ++i) raw[i] = level_[i] * sin_val_[i];
+    for (std::size_t i = kFirstFiltered; i < 76U; ++i) {
+        const double s = sin_val_[i];
+        const double sq = s * s;
+        raw[i] += level_[i] * (q2_[i] * (1.0 - 2.0 * sq) +
+                               q3_[i] * cos_val_[i] * (1.0 - 4.0 * sq));
+    }
+    if (has_calibrated_harmonics_) {
+        for (std::size_t i = 0; i < kToneSourceCount; ++i) {
+            if (!calibration_[i].has_harmonics) continue;
+            const double s1 = sin_val_[i];
+            const double c1 = cos_val_[i];
+            double s = s1, c = c1, sum = 0.0;
+            for (std::size_t n = 0; n < kCalibrationHarmonics; ++n) {
+                const double next_s = s * c1 + c * s1;
+                c = c * c1 - s * s1;
+                s = next_s;
+                sum += cal_terms_[i][2 * n] * s + cal_terms_[i][2 * n + 1] * c;
+            }
+            raw[i] += level_[i] * sum;
+        }
+    }
 
     if (runout_counter_ == 0U) {
         update_runout();
